@@ -1,6 +1,8 @@
 # Reference map and discrepancy ledger
 
-The native crate implements stages 0–5 of the AILS-AHD Rust plan. It retains the flexible AILS-II reference path and adds four published selectors, a fleet-constrained dispatch path and public benchmark tooling. The release preserves the pinned upstream Java source and stores instrumentation and AHD integration as separate patches.
+The native crate implements all eight stages (0–7) of the [implementation plan](implementation-plan.md). It retains the flexible AILS-II reference path and adds the four published selectors, a fleet-constrained dispatch path, compiled selector candidates and the public and operational benchmark tooling. The repository preserves the pinned upstream Java source unchanged and stores instrumentation and AHD integration as separate patches.
+
+Each row below carries the evidence class required by the plan: observed in the upstream Java source, observed in the paper's appendix, reconstructed for this project, or adapted for production use.
 
 | Evidence class | Upstream component or decision | Native / validation location |
 |---|---|---|
@@ -16,7 +18,9 @@ The native crate implements stages 0–5 of the AILS-AHD Rust plan. It retains t
 | Independent implementation | External solution checker and tiny exact oracle | src/checker.rs and tests/instance_and_checker.rs |
 | Production adaptation | Fixed-fleet dispatch, warm-start projection, bounded restarts and checked deadlines | src/dispatch.rs, src/improvement.rs, tests/dispatch.rs, scripts/dispatch-roundtrip.sh |
 | Independent qualification | Public CVRPLIB coverage and reproducible external solver comparisons | benchmarks/public, benchmarks/pristine, evidence/native-corpus, evidence/pristine |
-| Benchmark protocol | Operational fixed-fleet evaluation | benchmarks/dispatch-contract.md, benchmarks/synthetic-split.csv |
+| Benchmark protocol | Operational fixed-fleet evaluation | benchmarks/dispatch-contract.md, benchmarks/synthetic-split.csv, benchmarks/operational/preregistration.md |
+| Production adaptation | Compiled selector candidates: the bounded scoring language and parameter-only variants of the published selectors | build.rs, src/selectors/candidate.rs, src/selectors/parameters.rs, candidates/ |
+| Independent qualification | Offline design campaign, parameter tuning and the held-out dispatch comparison with OR-Tools Routing and Gurobi | evolution/, benchmarks/operational, evidence/operational |
 
 ## Known differences and their treatment
 
@@ -28,6 +32,5 @@ The native crate implements stages 0–5 of the AILS-AHD Rust plan. It retains t
 6. **Time.** Use iteration-limited traces to compare search decisions. Wall-clock runs depend on host timing and setup. Dispatch polls for expiry during projection, construction, repair, local search and perturbation, and checks the deadline before and after independent incumbent validation. End-to-end process time also includes output and work between cooperative checks.
 7. **Supported search envelope.** Symmetric costs are required for the native move formulas. The checker can recompute directed route costs. The native engine rejects instances outside its conservative reference objective range. Rounded large coordinate instances use on-demand exact distances and retain bounded, ordered neighbor lists. The public evidence records which policies, instances and budgets were actually exercised.
 8. **Implementation cost.** Native state keeps ordered customer vectors together with indexed links. Individual insertions/removals refresh metadata within the affected route. Solver decisions can match with this implementation even when time per move differs from Java. The public study reports equal-iteration and equal-time work separately. The pristine Java study records cold-process time and memory separately from seeded replay.
-9. **Operational evidence.** Synthetic fixture windows have been frozen. The public CVRP benchmark uses flexible fleet policy. Operational conclusions about Steffen’s fleet require representative dispatch days, a confirmed deadline and an agreed fleet policy.
-
+9. **Operational evidence.** The fixed-fleet comparison uses frozen synthetic training, selection and held-out windows. The public CVRP benchmark uses flexible fleet policy. Operational conclusions about Steffen’s fleet require representative dispatch days, a confirmed deadline and an agreed fleet policy.
 10. **Selector fallback.** Raw replay retains appendix anomalies, including invalid IDs, repeats, exceptions and exhausted work caps. The integrated engine validates the entire sequence before editing routes and deterministically substitutes a full sequence of eligible customers in increasing ID order when the raw result is unusable. Fallback counts are logged.

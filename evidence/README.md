@@ -1,4 +1,6 @@
-# Stage 3–5 evidence
+# Evidence guide
+
+Each row names a question, the stored result and the command that reproduces it. Stages 3–5 produced the port, fleet and public benchmark evidence. Stages 6–7 produced the design and held-out dispatch evidence. The [complete log](../docs/complete-log.md) states what each result does and does not establish.
 
 | Question | Results | Reproduction |
 |---|---|---|
@@ -10,6 +12,8 @@
 | What does immutable upstream Java cost to launch and run? | [Fresh process / fixed iterations](pristine/summary.md), [commands, checked plans and timing](pristine/runs.json) | [Pristine comparison instructions](../benchmarks/pristine/README.md) |
 | Do Rust and Java with each matching selector return the same fixed-work result? | [Raw runs](selector-performance/raw.csv), [paired records](selector-performance/pairs.csv), [all checked outputs](selector-performance/trials/) | See the matching-selector command below. |
 | Does the paper-duration driver actually run for 3n seconds? | [X-n101-k25, EN, seed 41](paper-duration-spot/trials/) | See the paper-duration command below. |
+| Did a newly designed selector improve on parameter tuning, OR-Tools Routing or Gurobi at a dispatch deadline? | [Held-out synthetic results](operational/analysis/results.md), [raw trials and audit commands](operational/README.md) and the [frozen deployment binary](operational/deployment/) | `python3 benchmarks/operational/audit.py evidence/operational/primary evidence/operational/long` rechecks the stored routes. [Runner instructions](../benchmarks/operational/README.md) |
+| Can the design and tuning campaigns be replayed? | [Design campaign records](../evolution/evidence/) and [tuning records](../evolution/tuning/evidence/) | `python3 scripts/audit-evolution.py`. [Design and replay](../evolution/README.md), [tuning](../evolution/tuning/README.md) |
 | How much space does exact distance/KNN preparation consume? | [Dense versus on-demand arc/KNN fingerprints and process profiles](../validation/instances/large-coordinate-profile.md) | Use the profiling commands there with `benchmarks/public/data` as the corpus directory. |
 
 The full-corpus native run uses the Java-compatible flexible fleet, seeds 17 and 31, 30 search iterations on X and 10 on AGS. It shares cold construction only within each input/seed. All five branches receive the same starting state and configuration as independent runs. Native per-group RSS includes all five sequential arms. Historical early Python launchers include an inherited RSS floor. Use the dedicated C-launcher RSS runs for individual solver memory. Production fixed-fleet results are recorded separately.
@@ -36,4 +40,4 @@ python3 benchmarks/public/bench.py --profile paper-x --instance X-n101-k25 \
 python3 benchmarks/public/audit.py
 ```
 
-All corpus runs use rounded EUC_2D. The checker recomputes distance, load, unique coverage and route count from external IDs. Java reference builds used for the routine and broad runs have identical class and manifest contents. Their JAR timestamps differ. A measured Java AHD JAR is included in `reference-binaries/ahd.jar`. Each raw trial identifies the binary used by SHA-256. Original paths in historical command records describe the measurement host. The scripts above use paths in the extracted distribution.
+All corpus runs use rounded EUC_2D. The checker recomputes distance, load, unique coverage and route count from external IDs. Java reference builds used for the routine and broad runs have identical class and manifest contents. Their JAR timestamps differ. A measured Java AHD JAR is included in `reference-binaries/ahd.jar`. Each raw trial identifies the binary used by SHA-256. Original paths in historical command records describe the measurement host. The scripts above use paths relative to the repository root.

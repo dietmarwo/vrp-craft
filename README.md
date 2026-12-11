@@ -1,85 +1,186 @@
+<p align="center">
+  <img src="docs/images/vrp-craft.png" alt="vrp-craft: fixed-fleet vehicle routing in Rust" width="100%">
+</p>
+
 # vrp-craft
 
-![Fixed-fleet vehicle routing in Rust](docs/images/vrp-craft.png)
+**Fixed-fleet capacitated vehicle routing in native Rust, with every reported plan independently checked.**
 
-[Complete implementation and verification log](vrp-craft-complete-log.md)
+vrp-craft is a Rust port of the AILS-II metaheuristic for the capacitated vehicle routing problem (CVRP), together with the four removal heuristics published for AILS-AHD (seed, PFD, DDD and EN). The port is verified move by move against the Java reference. On top of it sits what a recurring dispatch operation needs: a hard vehicle limit, reoptimization from yesterday's routes, a wall-clock deadline, and a separate checker that recomputes cost, load, coverage and fleet use for each plan.
 
-The project includes a native AILS-II solver, the four published AHD selectors (seed, PFD, DDD and EN), fixed-fleet dispatch with previous-day routes, an independent route checker, a tiny exact CVRP oracle and reproducible Java references. The release also includes offline heuristic design, parameter-only tuning and a held-out synthetic dispatch comparison with OR-Tools Routing and Gurobi.
+The crate has no third-party Rust dependencies. The repository is named `vrp-craft`; the Cargo package and command-line tool keep their tested name, `ails-rust`.
+
+- **Solver.** AILS-II with the baseline removal rule, the four published selectors, and two frozen finalists from this project's own experiments (`designed` and `tuned`).
+- **Fixed fleet.** At most K or exactly K nonempty routes, enforced in construction, repair, local search and incumbent acceptance.
+- **Warm starts.** Yesterday's plan is projected onto today's customers by stable ID, then accepted, repaired or rejected.
+- **Checker and oracle.** An independent route checker, plus an exhaustive optimum for instances of up to eight customers.
+- **Evidence.** Java/Rust differential harnesses, public CVRPLIB runs, a held-out synthetic dispatch benchmark against OR-Tools Routing and Gurobi, and the raw records behind every number below.
 
 ## Quick start
 
-Build with Rust 1.85+ and Cargo. The crate has no third-party Rust dependencies. The release archive includes pinned Java sources and validation JARs with their SHA-256 digests in `reference-binaries/`. Normal Rust solving and checking require no Java runtime.
+You need Rust 1.85 or later and the `sha256sum` tool on your `PATH`, which the build uses to fingerprint the compiled selector candidates. It is standard on Linux; on macOS it comes with GNU coreutils. Solving and checking need nothing else at run time.
 
 ```sh
+git clone https://github.com/dietmarwo/vrp-craft
+cd vrp-craft
 cargo build --locked --release
+
 model=vendor/ails-java/data/E-n22-k4.vrp
-target/release/ails-rust solve "$model" --selector seed --max-routes 4 --seed 41 --iterations 30 > routes.txt
-target/release/ails-rust check "$model" routes.txt --max-routes 4
+target/release/ails-rust solve "$model" --selector en --exact-routes 4 --seed 41 --iterations 30 > routes.txt
+target/release/ails-rust check "$model" routes.txt --exact-routes 4
 ```
+
+The second command prints `verified cost=375 vehicles=4`. The solver writes the plan to standard output and one line of diagnostics to standard error.
+
+A route file starts with `AILS-ROUTES 1 external-ids`, followed by one `route VEHICLE_ID CUSTOMER_IDS...` line per vehicle and a final `cost VALUE` line. Customer lists leave out the depot; the checker adds both depot legs.
+
+## Command line
+
+```text
+ails-rust solve INSTANCE [options]
+ails-rust check INSTANCE ROUTES [--max-routes K | --exact-routes K] [--unrounded]
+ails-rust candidate-info | candidate-source | candidate-check [designed|tuned]
+```
+
+`INSTANCE` is a CVRPLIB file with coordinates or an explicit matrix.
 
 | Solve option | Behavior |
 |---|---|
-| `--selector baseline\|seed\|pfd\|ddd\|en\|designed\|tuned` | `baseline` is the default AILS-II Sequential/Concentric selection. Each AHD policy changes the removal selector and uses the same repair, local search and acceptance engine. |
-| `--max-routes K` | At most K nonempty routes. Unused vehicles incur zero distance. |
-| `--exact-routes K` | Require K nonempty routes. |
-| No fleet option | Flexible AILS-II fleet policy. Capacity repair can open extra route slots within the reference bound. |
-| `--seed N`, `--iterations N`, `--time-ms N` | Set the seed and choose an iteration or wall-clock budget. Defaults are seed 0 and 1,000 iterations. |
-| `--unrounded` | Use unrounded Euclidean distances. Pass the same option when checking the plan. |
+| `--selector NAME` | `baseline` (default) is the AILS-II sequential/concentric removal. `seed`, `pfd`, `ddd`, `en`, `designed` and `tuned` replace the removal rule and share the same repair, local search and acceptance engine. |
+| `--max-routes K` | At most K nonempty routes. Unused vehicles cost nothing. |
+| `--exact-routes K` | Exactly K nonempty routes. |
+| No fleet option | Flexible AILS-II fleet. Capacity repair may open extra routes within the reference bound. |
+| `--iterations N` or `--time-ms N` | Iteration budget (default 1,000) or wall-clock budget in milliseconds. |
+| `--seed N` | Random seed, default 0. Equal seeds and iteration budgets give identical plans. |
+| `--unrounded` | Unrounded Euclidean distances. Pass the same option to `check`. |
+| `--previous ROUTES` | Start from an earlier plan. Requires a fleet option. |
+| `--restarts N` | Extra fresh constructions if no feasible start is found, default 8. Requires a fleet option. |
+| `--incumbents FILE` | Write each checked incumbent as it is found. Requires a fleet option. |
+| `--write-projection FILE` | Write the projected start derived from `--previous`. |
+| `--selector-params NAME=VALUE,...` | Override the constants of a published selector. See the [candidate guide](candidates/README.md). |
 
-A route file starts with `AILS-ROUTES 1 external-ids`, followed by `route VEHICLE_ID CUSTOMER_IDS...` lines and `cost VALUE`. Customer lists exclude depot endpoints. The checker adds both depot legs and verifies objective, capacity, customer coverage, vehicle reuse and the supplied fleet policy. Native search requires symmetric costs within its reference objective range. The checker also supports directed explicit costs.
-
-## Previous-day routes and checked incumbents
-
-```sh
-target/release/ails-rust solve "$model" --max-routes 4 --selector ddd \
-  --previous routes.txt --time-ms 250 --restarts 8 \
-  --write-projection projected.txt --incumbents incumbents.txt > next-routes.txt
-```
-
-Use a fixed fleet for previous routes, restarts or incumbent/projection output. The previous plan uses stable external customer IDs. Projection retains prior route order and empty slots, drops absent customers and lists new customers as unassigned. Current-day costs and loads are recomputed. The solver reports the start as accepted, repaired or rejected. A rejected or stalled start can fall back to bounded fresh constructions.
-
-The solver emits the first independently checked feasible incumbent and later strictly better checked incumbents. For timed dispatch the CLI charges file reading and setup to the deadline and retains the last on-time checked incumbent. Deadline checks occur at cooperative boundaries, so process exit or output can extend beyond the budget. Diagnostics on standard error include setup, first checked feasibility, search and end-to-end times in milliseconds.
+`--incumbents` and `--write-projection` refuse to overwrite an existing file, so that a rerun cannot destroy earlier results.
 
 | Exit code | Meaning |
 |---:|---|
-| 0 | A feasible plan was returned. |
+| 0 | A feasible, checked plan was written. |
 | 2 | Invalid input or an execution error. |
-| 3 | No feasible plan was found within the search limits. |
-| 4 | An explicit infeasibility proof was found, such as a demand above capacity or total demand above fleet capacity. |
-| 5 | The compiled candidate violated its selector contract; that run has no scored result. |
+| 3 | No feasible plan was found within the budget. This is not a proof of infeasibility. |
+| 4 | Infeasibility was proved directly, for example a demand above capacity or total demand above fleet capacity. |
+| 5 | A compiled `designed` selector violated its contract. The run has no result. |
 
-## Qualification and evidence
-
-Use a JDK 21, Rust 1.85+, Python 3.10+, Bash, patch, sha256sum and standard Linux build tools.
+## Reoptimizing yesterday's routes
 
 ```sh
-bash scripts/qualify.sh
-bash scripts/dispatch-roundtrip.sh
-python3 validation/selectors/differential.py
-python3 validation/java-ahd/check.py --sweep 8
+target/release/ails-rust solve "$model" --max-routes 4 --selector ddd \
+  --previous routes.txt --time-ms 250 \
+  --write-projection projected.txt --incumbents incumbents.txt > next-routes.txt
 ```
 
-The tests cover parser and checker cases, an exhaustive tiny oracle, selector draws and ordered removals, Java/Rust phase and move replay, fixed-fleet dispatch, and 2,400 randomized repair/local-search states. See the [API guide](docs/internal-api.md), [Java reference guide](validation/java/README.md), [selector reference guide](docs/selector-reference.md) and [reference map](docs/reference-mapping.md).
+The previous plan uses the same external customer IDs as today's instance. Projection keeps the earlier route order, drops customers that no longer appear and lists new customers as unassigned. Costs and loads are recomputed from today's data. The diagnostics report the start as `accepted`, `repaired` or `rejected`; a rejected start falls back to fresh constructions. A previous plan that repeats a customer or lists the depot is also reported as `rejected`.
 
-The [public benchmark guide](benchmarks/public/README.md) defines paired equal-iteration and equal-time comparisons across the pinned 100 X and ten AGS instances, including Java AILS-II and HGS configurations. [Native corpus evidence](evidence/native-corpus/native-coverage.md) contains 1,100 independently validated route plans from short, equal-work runs of the five native arms. [Pristine Java measurements](evidence/pristine/summary.md) record the fixed-iteration comparison separately. The executable paper-duration profiles and the included measurements have different coverage. See the benchmark guide and the recorded trials for the scope of each run.
+With `--time-ms`, reading the instance and setup count against the deadline. The solver keeps the last incumbent that was found and checked in time. Deadline checks happen at cooperative points in the search, and instance setup itself is not interruptible, so setup on a very large instance can outlast a short budget.
 
-The [dispatch benchmark contract](benchmarks/dispatch-contract.md) freezes the protocol for operational comparisons. Public CVRP benchmarks use a flexible fleet. The fixed-fleet tests establish behavior on controlled cases. Operational performance requires representative dispatch days, current fleet policy, and a confirmed deadline.
+## Using the library
 
-[Stage 3–5 implementation log](docs/stages-3-5-log.md) · [Benchmark evidence and commands](evidence/README.md) · [Original implementation plan](docs/implementation-plan.md)
+```toml
+[dependencies]
+ails-rust = { git = "https://github.com/dietmarwo/vrp-craft" }
+```
 
+```rust
+use ails_rust::checker::Fleet;
+use ails_rust::dispatch::{solve_dispatch, DispatchConfig};
+use ails_rust::engine::{Budget, EngineConfig};
+use ails_rust::instance::Instance;
+use ails_rust::selectors::Selector;
 
-## Offline design and held-out dispatch
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let model = Instance::read("vendor/ails-java/data/E-n22-k4.vrp", true, 100)?;
+    let config = DispatchConfig {
+        engine: EngineConfig {
+            seed: 41,
+            budget: Budget::Iterations(30),
+            selector: Some(Selector::En),
+            ..Default::default()
+        },
+        fleet: Fleet::AtMost(4),
+        max_restarts: 8,
+    };
+    let run = solve_dispatch(&model, &config, None, |incumbent| {
+        println!("cost {} at iteration {}", incumbent.cost, incumbent.iteration);
+    })?;
+    println!("status {:?}", run.status);
+    Ok(())
+}
+```
 
-The default build includes both frozen finalists. The designed policy ranks eligible stops around a random anchor, using local removal savings relative to depot distance. The parameter-only finalist uses the published seed selector at walk threshold 0.5. Both run without a model service.
+The [library guide](docs/internal-api.md) describes the entry points, result fields and timing rules.
+
+## What the experiments established
+
+All figures come from the [complete implementation and verification log](docs/complete-log.md), which also records how each was measured.
+
+| Question | Recorded result |
+|---|---|
+| Does the port match the reference? | At equal iteration counts, seeded Java AILS-II and Rust returned the same objective on all 110 public instances (100 X, ten AGS) at seed 17. Step-by-step replays matched on every compared record, including 16,811 applied moves in the baseline replay. |
+| How fast is it relative to Java? | In the routine paired runs, Java setup plus search took 4.03 times as long as Rust for the same 25 iterations on one host. |
+| Did a newly designed selector beat parameter tuning? | No. On the synthetic held-out fixed-fleet workload, the designed and the parameter-tuned selector returned identical checked costs on all 400 mutually feasible one-second trials. On the ordinary recurring days, the published selectors and the AILS-II baseline matched those costs as well. |
+| How does it compare with general solvers at a one-second deadline? | On 12 ordinary synthetic days with 14 to 24 customers, mean route cost was 4.07% lower than Gurobi from a cold start (95% interval 1.25 to 7.11) and 3.60% lower from a warm start (0.78 to 7.18). Against OR-Tools Routing the differences were −0.12% cold and +0.45% warm, with intervals that include zero. At 10 and 60 seconds on the prespecified case, all four solvers returned the same cost and Gurobi proved it optimal. |
+| How soon is a checked plan available? | Median time to the first independently verified plan, including process start, was 5.89 ms cold, against 61.43 ms for Gurobi and 95.64 ms for OR-Tools Routing. |
+
+The dispatch results come from four small synthetic series and a size-limited Gurobi license. They show that the routing search works at a short deadline. They do not show that changing the selector code helps, and they are no basis for replacing a production solver.
+
+**Not yet measured:** real historical dispatch days with an agreed deadline and minimum worthwhile saving, the full paper-duration public benchmark, and the 1,000-proposal design campaign. The importer and runner for real days are included; see the [historical input contract](benchmarks/operational/operator-input.md).
+
+## Reproducing the evidence
+
+The complete qualification needs Linux, Rust 1.85+, JDK 21, Python 3.10+, C and C++ compilers, GNU `patch`, `sha256sum` and `taskset`. It runs offline.
 
 ```sh
-cargo build --locked --offline --release --bin ails-rust
-target/release/ails-rust candidate-info designed
-target/release/ails-rust candidate-check tuned
-target/release/ails-rust solve vendor/ails-java/data/E-n22-k4.vrp --selector designed --exact-routes 4 --seed 41 --iterations 30 > /tmp/ails-designed.routes
-target/release/ails-rust check vendor/ails-java/data/E-n22-k4.vrp /tmp/ails-designed.routes --exact-routes 4
+sha256sum --quiet -c SHA256SUMS      # every file matches the recorded digest
+bash scripts/qualify.sh              # stages 0–5: tests, Java differentials, public route audit
+bash scripts/qualify-final.sh        # all of the above plus design replay, freeze check and dispatch audit
 ```
 
-[Candidate language and validation](candidates/README.md) · [Automatic design and replay](evolution/README.md) · [fcmaes parameter search](evolution/tuning/README.md) · [Dispatch runner](benchmarks/operational/README.md) · [Historical input contract](benchmarks/operational/operator-input.md) · [Frozen synthetic results](evidence/operational/analysis/results.md)
+The scripts rebuild and test the project and recheck the stored routes. They do not rerun the timed benchmark campaigns; those figures come from the original frozen runs. The live OR-Tools and Gurobi adapter tests are skipped unless the packages pinned in `benchmarks/operational/comparator-requirements.txt` and a usable Gurobi license are installed. See the [qualification notes](scripts/README.md).
 
-[Final implementation log](docs/stages-6-7-log.md) · [Final offline and optional adapter qualification](scripts/qualify-final.sh)
+`evidence/operational/freeze.json` pins the hashes of `Cargo.toml`, `build.rs`, every file under `src/` and the deployment binary used for the held-out runs. A change to any of them is a new solver revision: `scripts/qualify-final.sh` will report the mismatch until a new freeze is sealed. After changing any other file, run `bash scripts/update-checksums.sh`.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `src/`, `build.rs`, `tests/`, `fixtures/` | Solver library, command-line tool, checker, oracle and tests |
+| `candidates/` | The two frozen selector specifications compiled into the default build |
+| `vendor/ails-java/`, `reference-binaries/`, `validation/` | Pinned Java AILS-II source, reference JARs, reconstructed selector reference and parity harnesses |
+| `benchmarks/` | Public CVRPLIB inputs and runners, the HGS adapter, the synthetic dispatch generator and the operational benchmark |
+| `evolution/` | Offline heuristic-design campaign, recorded proposals, replay and parameter tuning |
+| `evidence/` | Raw trial records, checked routes, paired analyses and the frozen deployment binary |
+| `scripts/` | Qualification, round-trip and checksum scripts |
+| `docs/` | Guides, the implementation plan and the logs |
+
+## Documentation
+
+- [Documentation index](docs/README.md)
+- [Library guide](docs/internal-api.md) · [Selector reference](docs/selector-reference.md) · [Reference map and known differences from Java](docs/reference-mapping.md)
+- [Candidate language](candidates/README.md) · [Heuristic design and replay](evolution/README.md) · [Parameter tuning with fcmaes](evolution/tuning/README.md)
+- [Public benchmarks](benchmarks/public/README.md) · [Dispatch benchmark](benchmarks/operational/README.md) · [Evidence guide](evidence/README.md)
+- [Implementation plan](docs/implementation-plan.md) · [Complete log](docs/complete-log.md)
+
+## Limits
+
+- One depot, homogeneous capacity, mandatory single-visit customers and one trip per vehicle. Time windows, split deliveries and heterogeneous fleets are not supported.
+- The search needs symmetric costs within the reference objective range. The checker also accepts directed explicit costs.
+- A heuristic search that finds no plan proves nothing; only exit code 4 is a proof of infeasibility.
+- Timing figures describe fresh-process runs on one host, an AMD EPYC 9V45 under Linux. They are not hardware-independent ratios.
+
+## References and licenses
+
+vrp-craft is released under the [MIT License](LICENSE).
+
+- **AILS-II.** V. R. Máximo, J.-F. Cordeau and M. C. V. Nascimento, [doi:10.1287/ijoc.2023.0106](https://doi.org/10.1287/ijoc.2023.0106). The Java source at commit [`e631331`](https://github.com/vinymax10/AILS-CVRP/tree/e631331c76f001e652af9895e27f0fd8da8698c0) is vendored unchanged under `vendor/ails-java/` with its own license and author list.
+- **AILS-AHD.** Xie et al., [arXiv:2602.23092v2](https://arxiv.org/abs/2602.23092v2). The seed, PFD, DDD and EN selectors follow the listings in that paper. The Java version used for comparison here is a reconstruction from those listings, not an author release.
+- **HGS-CVRP.** T. Vidal, [v1.0.0](https://github.com/vidalt/HGS-CVRP/tree/35b32d8e9552074f52444d51ea1fe8aec9055467), included under `benchmarks/public/hgs/upstream/` with its license as a public baseline.
+- **Benchmark instances.** The X and AGS sets are distributed by [CVRPLIB](https://galgos.inf.puc-rio.br/cvrplib/).
+- **Comparators.** OR-Tools Routing and Gurobi are optional, are not redistributed, and are needed only to rerun the live comparisons.
