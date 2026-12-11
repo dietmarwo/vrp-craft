@@ -1,0 +1,1 @@
+status=feasible iterations=30 best_iteration=26 vehicles=130 accepted_moves=3228 repairs=31 failed_repairs=0 selector_calls=0 selector_fallbacks=0 selector_ms=0.000 setup_ms=8.442 first_feasible_ms=122.768 search_ms=161.756 end_to_end_ms=284.745

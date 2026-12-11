@@ -1,0 +1,19 @@
+{
+  "name": "operational-pilot",
+  "dataset": "operational-rounded-euc",
+  "population": 4,
+  "generations": 2,
+  "slots_per_operator": 1,
+  "finalists": 3,
+  "sample_seed": 61000,
+  "train_seeds": [10101, 10102],
+  "validation_seeds": [20101, 20102],
+  "budget": {"mode": "iterations", "amount": 120},
+  "start": "cold",
+  "restarts": 8,
+  "strata": ["recurring", "unchanged", "stress"],
+  "watchdog_seconds": 10,
+  "build_timeout_seconds": 120,
+  "limits": {"proposal_calls": 8, "judge_calls": 0, "build_attempts": 9,
+             "compile_seconds": 1080, "solver_launches": 480, "solver_core_hours": 1}
+}

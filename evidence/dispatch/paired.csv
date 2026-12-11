@@ -1,0 +1,6 @@
+selector,both_feasible,cold_only,warm_only,warm_lower,equal,warm_higher,mean_warm_minus_cold
+baseline,12,0,0,0,12,0,0.000
+seed,12,0,0,0,12,0,0.000
+pfd,12,0,0,0,12,0,0.000
+ddd,12,0,0,0,12,0,0.000
+en,12,0,0,0,12,0,0.000

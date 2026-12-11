@@ -1,0 +1,140 @@
+$ validation/java-ahd/check.py --sweep 8
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)
+javac 21.0.13.1
+rustc 1.85.1 (4eb161250 2025-03-15) (built from a source tarball)
+cargo 1.85.1 (d73d2caf9 2024-12-31)
+f2926286f0ed4b8d3bccd79c4a527e393ce9976e4a66599354a90c7127b3e7f4  vendor/ails-java/data/X-n10.vrp
+64abec768ee250e25523efe16519de5caa321ccea98aa927fc7b626629b09899  vendor/ails-java/data/E-n22-k4.vrp
+24960bd4d3a71246ef6efe76c9b667faee4d02817abf3dad6d87acbbdb8bfbd0  vendor/ails-java/data/X-n101-k25.vrp
+1c125d58d3fbb27408638ce63b6d4b93bf699af6f08f382acd72fb5ce7a2dbcd  validation/java-ahd/fixtures/sparse-line.vrp
+seed, X-n10, seed 0, 1 iterations: 45 events, 0 fallback(s); route checks passed
+seed, X-n10, seed 4096, 12 iterations: 367 events, 4 fallback(s); route checks passed
+seed, E-n22-k4, seed 0, 1 iterations: 104 events, 0 fallback(s); route checks passed
+seed, E-n22-k4, seed 4096, 12 iterations: 895 events, 4 fallback(s); route checks passed
+seed, X-n101-k25, seed 7, 12 iterations: 1892 events, 1 fallback(s); route checks passed
+seed, X-n101-k25, seed 7, 6 iterations: 1437 events, 3 fallback(s); route checks passed
+seed, sparse-line, seed 0, 4 iterations: 104 events, 1 fallback(s); route checks passed
+seed, X-n10, seed -4096, 6 iterations: 194 events, 3 fallback(s); route checks passed
+seed, X-n10, seed 100633, 6 iterations: 193 events, 2 fallback(s); route checks passed
+seed, X-n10, seed 205362, 6 iterations: 192 events, 4 fallback(s); route checks passed
+seed, X-n10, seed 310091, 6 iterations: 191 events, 1 fallback(s); route checks passed
+seed, X-n10, seed 414820, 6 iterations: 194 events, 2 fallback(s); route checks passed
+seed, X-n10, seed 519549, 6 iterations: 193 events, 1 fallback(s); route checks passed
+seed, X-n10, seed 624278, 6 iterations: 195 events, 1 fallback(s); route checks passed
+seed, X-n10, seed 729007, 6 iterations: 195 events, 1 fallback(s); route checks passed
+seed, E-n22-k4, seed -4096, 6 iterations: 477 events, 3 fallback(s); route checks passed
+seed, E-n22-k4, seed 100633, 6 iterations: 454 events, 4 fallback(s); route checks passed
+seed, E-n22-k4, seed 205362, 6 iterations: 445 events, 3 fallback(s); route checks passed
+seed, E-n22-k4, seed 310091, 6 iterations: 453 events, 3 fallback(s); route checks passed
+seed, E-n22-k4, seed 414820, 6 iterations: 455 events, 3 fallback(s); route checks passed
+seed, E-n22-k4, seed 519549, 6 iterations: 448 events, 2 fallback(s); route checks passed
+seed, E-n22-k4, seed 624278, 6 iterations: 426 events, 4 fallback(s); route checks passed
+seed, E-n22-k4, seed 729007, 6 iterations: 453 events, 4 fallback(s); route checks passed
+seed, X-n101-k25, seed -4096, 6 iterations: 1328 events, 0 fallback(s); route checks passed
+seed, X-n101-k25, seed 100633, 6 iterations: 1170 events, 1 fallback(s); route checks passed
+seed, X-n101-k25, seed 205362, 6 iterations: 1273 events, 0 fallback(s); route checks passed
+seed, X-n101-k25, seed 310091, 6 iterations: 1190 events, 2 fallback(s); route checks passed
+seed, X-n101-k25, seed 414820, 6 iterations: 1146 events, 0 fallback(s); route checks passed
+seed, X-n101-k25, seed 519549, 6 iterations: 1158 events, 1 fallback(s); route checks passed
+seed, X-n101-k25, seed 624278, 6 iterations: 1317 events, 0 fallback(s); route checks passed
+seed, X-n101-k25, seed 729007, 6 iterations: 1382 events, 1 fallback(s); route checks passed
+pfd, X-n10, seed 0, 1 iterations: 56 events, 1 fallback(s); route checks passed
+pfd, X-n10, seed 4096, 12 iterations: 454 events, 4 fallback(s); route checks passed
+pfd, E-n22-k4, seed 0, 1 iterations: 130 events, 1 fallback(s); route checks passed
+pfd, E-n22-k4, seed 4096, 12 iterations: 1094 events, 12 fallback(s); route checks passed
+pfd, X-n101-k25, seed 7, 12 iterations: 1969 events, 1 fallback(s); route checks passed
+pfd, X-n101-k25, seed 7, 6 iterations: 1254 events, 6 fallback(s); route checks passed
+pfd, sparse-line, seed 0, 4 iterations: 130 events, 2 fallback(s); route checks passed
+pfd, X-n10, seed -4096, 6 iterations: 239 events, 5 fallback(s); route checks passed
+pfd, X-n10, seed 100633, 6 iterations: 226 events, 2 fallback(s); route checks passed
+pfd, X-n10, seed 205362, 6 iterations: 252 events, 4 fallback(s); route checks passed
+pfd, X-n10, seed 310091, 6 iterations: 246 events, 5 fallback(s); route checks passed
+pfd, X-n10, seed 414820, 6 iterations: 237 events, 4 fallback(s); route checks passed
+pfd, X-n10, seed 519549, 6 iterations: 238 events, 4 fallback(s); route checks passed
+pfd, X-n10, seed 624278, 6 iterations: 259 events, 5 fallback(s); route checks passed
+pfd, X-n10, seed 729007, 6 iterations: 231 events, 1 fallback(s); route checks passed
+pfd, E-n22-k4, seed -4096, 6 iterations: 565 events, 6 fallback(s); route checks passed
+pfd, E-n22-k4, seed 100633, 6 iterations: 548 events, 6 fallback(s); route checks passed
+pfd, E-n22-k4, seed 205362, 6 iterations: 544 events, 6 fallback(s); route checks passed
+pfd, E-n22-k4, seed 310091, 6 iterations: 544 events, 5 fallback(s); route checks passed
+pfd, E-n22-k4, seed 414820, 6 iterations: 584 events, 6 fallback(s); route checks passed
+pfd, E-n22-k4, seed 519549, 6 iterations: 563 events, 6 fallback(s); route checks passed
+pfd, E-n22-k4, seed 624278, 6 iterations: 568 events, 5 fallback(s); route checks passed
+pfd, E-n22-k4, seed 729007, 6 iterations: 552 events, 6 fallback(s); route checks passed
+pfd, X-n101-k25, seed -4096, 6 iterations: 1333 events, 0 fallback(s); route checks passed
+pfd, X-n101-k25, seed 100633, 6 iterations: 1292 events, 3 fallback(s); route checks passed
+pfd, X-n101-k25, seed 205362, 6 iterations: 1308 events, 1 fallback(s); route checks passed
+pfd, X-n101-k25, seed 310091, 6 iterations: 1272 events, 3 fallback(s); route checks passed
+pfd, X-n101-k25, seed 414820, 6 iterations: 1158 events, 0 fallback(s); route checks passed
+pfd, X-n101-k25, seed 519549, 6 iterations: 1292 events, 0 fallback(s); route checks passed
+pfd, X-n101-k25, seed 624278, 6 iterations: 1454 events, 1 fallback(s); route checks passed
+pfd, X-n101-k25, seed 729007, 6 iterations: 1402 events, 2 fallback(s); route checks passed
+ddd, X-n10, seed 0, 1 iterations: 52 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 4096, 12 iterations: 457 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 0, 1 iterations: 115 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 4096, 12 iterations: 1063 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 7, 12 iterations: 1976 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 7, 6 iterations: 1396 events, 0 fallback(s); route checks passed
+ddd, sparse-line, seed 0, 4 iterations: 104 events, 4 fallback(s); route checks passed
+ddd, X-n10, seed -4096, 6 iterations: 236 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 100633, 6 iterations: 233 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 205362, 6 iterations: 233 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 310091, 6 iterations: 236 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 414820, 6 iterations: 233 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 519549, 6 iterations: 235 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 624278, 6 iterations: 232 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 729007, 6 iterations: 234 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed -4096, 6 iterations: 548 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 100633, 6 iterations: 534 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 205362, 6 iterations: 531 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 310091, 6 iterations: 564 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 414820, 6 iterations: 558 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 519549, 6 iterations: 536 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 624278, 6 iterations: 546 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 729007, 6 iterations: 543 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed -4096, 6 iterations: 1330 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 100633, 6 iterations: 1305 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 205362, 6 iterations: 1362 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 310091, 6 iterations: 1299 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 414820, 6 iterations: 1133 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 519549, 6 iterations: 1310 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 624278, 6 iterations: 1440 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 729007, 6 iterations: 1517 events, 0 fallback(s); route checks passed
+en, X-n10, seed 0, 1 iterations: 44 events, 0 fallback(s); route checks passed
+en, X-n10, seed 4096, 12 iterations: 367 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 0, 1 iterations: 99 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 4096, 12 iterations: 830 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 7, 12 iterations: 1945 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 7, 6 iterations: 1192 events, 0 fallback(s); route checks passed
+en, sparse-line, seed 0, 4 iterations: 100 events, 4 fallback(s); route checks passed
+en, X-n10, seed -4096, 6 iterations: 189 events, 0 fallback(s); route checks passed
+en, X-n10, seed 100633, 6 iterations: 187 events, 0 fallback(s); route checks passed
+en, X-n10, seed 205362, 6 iterations: 188 events, 0 fallback(s); route checks passed
+en, X-n10, seed 310091, 6 iterations: 187 events, 0 fallback(s); route checks passed
+en, X-n10, seed 414820, 6 iterations: 184 events, 0 fallback(s); route checks passed
+en, X-n10, seed 519549, 6 iterations: 188 events, 0 fallback(s); route checks passed
+en, X-n10, seed 624278, 6 iterations: 183 events, 0 fallback(s); route checks passed
+en, X-n10, seed 729007, 6 iterations: 190 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed -4096, 6 iterations: 409 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 100633, 6 iterations: 432 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 205362, 6 iterations: 414 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 310091, 6 iterations: 440 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 414820, 6 iterations: 420 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 519549, 6 iterations: 432 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 624278, 6 iterations: 417 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 729007, 6 iterations: 425 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed -4096, 6 iterations: 1185 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 100633, 6 iterations: 1099 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 205362, 6 iterations: 1087 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 310091, 6 iterations: 1159 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 414820, 6 iterations: 1089 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 519549, 6 iterations: 1194 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 624278, 6 iterations: 1315 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 729007, 6 iterations: 1362 events, 0 fallback(s); route checks passed
+selector	cases	events	moves	openings	valid	fallbacks	depot	duplicate	no_raw
+seed	31	19966	8574	16	133	59	56	0	3
+pfd	31	21994	7669	16	79	113	107	5	6
+ddd	31	22091	7895	14	188	4	0	0	4
+en	31	18952	8209	17	188	4	0	0	4

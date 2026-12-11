@@ -1,0 +1,9 @@
+{
+  "binary_sha256": "3112e7dce4b32cccf81f35d8594c7fdd016900da26ab7c59f8b077fa551f3cea",
+  "candidate_id": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+  "candidate_sha256": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+  "model_access": "disabled for native build and dispatch",
+  "profile_sha256": "1e88684de2372624242ff06ff4a6966409b977483600035afb2dcf84666da438",
+  "train_score": 4.062427903038611,
+  "validation_score": 4.347979776521436
+}

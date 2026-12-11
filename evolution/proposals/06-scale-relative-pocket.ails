@@ -1,0 +1,6 @@
+AILS-CANDIDATE 1
+# Let the anchor pocket extend farther where service is farther from the depot.
+kind=designed
+strategy=rank
+anchor=random
+score=0 anchor 1 depot + / log1p 2 * - saving 0 max 1 depot + / log1p 0.9 * + demand log1p 0.12 * +

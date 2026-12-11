@@ -1,0 +1,9 @@
+{
+  "generation": 1,
+  "operator": "independent",
+  "parent_context": [],
+  "parents": [],
+  "prompt": "Design a capacitated vehicle routing ruin selector in the native AILS interface. Invent a selector with an independent design.\nReturn AILS-CANDIDATE 1, then kind=designed, strategy=rank|greedy,\nanchor=random|demand|depot and score=WHITESPACE SEPARATED REVERSE POLISH EXPRESSION.\nScores rank from high to low, tied by customer ID. Select exactly the ruin quota.\nFeatures: demand depot anchor last saving successor same_route step noise.\nOperators: + - * / min max abs log1p sqrt. Rank scores once; greedy rescores\nremaining eligible customers after each choice. All intermediate values must be finite.\n\nParent sources and checked training scores:\n[]",
+  "sample_seed": 61004,
+  "slot": 4
+}

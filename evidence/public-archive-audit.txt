@@ -1,0 +1,15 @@
+Pinned inputs verified: 110
+Native groups verified: 220, route sets: 1100 (X 1000, AGS 100)
+routine verified route sets: 336
+rss verified route sets: 56
+ags-pilot verified route sets: 8
+selector-performance verified route sets: 64
+paper-duration-spot verified route sets: 1
+External trials audited: 220, feasible route sets verified: 207
+  hgs AGS memory_envelope: 4
+  hgs AGS timeout: 5
+  hgs AGS verified: 1
+  hgs X no_feasible_found: 4
+  hgs X verified: 96
+  java-baseline AGS verified: 10
+  java-baseline X verified: 100

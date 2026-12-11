@@ -1,0 +1,6 @@
+AILS-CANDIDATE 1
+# Activate the bootstrap selector's existing savings weight.
+kind=designed
+strategy=rank
+anchor=random
+score=0 anchor - saving 0.6 * +

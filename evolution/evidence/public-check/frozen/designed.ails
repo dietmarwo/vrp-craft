@@ -1,0 +1,6 @@
+AILS-CANDIDATE 1
+# Grow a local chain that can reopen exchanges across the anchor route boundary.
+kind=designed
+strategy=greedy
+anchor=random
+score=0 last log1p 0.8 * - anchor log1p 0.28 * - same_route 0.45 * - noise 0.28 * +

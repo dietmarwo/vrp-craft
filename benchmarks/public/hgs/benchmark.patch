@@ -1,0 +1,147 @@
+--- a/Genetic.cpp
++++ b/Genetic.cpp
+@@ -1,9 +1,20 @@
++#include <climits>
+ #include "Genetic.h"
+ 
+ void Genetic::run(int maxIterNonProd, int timeLimit)
++{
++    benchmarkRun(maxIterNonProd, INT_MAX, timeLimit == INT_MAX
++        ? std::chrono::steady_clock::time_point::max()
++        : std::chrono::steady_clock::now() + std::chrono::seconds(timeLimit));
++}
++
++int Genetic::benchmarkRun(int maxIterNonProd, int maxIter,
++    std::chrono::steady_clock::time_point deadline)
+ {	
+ 	int nbIterNonProd = 1;
+-	for (int nbIter = 0 ; nbIterNonProd <= maxIterNonProd && clock()/CLOCKS_PER_SEC < timeLimit ; nbIter++)
++    int nbIter = 0;
++	for (; nbIterNonProd <= maxIterNonProd && nbIter < maxIter
++        && std::chrono::steady_clock::now() < deadline; nbIter++)
+ 	{	
+ 		/* SELECTION AND CROSSOVER */
+ 		crossoverOX(offspring, population->getBinaryTournament(),population->getBinaryTournament());
+@@ -11,8 +22,9 @@
+ 		/* LOCAL SEARCH */
+ 		localSearch->run(offspring, params->penaltyCapacity, params->penaltyDuration);
+ 		bool isNewBest = population->addIndividual(offspring,true);
+-		if (!offspring->isFeasible && std::rand()%2 == 0) // Repair half of the solutions in case of infeasibility
++		if (!offspring->isFeasible && std::chrono::steady_clock::now() < deadline && std::rand()%2 == 0) // Repair half of the solutions in case of infeasibility
+ 		{
++			repairCalls++;
+ 			localSearch->run(offspring, params->penaltyCapacity*10., params->penaltyDuration*10.);
+ 			if (offspring->isFeasible) isNewBest = (population->addIndividual(offspring,false) || isNewBest);
+ 		}
+@@ -26,12 +38,13 @@
+ 		if (nbIter % 500 == 0) population->printState(nbIter, nbIterNonProd);
+ 
+ 		/* FOR TESTS INVOLVING SUCCESSIVE RUNS UNTIL A TIME LIMIT: WE RESET THE ALGORITHM/POPULATION EACH TIME maxIterNonProd IS ATTAINED*/
+-		if (timeLimit != INT_MAX && nbIterNonProd == maxIterNonProd)
++		if (deadline != std::chrono::steady_clock::time_point::max() && nbIterNonProd == maxIterNonProd)
+ 		{
+ 			population->restart();
+ 			nbIterNonProd = 1;
+ 		}
+ 	}
++    return nbIter;
+ }
+ 
+ void Genetic::crossoverOX(Individual * result, const Individual * parent1, const Individual * parent2)
+--- a/Genetic.h
++++ b/Genetic.h
+@@ -23,6 +23,7 @@
+ #ifndef GENETIC_H
+ #define GENETIC_H
+ 
++#include <chrono>
+ #include "Population.h"
+ #include "Individual.h"
+ 
+@@ -43,6 +44,9 @@
+ 
+     // Running the genetic algorithm until maxIterNonProd consecutive iterations or a time limit
+     void run(int maxIterNonProd, int timeLimit) ;
++    int benchmarkRun(int maxIterNonProd, int maxIter,
++        std::chrono::steady_clock::time_point deadline);
++    int repairCalls = 0;
+ 
+ 	// Constructor
+ 	Genetic(Params * params, Split * split, Population * population, LocalSearch * localSearch);
+--- a/Population.cpp
++++ b/Population.cpp
+@@ -2,14 +2,15 @@
+ 
+ void Population::generatePopulation()
+ {
+-	for (int i = 0; i < 4*params->mu; i++)
++	for (int i = 0; i < 4*params->mu && std::chrono::steady_clock::now() < deadline; i++)
+ 	{
+ 		Individual * randomIndiv = new Individual(params);
+ 		split->generalSplit(randomIndiv, params->nbVehicles);
+ 		localSearch->run(randomIndiv, params->penaltyCapacity, params->penaltyDuration);
+ 		addIndividual(randomIndiv, true);
+-		if (!randomIndiv->isFeasible && std::rand() % 2 == 0)  // Repair half of the solutions in case of infeasibility
+-		{
++		if (!randomIndiv->isFeasible && std::chrono::steady_clock::now() < deadline && std::rand() % 2 == 0)  // Repair half of the solutions in case of infeasibility
++		{
++			repairCalls++;
+ 			localSearch->run(randomIndiv, params->penaltyCapacity*10., params->penaltyDuration*10.);
+ 			if (randomIndiv->isFeasible) addIndividual(randomIndiv, false);
+ 		}
+@@ -19,6 +20,10 @@
+ 
+ bool Population::addIndividual(const Individual * indiv, bool updateFeasible)
+ {
++    const auto now = std::chrono::steady_clock::now();
++    if (now >= deadline) return false;
++    if (indiv->isFeasible && firstFeasible == std::chrono::steady_clock::time_point{})
++        firstFeasible = now;
+ 	if (updateFeasible)
+ 	{
+ 		listFeasibilityLoad.push_back(indiv->myCostSol.capacityExcess < MY_EPSILON);
+@@ -251,7 +256,9 @@
+ 		myfile << instanceName << ";" << seedRNG << ";" << state.second << ";" << (double)state.first / (double)CLOCKS_PER_SEC << std::endl;
+ }
+ 
+-Population::Population(Params * params, Split * split, LocalSearch * localSearch) : params(params), split(split), localSearch(localSearch)
++Population::Population(Params * params, Split * split, LocalSearch * localSearch,
++    std::chrono::steady_clock::time_point deadline)
++    : params(params), split(split), localSearch(localSearch), deadline(deadline)
+ {
+ 	listFeasibilityLoad = std::list<bool>(100, true);
+ 	listFeasibilityDuration = std::list<bool>(100, true);
+--- a/Population.h
++++ b/Population.h
+@@ -1,3 +1,4 @@
++#include <chrono>
+ /*MIT License
+ 
+ Copyright(c) 2020 Thibaut Vidal
+@@ -40,6 +41,7 @@
+    SubPopulation infeasibleSubpopulation;		// Infeasible subpopulation, kept ordered by increasing penalized cost
+    std::list <bool> listFeasibilityLoad ;		// Load feasibility of the last 100 individuals generated by LS
+    std::list <bool> listFeasibilityDuration ;	// Duration feasibility of the last 100 individuals generated by LS
++   std::chrono::steady_clock::time_point deadline;
+    std::vector<std::pair<clock_t, double>> searchProgress; // Keeps tracks of the time stamps of successive best solutions
+    Individual bestSolutionRestart;              // Best solution found during the current restart of the algorthm
+    Individual bestSolutionOverall;              // Best solution found during the complete execution of the algorithm
+@@ -57,6 +59,8 @@
+ 
+    // Add an individual in the population (survivor selection is automatically triggered whenever the population reaches its maximum size)
+    // Returns TRUE if a new best solution of the run has been found
++   std::chrono::steady_clock::time_point firstFeasible;
++   int repairCalls = 0;
+    bool addIndividual (const Individual * indiv, bool updateFeasible);
+ 
+    // Cleans all solutions and generates a new initial population (only used when running HGS until a time limit, in which case the algorithm restarts until the time limit is reached)
+@@ -93,7 +97,8 @@
+    void exportSearchProgress(std::string fileName, std::string instanceName, int seedRNG);
+ 
+    // Constructor
+-   Population(Params * params, Split * split, LocalSearch * localSearch);
++   Population(Params * params, Split * split, LocalSearch * localSearch,
++       std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::time_point::max());
+ 
+    // Destructor
+    ~Population();

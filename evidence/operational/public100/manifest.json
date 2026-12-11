@@ -1,0 +1,105 @@
+{
+  "adapter_config": {
+    "gurobi": "bounds",
+    "ortools": "insertion_gls"
+  },
+  "adapter_config_sha256": "5a954d146b2679dd5d817668f837d2a768c64abb3f41e2cc5f61ad33ed62879d",
+  "archive_models": false,
+  "arms": [
+    "baseline",
+    "designed",
+    "tuned",
+    "ortools",
+    "gurobi"
+  ],
+  "binary_paths": {
+    "baseline": {
+      "path": "/workspace/scratch/723159d0912e/ails-rust/evidence/operational/deployment/ails-rust",
+      "sha256": "0aaf5c74e6d6e101253d0ab006307a43b2f459684d09486cb2afe7a8ae996d0e"
+    },
+    "checker": {
+      "path": "/workspace/scratch/723159d0912e/ails-rust/evidence/operational/deployment/ails-rust",
+      "sha256": "0aaf5c74e6d6e101253d0ab006307a43b2f459684d09486cb2afe7a8ae996d0e"
+    },
+    "designed": {
+      "candidate": {
+        "candidate_kind": "designed",
+        "candidate_sha256": "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf"
+      },
+      "path": "/workspace/scratch/723159d0912e/ails-rust/evidence/operational/deployment/ails-rust",
+      "sha256": "0aaf5c74e6d6e101253d0ab006307a43b2f459684d09486cb2afe7a8ae996d0e"
+    },
+    "tuned": {
+      "candidate": {
+        "candidate_base": "seed",
+        "candidate_kind": "tuned",
+        "candidate_sha256": "33007615e3e0c970e65548d031b9c0c98cb561fdc49105c4546d70abfe3c6b35"
+      },
+      "path": "/workspace/scratch/723159d0912e/ails-rust/evidence/operational/deployment/ails-rust",
+      "sha256": "0aaf5c74e6d6e101253d0ab006307a43b2f459684d09486cb2afe7a8ae996d0e"
+    }
+  },
+  "block": "series-day, deadline and seed; every arm in a block shares one pinned CPU",
+  "cases": [
+    "X-n101-k25"
+  ],
+  "cold_process": true,
+  "comparator_packages": {
+    "gurobipy": "14.0.0",
+    "ortools": "9.15.6755"
+  },
+  "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+  "cpus": [
+    8
+  ],
+  "deadline_clock": "Linux perf_counter_ns before spawn through independent verification",
+  "deadlines_ms": [
+    5000
+  ],
+  "elapsed_seconds": 0.458039003,
+  "environment_thread_limits": {
+    "BLIS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "freeze": null,
+  "incumbents_sha256": "175f66c1a78f6134f8d27f8ce7b21cb844db04428e0af33d625fa464a721d733",
+  "machine": "x86_64",
+  "memory_limit_kib": null,
+  "native_shutdown_reserve_ms": 4,
+  "order_seed": 702403,
+  "peak_rss": "Linux wait4 ru_maxrss in KiB; a short native process can retain the launcher's pre-exec RSS floor",
+  "poll_seconds": 0.001,
+  "process_wall": "through solver exit or hard-kill wait; scoring uses verified incumbent time",
+  "python": "3.12.16",
+  "run_order": [
+    "X-n101-k25-5000-31001-cold-tuned",
+    "X-n101-k25-5000-31001-cold-designed",
+    "X-n101-k25-5000-31001-cold-gurobi",
+    "X-n101-k25-5000-31001-cold-baseline",
+    "X-n101-k25-5000-31001-cold-ortools"
+  ],
+  "schema": 1,
+  "seeds": [
+    31001
+  ],
+  "source_sha256": {
+    "adapters.py": "44a4f823b5f6a9aa61dfa12d6abdb4e31e2a3d0b76435e6260b352b50cd7a592",
+    "problem.py": "368ec8ed6a0a166ef7b457f8bfb36742a7c78fcc5c215be6c4eaf0cf693c1bd6",
+    "run.py": "4dd20964a75dc6418124c7f7e3a624aeb2699d1905b6b9ccf5ec1cdf39c72b93",
+    "worker.py": "2c25e1bf5a759949fe3b3f7ff0b0b796cecdde16973f1a86feaaa11300a0cbb8",
+    "workload.py": "8faba62dd0a5b39990909e9f559ea45c74edf44b327497cdbb4ca58cc7f005f7"
+  },
+  "starts": [
+    "cold"
+  ],
+  "system": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "threads_per_trial": 1,
+  "trials_sha256": "aa732f9b7c0ada5a1c55932e72fee2a35dd87eead105db371c6577cbb01742e0",
+  "workers": 1,
+  "workload": "workload/manifest.json",
+  "workload_sha256": "936931dec941e6eec7da6a639d8083705d44be68c2fe6f18ed38ad659cc51a3c"
+}

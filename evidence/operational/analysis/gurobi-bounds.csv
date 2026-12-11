@@ -1,0 +1,13 @@
+stratum,start,deadline_ms,total,feasible,with_bound,matching_integral_objective_and_bound,proven_infeasible,unavailable,median_checked_gap_pct
+infeasible,cold,1000,40,0,0,0,40,0,
+infeasible,warm,1000,40,0,0,0,40,0,
+recurring,cold,1000,120,120,120,2,0,0,14.910540962822285
+recurring,cold,10000,1,1,1,1,0,0,0.0
+recurring,cold,60000,1,1,1,1,0,0,0.0
+recurring,warm,1000,120,120,120,5,0,0,12.087597035991532
+recurring,warm,10000,1,1,1,1,0,0,0.0
+recurring,warm,60000,1,1,1,1,0,0,0.0
+stress,cold,1000,40,40,40,0,0,0,22.737240460416743
+stress,warm,1000,40,40,40,0,0,0,22.381552037570067
+unchanged,cold,1000,40,40,40,2,0,0,8.604332327940774
+unchanged,warm,1000,40,40,40,2,0,0,7.909798534798535

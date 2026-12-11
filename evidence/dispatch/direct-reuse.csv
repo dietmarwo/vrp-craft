@@ -1,0 +1,5 @@
+day,profile,checked_cost,previous,routes,sha256
+2025-01-07,perturbed,596,routes/2025-01-06-history.routes,routes/2025-01-07-reuse.routes,eacbd9f0620a34aaf16331e557a663228939cbd81fd1fba63044bcb09f9444e1
+2025-01-08,unchanged,541,routes/2025-01-07-history.routes,routes/2025-01-08-reuse.routes,515d58018a2e13a9192a0ed9baf15c93c04a114c523e138c2db8e0a8527e9736
+2025-01-09,perturbed,625,routes/2025-01-08-history.routes,routes/2025-01-09-reuse.routes,d77a28fc305a8dbd1131a6ce560707aa6185b302df3b505e03855f1906c009ee
+2025-01-10,perturbed,629,routes/2025-01-09-history.routes,routes/2025-01-10-reuse.routes,c997b1eb430d5fdb3bc58cf53de3f3ae83e696acea69e5850094c5e986a0f581

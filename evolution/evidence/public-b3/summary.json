@@ -1,0 +1,1854 @@
+{
+  "attempt_outcomes": {
+    "completed": 4,
+    "ok": 105
+  },
+  "bootstrap": {
+    "candidate_id": "seed-design",
+    "candidate_sha256": "cf5b0ea70acc46cb71bee417ffb1f1f1910f000b33c74cfd52873cc7f835e170",
+    "early_stop": [],
+    "failures": {},
+    "operator": "manual_bootstrap",
+    "score": 4.164175968644252,
+    "status": "ok",
+    "trials": [
+      {
+        "key": "1fa71866f135f2778a2bd5066363e6a9aede146194ea9aa9a6bc553c5b66ac3a",
+        "score": 2.422190052734981,
+        "status": "ok"
+      },
+      {
+        "key": "6a6b780c5e6027ef5d5c306fde058ba05d5b3a5950b62ee825a465bf7c206296",
+        "score": 2.574707889566746,
+        "status": "ok"
+      },
+      {
+        "key": "ccc9860290c4766d9d5cbacb8115b29bc0a9573bf73321dd0337a90cbd19d097",
+        "score": 3.981103030946441,
+        "status": "ok"
+      },
+      {
+        "key": "843696f460987b9c5488cc2e29df00bcddc9acd4c71d8245235e684f34accca4",
+        "score": 4.38452147141568,
+        "status": "ok"
+      },
+      {
+        "key": "7694cf37ae053da3e7db34d2b291cc9295f1497b4a3b5dd8d7f2aa879c768d13",
+        "score": 2.2264062132266416,
+        "status": "ok"
+      },
+      {
+        "key": "73777c268dcd64714a6e7c28aaa4c6e537b3a9d791d5480a0565c3167336a562",
+        "score": 3.0407154624617556,
+        "status": "ok"
+      },
+      {
+        "key": "12be716182ac62eb9b2a73329be73608e40d857acfacf50c4a5db53a37cc42b5",
+        "score": 5.312105620813513,
+        "status": "ok"
+      },
+      {
+        "key": "3389b9851848f421f6cd50e945001928150af78c5094226b2384f230c3cae6df",
+        "score": 3.7685661586253763,
+        "status": "ok"
+      },
+      {
+        "key": "d7d271dd40bb6a6233f9a39f2bf35fe53bb95ba618c9bd351c0a3208092b2bd6",
+        "score": 4.499797077922078,
+        "status": "ok"
+      },
+      {
+        "key": "6e67cbbc6a59baa84a4ae064dad577673c7946fac1706c69a1c3c9656964265c",
+        "score": 5.8543019480519485,
+        "status": "ok"
+      },
+      {
+        "key": "de018b92af95258980e8d989eec5d92087f496bd3cb87962bbc368ba73156ea7",
+        "score": 3.77811839761382,
+        "status": "ok"
+      },
+      {
+        "key": "fdce8997d6bb2a2df43a57605cb17f80ae48ff9a36223f013dcd20286d676a77",
+        "score": 3.6455528398028085,
+        "status": "ok"
+      },
+      {
+        "key": "14b286e3cff56e22edab9c69764309f9f0b5e3d404859298b2b392b128a6c101",
+        "score": 3.375705222745043,
+        "status": "ok"
+      },
+      {
+        "key": "4ecb9c3f0a47e9743e8ca84f5ab7acd129a256f66838f8b34f7e3e509c5e5998",
+        "score": 3.7034435938853383,
+        "status": "ok"
+      },
+      {
+        "key": "ddead1c8cd5c87d5cc52e870b61cb7380ca970bc544475b711edfb5d1a4c0797",
+        "score": 5.210380448475687,
+        "status": "ok"
+      },
+      {
+        "key": "36880d985393d375aeed73f93fe117e5c46103f668db4246d49e454fc1f4e2f1",
+        "score": 4.620811287477954,
+        "status": "ok"
+      },
+      {
+        "key": "9d443a2bf96948c4e0d91ee2acd5557a7bddb57ae2c79d0ee317273bbcd85258",
+        "score": 5.003478876505987,
+        "status": "ok"
+      },
+      {
+        "key": "14aaf2bed5a452413585e4db54f45d30e36030e5a31d8d368ba86c0b6b54c7a2",
+        "score": 4.665356493292482,
+        "status": "ok"
+      },
+      {
+        "key": "f552cd6f7f70776883acdcf455ba500fa71e476c2e606efa4031ad6fd9bfbb2a",
+        "score": 5.712430580498991,
+        "status": "ok"
+      },
+      {
+        "key": "2512ccf27b4fe1675f9d3093db8c7cd9b90d91ed4a74d63f7794c543903f88d7",
+        "score": 5.503826706821761,
+        "status": "ok"
+      }
+    ]
+  },
+  "charged": {
+    "audit_launches": 36,
+    "bootstrap_launches": 20,
+    "build_attempts": 5,
+    "compile_seconds": 143.62126440199881,
+    "judge_calls": 0,
+    "proposal_calls": 4,
+    "solver_core_hours": 0.003922030555555503,
+    "solver_launches": 100,
+    "train_launches": 44
+  },
+  "counts": {
+    "early_rejected": 4,
+    "ok": 1
+  },
+  "finalists": [],
+  "history": [
+    {
+      "generation": 0,
+      "proposals": [
+        {
+          "candidate_id": "7797f0ac34f081415ca7dc081209eff876a1ca85508fae3207dfb60ece5cbf5d",
+          "candidate_sha256": "7797f0ac34f081415ca7dc081209eff876a1ca85508fae3207dfb60ece5cbf5d",
+          "early_stop": [
+            {
+              "case_id": "X-n251-k28",
+              "draw": null,
+              "partial_score": 2.9689277220556303,
+              "prefix_mean": 2.9689277220556303,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                3.2364801985316927,
+                2.701375245579568
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n256-k16",
+              "draw": null,
+              "partial_score": 4.135039014809703,
+              "prefix_mean": 3.5519833684326665,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                3.64669037634694,
+                4.6233876532724665
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n275-k28",
+              "draw": null,
+              "partial_score": 2.8877382913626737,
+              "prefix_mean": 3.3305683427426693,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                2.857142857142857,
+                2.91833372558249
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n359-k29",
+              "draw": null,
+              "partial_score": 3.4540335889719445,
+              "prefix_mean": 3.361434654299988,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                2.9938840889234055,
+                3.9141830890204834
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n411-k19",
+              "draw": 0.19322055015030248,
+              "partial_score": 4.700182629870129,
+              "prefix_mean": 3.629184249414016,
+              "probability": 0.9,
+              "reject": true,
+              "seed_scores": [
+                5.367288961038961,
+                4.033076298701299
+              ],
+              "worst_population_score": 4.164175968644252
+            }
+          ],
+          "operator": "independent",
+          "parents": [],
+          "score": null,
+          "slot": 0,
+          "status": "early_rejected",
+          "trials": [
+            {
+              "key": "9196869c4f3a65798d272deb14b849b519fbb55539a9e7d5e2eb4db7d762e878",
+              "score": 3.2364801985316927,
+              "status": "ok"
+            },
+            {
+              "key": "6e8a3d9a923a2d7e39c690eba199162880751b3aaf5d0c586b285b3980beddf7",
+              "score": 2.701375245579568,
+              "status": "ok"
+            },
+            {
+              "key": "7270a54d4eae399392b0956b10453ca6441a3e62bff69021a691c0fb1915c819",
+              "score": 3.64669037634694,
+              "status": "ok"
+            },
+            {
+              "key": "1b47296d1bcc96446d8504218d1bb92e3338600bfddf2e9b97ed57083faf798f",
+              "score": 4.6233876532724665,
+              "status": "ok"
+            },
+            {
+              "key": "4d13ad74f744a47b185693bee6aaa5513d7de3099e47bde1694404c66fc9a541",
+              "score": 2.857142857142857,
+              "status": "ok"
+            },
+            {
+              "key": "cfc57d1524ccb787eb0c28d3eb2d7678ce4113520ac0196e2fb3dd20d18b0799",
+              "score": 2.91833372558249,
+              "status": "ok"
+            },
+            {
+              "key": "994bf3c960dcd1bf3687ea2eee27f7a4d9c4b3a0cc15ed1273773831ec176866",
+              "score": 2.9938840889234055,
+              "status": "ok"
+            },
+            {
+              "key": "f3d2b10a7fe8a4fe4b9d15846cd738601aebd12beaa3ee3600621ce58919d47a",
+              "score": 3.9141830890204834,
+              "status": "ok"
+            },
+            {
+              "key": "4c2ff4f2afaf287bf907a067c443aaf29d187af9417096d93fd9315eeb883e29",
+              "score": 5.367288961038961,
+              "status": "ok"
+            },
+            {
+              "key": "13a49084a0cfbf5696ed48e18fa1f42eb8bd308859e47b323f33dcd96c2dbb53",
+              "score": 4.033076298701299,
+              "status": "ok"
+            }
+          ],
+          "vote": null,
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "candidate_id": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+          "candidate_sha256": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+          "early_stop": [
+            {
+              "case_id": "X-n251-k28",
+              "draw": null,
+              "partial_score": 2.622531279081791,
+              "prefix_mean": 2.622531279081791,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                2.7220556302347223,
+                2.5230069279288596
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n256-k16",
+              "draw": null,
+              "partial_score": 2.977865067147938,
+              "prefix_mean": 2.8001981731148646,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                3.6201496894739638,
+                2.335580444821912
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n275-k28",
+              "draw": null,
+              "partial_score": 2.79830548364321,
+              "prefix_mean": 2.799567276624313,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                2.2734761120263594,
+                3.323134855260061
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n359-k29",
+              "draw": null,
+              "partial_score": 4.024851956120765,
+              "prefix_mean": 3.105888446498426,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                4.228715658673915,
+                3.8209882535676147
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n411-k19",
+              "draw": 0.9573505096252415,
+              "partial_score": 5.435775162337662,
+              "prefix_mean": 3.5718657896662735,
+              "probability": 0.9,
+              "reject": false,
+              "seed_scores": [
+                5.661525974025974,
+                5.21002435064935
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n459-k26",
+              "draw": null,
+              "partial_score": 3.3472803347280333,
+              "prefix_mean": 3.5344348805099,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                3.1815733874642693,
+                3.5129872819917973
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n561-k42",
+              "draw": null,
+              "partial_score": 4.144719900742093,
+              "prefix_mean": 3.6216184548287846,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                4.649202893461619,
+                3.640236908022567
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n613-k62",
+              "draw": 0.08816743201234123,
+              "partial_score": 5.763836398757034,
+              "prefix_mean": 3.8893956978198156,
+              "probability": 0.9,
+              "reject": true,
+              "seed_scores": [
+                6.372721928277484,
+                5.1549508692365835
+              ],
+              "worst_population_score": 4.164175968644252
+            }
+          ],
+          "operator": "inspired",
+          "parents": [
+            "seed-design"
+          ],
+          "score": null,
+          "slot": 1,
+          "status": "early_rejected",
+          "trials": [
+            {
+              "key": "9f56930995f662a9e651883e72cf9e6370715bde2d7f7e7dfb29158136bba5e6",
+              "score": 2.7220556302347223,
+              "status": "ok"
+            },
+            {
+              "key": "8103541597d03d2a35ddcd7b422c76f62a26138f22da92224edb4b435648e084",
+              "score": 2.5230069279288596,
+              "status": "ok"
+            },
+            {
+              "key": "fe0c1803801cc4c648ccb9fe4032ce33731fcd5fdd7e9f1a4981a9bcfe7936d7",
+              "score": 3.6201496894739638,
+              "status": "ok"
+            },
+            {
+              "key": "c20c45fde9792a14f062e60c0d6e96ff5319c3c29020aefeb927317507266413",
+              "score": 2.335580444821912,
+              "status": "ok"
+            },
+            {
+              "key": "fcf370905d4cd79bab547bc2938c008e75ccbba87bc62f1b6e0655f713171d4d",
+              "score": 2.2734761120263594,
+              "status": "ok"
+            },
+            {
+              "key": "1dbb0297e75f15f64a883c502f5e7109de9fea9ddf69f43f30026a0d391b3104",
+              "score": 3.323134855260061,
+              "status": "ok"
+            },
+            {
+              "key": "9465900a8833d246d39a12a6372bc5d6cd34dba3f2c1c2a9297347a3cfc23f76",
+              "score": 4.228715658673915,
+              "status": "ok"
+            },
+            {
+              "key": "01cd4819096c783efdea0323d539900cde4bd4426692a142d7056ce870caa97f",
+              "score": 3.8209882535676147,
+              "status": "ok"
+            },
+            {
+              "key": "7cb7a06a0b12268103cdb317e3e83f5b43869b1c58422b6595dc40d6915f2580",
+              "score": 5.661525974025974,
+              "status": "ok"
+            },
+            {
+              "key": "35b6b5f05bbbec50e8c5701baa8360d754a7d13dd9284d8da814f6b8b6f3e0d7",
+              "score": 5.21002435064935,
+              "status": "ok"
+            },
+            {
+              "key": "88468890ec1d3422372043ae6ae26361aebdd25b959cc1b4320a69818d0088a4",
+              "score": 3.1815733874642693,
+              "status": "ok"
+            },
+            {
+              "key": "31a5689d145ad8ce2d81bd9282c4b5497e1b375b1c4b4213c519900e8b464455",
+              "score": 3.5129872819917973,
+              "status": "ok"
+            },
+            {
+              "key": "f94e0db35c121275e80d382edf6ce474fdeca2bae666d2e162e45fc60b0663fb",
+              "score": 4.649202893461619,
+              "status": "ok"
+            },
+            {
+              "key": "eee1c2f292d4f100ee1ea0db368d11763374218a483fc44350a5f1cf1bdd4ceb",
+              "score": 3.640236908022567,
+              "status": "ok"
+            },
+            {
+              "key": "0d05359af50b780474e8cd9796af9820fb8e35b401130f4deaeba746bca7b65b",
+              "score": 6.372721928277484,
+              "status": "ok"
+            },
+            {
+              "key": "5bdcd7d7469c32039d95a82b8f31cc4224cd65353c7c0c08df7f31a3f643eea8",
+              "score": 5.1549508692365835,
+              "status": "ok"
+            }
+          ],
+          "vote": null,
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "candidate_id": "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf",
+          "candidate_sha256": "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf",
+          "early_stop": [
+            {
+              "case_id": "X-n251-k28",
+              "draw": null,
+              "partial_score": 2.529469548133595,
+              "prefix_mean": 2.529469548133595,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                3.1796091407300175,
+                1.879329955537173
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n256-k16",
+              "draw": null,
+              "partial_score": 3.7210042995912733,
+              "prefix_mean": 3.1252369238624342,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                3.1583417378841765,
+                4.283666861298371
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n275-k28",
+              "draw": null,
+              "partial_score": 2.6359143327841847,
+              "prefix_mean": 2.9621293935030177,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                2.2028712638267827,
+                3.0689574017415864
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n359-k29",
+              "draw": 0.9642640128977924,
+              "partial_score": 4.666537229395205,
+              "prefix_mean": 3.3882313524760646,
+              "probability": 0.9,
+              "reject": false,
+              "seed_scores": [
+                5.263566644015144,
+                4.069507814775265
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n411-k19",
+              "draw": 0.2490701657768406,
+              "partial_score": 4.872666396103896,
+              "prefix_mean": 3.6851183612016305,
+              "probability": 0.9,
+              "reject": true,
+              "seed_scores": [
+                4.875202922077922,
+                4.87012987012987
+              ],
+              "worst_population_score": 4.164175968644252
+            }
+          ],
+          "operator": "modify",
+          "parents": [
+            "seed-design"
+          ],
+          "score": null,
+          "slot": 2,
+          "status": "early_rejected",
+          "trials": [
+            {
+              "key": "1d84b7735eccb7383486dfed894ee9dcbdc46535b044c96c47afcf495e1ef0d7",
+              "score": 3.1796091407300175,
+              "status": "ok"
+            },
+            {
+              "key": "c76207d2f36a9e4de66ac2f1d1f184f1288a628adf6cac592ad5ce7896e0e5e7",
+              "score": 1.879329955537173,
+              "status": "ok"
+            },
+            {
+              "key": "a0ddfcdcec3b44928297db7e53e956174fe5120afed9543f493fbb7fc38613c8",
+              "score": 3.1583417378841765,
+              "status": "ok"
+            },
+            {
+              "key": "b09823b51ec7ee1d0b944bec7bd5ade5b53eb3d846135267f255cb584ea3b2e3",
+              "score": 4.283666861298371,
+              "status": "ok"
+            },
+            {
+              "key": "40c130931b2e68b387e4899b68415a134126597610d95b3c6a60926d4d87face",
+              "score": 2.2028712638267827,
+              "status": "ok"
+            },
+            {
+              "key": "55f76fe893434afc924bcee35712bca133196afe700998b2111d8dcf46893003",
+              "score": 3.0689574017415864,
+              "status": "ok"
+            },
+            {
+              "key": "5453ac0f9997450a9f2a3d81b1bf7cb8cc9504f28dd1f07b6911738202f1af80",
+              "score": 5.263566644015144,
+              "status": "ok"
+            },
+            {
+              "key": "e876c056ddab0d68144cbbd16ff506aea1aefaf59dae0cbff8ca1dabce7c5192",
+              "score": 4.069507814775265,
+              "status": "ok"
+            },
+            {
+              "key": "8a62aeae9dbd68f0fb7c68b6fcca5a06593b821b00f98f3be3d9b290836af5b2",
+              "score": 4.875202922077922,
+              "status": "ok"
+            },
+            {
+              "key": "5f6817d8f671e9b2b24fa15fde160b4090a072787d2b1acc9f3d0750e8f7a221",
+              "score": 4.87012987012987,
+              "status": "ok"
+            }
+          ],
+          "vote": null,
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "candidate_id": "fe691fa885e783c61c4679e7914e84d728203e5bf1f3804c1a478b261bc61e80",
+          "candidate_sha256": "fe691fa885e783c61c4679e7914e84d728203e5bf1f3804c1a478b261bc61e80",
+          "early_stop": [
+            {
+              "case_id": "X-n251-k28",
+              "draw": null,
+              "partial_score": 2.764708923585979,
+              "prefix_mean": 2.764708923585979,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                3.1253231310102367,
+                2.4040947161617208
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n256-k16",
+              "draw": null,
+              "partial_score": 3.829821115770476,
+              "prefix_mean": 3.2972650196782274,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                3.4290567439885344,
+                4.230585487552418
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n275-k28",
+              "draw": null,
+              "partial_score": 2.2499411626265005,
+              "prefix_mean": 2.9481570673276516,
+              "probability": 0.0,
+              "reject": false,
+              "seed_scores": [
+                2.739468110143563,
+                1.7604142151094375
+              ],
+              "worst_population_score": 4.164175968644252
+            },
+            {
+              "case_id": "X-n359-k29",
+              "draw": 0.6834847660971215,
+              "partial_score": 4.534511212503641,
+              "prefix_mean": 3.3447456036216487,
+              "probability": 0.9,
+              "reject": true,
+              "seed_scores": [
+                4.609261236773129,
+                4.459761188234152
+              ],
+              "worst_population_score": 4.164175968644252
+            }
+          ],
+          "operator": "parameters",
+          "parents": [
+            "seed-design"
+          ],
+          "score": null,
+          "slot": 3,
+          "status": "early_rejected",
+          "trials": [
+            {
+              "key": "330c568d06ed71cd122794fee48b23b26414c5881f66369808d2771c64588afc",
+              "score": 3.1253231310102367,
+              "status": "ok"
+            },
+            {
+              "key": "26cd2483bd9ea60af1057a763e2769654ed1d543bc4faa54745ca24e577d9a55",
+              "score": 2.4040947161617208,
+              "status": "ok"
+            },
+            {
+              "key": "319ea83f0d9b596d1ca94cdf0d47cb87c74add9a8f889b51a653452579c27b7f",
+              "score": 3.4290567439885344,
+              "status": "ok"
+            },
+            {
+              "key": "db7340e74765a9fdda811bc2f1f44d073a226c40d3f3956ffdd51dddd9665d49",
+              "score": 4.230585487552418,
+              "status": "ok"
+            },
+            {
+              "key": "adf89feafa08d7cf8f9830df79a8f6213a03aca3087552d5ad83172144bc616f",
+              "score": 2.739468110143563,
+              "status": "ok"
+            },
+            {
+              "key": "8606b331c5ca2ef53e66c8368e2f195c9a961f897fbb94c44a6e47739d44f446",
+              "score": 1.7604142151094375,
+              "status": "ok"
+            },
+            {
+              "key": "9acecbb07a3df9861c8aa92d5467b28236cd59cc3e3c93e22ca4c45f753236cb",
+              "score": 4.609261236773129,
+              "status": "ok"
+            },
+            {
+              "key": "d8dea74fe7484fbe55fb12896586336a92a5693515a87df7a07ff10729838d6e",
+              "score": 4.459761188234152,
+              "status": "ok"
+            }
+          ],
+          "vote": null,
+          "worst_population_score": 4.164175968644252
+        }
+      ],
+      "survivors": [
+        {
+          "candidate_id": "seed-design",
+          "score": 4.164175968644252
+        }
+      ],
+      "threshold": 4.164175968644252
+    }
+  ],
+  "limits": {
+    "build_attempts": 5,
+    "compile_seconds": 620,
+    "judge_calls": 0,
+    "proposal_calls": 4,
+    "solver_core_hours": 1,
+    "solver_launches": 160
+  },
+  "population": [
+    {
+      "candidate_id": "seed-design",
+      "candidate_sha256": "cf5b0ea70acc46cb71bee417ffb1f1f1910f000b33c74cfd52873cc7f835e170",
+      "early_stop": [],
+      "failures": {},
+      "operator": "manual_bootstrap",
+      "score": 4.164175968644252,
+      "status": "ok",
+      "trials": [
+        {
+          "key": "1fa71866f135f2778a2bd5066363e6a9aede146194ea9aa9a6bc553c5b66ac3a",
+          "score": 2.422190052734981,
+          "status": "ok"
+        },
+        {
+          "key": "6a6b780c5e6027ef5d5c306fde058ba05d5b3a5950b62ee825a465bf7c206296",
+          "score": 2.574707889566746,
+          "status": "ok"
+        },
+        {
+          "key": "ccc9860290c4766d9d5cbacb8115b29bc0a9573bf73321dd0337a90cbd19d097",
+          "score": 3.981103030946441,
+          "status": "ok"
+        },
+        {
+          "key": "843696f460987b9c5488cc2e29df00bcddc9acd4c71d8245235e684f34accca4",
+          "score": 4.38452147141568,
+          "status": "ok"
+        },
+        {
+          "key": "7694cf37ae053da3e7db34d2b291cc9295f1497b4a3b5dd8d7f2aa879c768d13",
+          "score": 2.2264062132266416,
+          "status": "ok"
+        },
+        {
+          "key": "73777c268dcd64714a6e7c28aaa4c6e537b3a9d791d5480a0565c3167336a562",
+          "score": 3.0407154624617556,
+          "status": "ok"
+        },
+        {
+          "key": "12be716182ac62eb9b2a73329be73608e40d857acfacf50c4a5db53a37cc42b5",
+          "score": 5.312105620813513,
+          "status": "ok"
+        },
+        {
+          "key": "3389b9851848f421f6cd50e945001928150af78c5094226b2384f230c3cae6df",
+          "score": 3.7685661586253763,
+          "status": "ok"
+        },
+        {
+          "key": "d7d271dd40bb6a6233f9a39f2bf35fe53bb95ba618c9bd351c0a3208092b2bd6",
+          "score": 4.499797077922078,
+          "status": "ok"
+        },
+        {
+          "key": "6e67cbbc6a59baa84a4ae064dad577673c7946fac1706c69a1c3c9656964265c",
+          "score": 5.8543019480519485,
+          "status": "ok"
+        },
+        {
+          "key": "de018b92af95258980e8d989eec5d92087f496bd3cb87962bbc368ba73156ea7",
+          "score": 3.77811839761382,
+          "status": "ok"
+        },
+        {
+          "key": "fdce8997d6bb2a2df43a57605cb17f80ae48ff9a36223f013dcd20286d676a77",
+          "score": 3.6455528398028085,
+          "status": "ok"
+        },
+        {
+          "key": "14b286e3cff56e22edab9c69764309f9f0b5e3d404859298b2b392b128a6c101",
+          "score": 3.375705222745043,
+          "status": "ok"
+        },
+        {
+          "key": "4ecb9c3f0a47e9743e8ca84f5ab7acd129a256f66838f8b34f7e3e509c5e5998",
+          "score": 3.7034435938853383,
+          "status": "ok"
+        },
+        {
+          "key": "ddead1c8cd5c87d5cc52e870b61cb7380ca970bc544475b711edfb5d1a4c0797",
+          "score": 5.210380448475687,
+          "status": "ok"
+        },
+        {
+          "key": "36880d985393d375aeed73f93fe117e5c46103f668db4246d49e454fc1f4e2f1",
+          "score": 4.620811287477954,
+          "status": "ok"
+        },
+        {
+          "key": "9d443a2bf96948c4e0d91ee2acd5557a7bddb57ae2c79d0ee317273bbcd85258",
+          "score": 5.003478876505987,
+          "status": "ok"
+        },
+        {
+          "key": "14aaf2bed5a452413585e4db54f45d30e36030e5a31d8d368ba86c0b6b54c7a2",
+          "score": 4.665356493292482,
+          "status": "ok"
+        },
+        {
+          "key": "f552cd6f7f70776883acdcf455ba500fa71e476c2e606efa4031ad6fd9bfbb2a",
+          "score": 5.712430580498991,
+          "status": "ok"
+        },
+        {
+          "key": "2512ccf27b4fe1675f9d3093db8c7cd9b90d91ed4a74d63f7794c543903f88d7",
+          "score": 5.503826706821761,
+          "status": "ok"
+        }
+      ]
+    }
+  ],
+  "profile_sha256": "b280f7be3120be804fcff575e71f34b747026076c9c08044ab3fc9295f869d8b",
+  "screened_audit": [
+    {
+      "audit": {
+        "early_stop": [],
+        "failures": {},
+        "score": 4.062427903038611,
+        "status": "ok",
+        "trials": [
+          {
+            "key": "9f56930995f662a9e651883e72cf9e6370715bde2d7f7e7dfb29158136bba5e6",
+            "score": 2.7220556302347223,
+            "status": "ok"
+          },
+          {
+            "key": "8103541597d03d2a35ddcd7b422c76f62a26138f22da92224edb4b435648e084",
+            "score": 2.5230069279288596,
+            "status": "ok"
+          },
+          {
+            "key": "fe0c1803801cc4c648ccb9fe4032ce33731fcd5fdd7e9f1a4981a9bcfe7936d7",
+            "score": 3.6201496894739638,
+            "status": "ok"
+          },
+          {
+            "key": "c20c45fde9792a14f062e60c0d6e96ff5319c3c29020aefeb927317507266413",
+            "score": 2.335580444821912,
+            "status": "ok"
+          },
+          {
+            "key": "fcf370905d4cd79bab547bc2938c008e75ccbba87bc62f1b6e0655f713171d4d",
+            "score": 2.2734761120263594,
+            "status": "ok"
+          },
+          {
+            "key": "1dbb0297e75f15f64a883c502f5e7109de9fea9ddf69f43f30026a0d391b3104",
+            "score": 3.323134855260061,
+            "status": "ok"
+          },
+          {
+            "key": "9465900a8833d246d39a12a6372bc5d6cd34dba3f2c1c2a9297347a3cfc23f76",
+            "score": 4.228715658673915,
+            "status": "ok"
+          },
+          {
+            "key": "01cd4819096c783efdea0323d539900cde4bd4426692a142d7056ce870caa97f",
+            "score": 3.8209882535676147,
+            "status": "ok"
+          },
+          {
+            "key": "7cb7a06a0b12268103cdb317e3e83f5b43869b1c58422b6595dc40d6915f2580",
+            "score": 5.661525974025974,
+            "status": "ok"
+          },
+          {
+            "key": "35b6b5f05bbbec50e8c5701baa8360d754a7d13dd9284d8da814f6b8b6f3e0d7",
+            "score": 5.21002435064935,
+            "status": "ok"
+          },
+          {
+            "key": "88468890ec1d3422372043ae6ae26361aebdd25b959cc1b4320a69818d0088a4",
+            "score": 3.1815733874642693,
+            "status": "ok"
+          },
+          {
+            "key": "31a5689d145ad8ce2d81bd9282c4b5497e1b375b1c4b4213c519900e8b464455",
+            "score": 3.5129872819917973,
+            "status": "ok"
+          },
+          {
+            "key": "f94e0db35c121275e80d382edf6ce474fdeca2bae666d2e162e45fc60b0663fb",
+            "score": 4.649202893461619,
+            "status": "ok"
+          },
+          {
+            "key": "eee1c2f292d4f100ee1ea0db368d11763374218a483fc44350a5f1cf1bdd4ceb",
+            "score": 3.640236908022567,
+            "status": "ok"
+          },
+          {
+            "key": "0d05359af50b780474e8cd9796af9820fb8e35b401130f4deaeba746bca7b65b",
+            "score": 6.372721928277484,
+            "status": "ok"
+          },
+          {
+            "key": "5bdcd7d7469c32039d95a82b8f31cc4224cd65353c7c0c08df7f31a3f643eea8",
+            "score": 5.1549508692365835,
+            "status": "ok"
+          },
+          {
+            "key": "60da13420accf933ac6dc5c3efa77725cdf71bc6ab75f0febfaeec47b5fa8863",
+            "score": 3.953712632594021,
+            "status": "ok"
+          },
+          {
+            "key": "b991f4b6360a8c69e4630401c35fd0283ce7a5b950839ed433e7d17da423906e",
+            "score": 4.670239126985096,
+            "status": "ok"
+          },
+          {
+            "key": "c3b89a026c5e16bc7e8b1f2a57b8bd08f2ace123a565b82763f33ed3b06a65c1",
+            "score": 5.373967341751167,
+            "status": "ok"
+          },
+          {
+            "key": "54359a6e05eda0f55cf1705a80f3ab2cfb8e913ed62a8d0ad3310abec706e37c",
+            "score": 5.02030779432487,
+            "status": "ok"
+          }
+        ]
+      },
+      "beats_original_threshold": true,
+      "candidate_id": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+      "candidate_sha256": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+      "early_stop": [
+        {
+          "case_id": "X-n251-k28",
+          "draw": null,
+          "partial_score": 2.622531279081791,
+          "prefix_mean": 2.622531279081791,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            2.7220556302347223,
+            2.5230069279288596
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n256-k16",
+          "draw": null,
+          "partial_score": 2.977865067147938,
+          "prefix_mean": 2.8001981731148646,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            3.6201496894739638,
+            2.335580444821912
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n275-k28",
+          "draw": null,
+          "partial_score": 2.79830548364321,
+          "prefix_mean": 2.799567276624313,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            2.2734761120263594,
+            3.323134855260061
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n359-k29",
+          "draw": null,
+          "partial_score": 4.024851956120765,
+          "prefix_mean": 3.105888446498426,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            4.228715658673915,
+            3.8209882535676147
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n411-k19",
+          "draw": 0.9573505096252415,
+          "partial_score": 5.435775162337662,
+          "prefix_mean": 3.5718657896662735,
+          "probability": 0.9,
+          "reject": false,
+          "seed_scores": [
+            5.661525974025974,
+            5.21002435064935
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n459-k26",
+          "draw": null,
+          "partial_score": 3.3472803347280333,
+          "prefix_mean": 3.5344348805099,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            3.1815733874642693,
+            3.5129872819917973
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n561-k42",
+          "draw": null,
+          "partial_score": 4.144719900742093,
+          "prefix_mean": 3.6216184548287846,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            4.649202893461619,
+            3.640236908022567
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n613-k62",
+          "draw": 0.08816743201234123,
+          "partial_score": 5.763836398757034,
+          "prefix_mean": 3.8893956978198156,
+          "probability": 0.9,
+          "reject": true,
+          "seed_scores": [
+            6.372721928277484,
+            5.1549508692365835
+          ],
+          "worst_population_score": 4.164175968644252
+        }
+      ],
+      "operator": "inspired",
+      "parents": [
+        "seed-design"
+      ],
+      "score": null,
+      "slot": 1,
+      "status": "early_rejected",
+      "trials": [
+        {
+          "key": "9f56930995f662a9e651883e72cf9e6370715bde2d7f7e7dfb29158136bba5e6",
+          "score": 2.7220556302347223,
+          "status": "ok"
+        },
+        {
+          "key": "8103541597d03d2a35ddcd7b422c76f62a26138f22da92224edb4b435648e084",
+          "score": 2.5230069279288596,
+          "status": "ok"
+        },
+        {
+          "key": "fe0c1803801cc4c648ccb9fe4032ce33731fcd5fdd7e9f1a4981a9bcfe7936d7",
+          "score": 3.6201496894739638,
+          "status": "ok"
+        },
+        {
+          "key": "c20c45fde9792a14f062e60c0d6e96ff5319c3c29020aefeb927317507266413",
+          "score": 2.335580444821912,
+          "status": "ok"
+        },
+        {
+          "key": "fcf370905d4cd79bab547bc2938c008e75ccbba87bc62f1b6e0655f713171d4d",
+          "score": 2.2734761120263594,
+          "status": "ok"
+        },
+        {
+          "key": "1dbb0297e75f15f64a883c502f5e7109de9fea9ddf69f43f30026a0d391b3104",
+          "score": 3.323134855260061,
+          "status": "ok"
+        },
+        {
+          "key": "9465900a8833d246d39a12a6372bc5d6cd34dba3f2c1c2a9297347a3cfc23f76",
+          "score": 4.228715658673915,
+          "status": "ok"
+        },
+        {
+          "key": "01cd4819096c783efdea0323d539900cde4bd4426692a142d7056ce870caa97f",
+          "score": 3.8209882535676147,
+          "status": "ok"
+        },
+        {
+          "key": "7cb7a06a0b12268103cdb317e3e83f5b43869b1c58422b6595dc40d6915f2580",
+          "score": 5.661525974025974,
+          "status": "ok"
+        },
+        {
+          "key": "35b6b5f05bbbec50e8c5701baa8360d754a7d13dd9284d8da814f6b8b6f3e0d7",
+          "score": 5.21002435064935,
+          "status": "ok"
+        },
+        {
+          "key": "88468890ec1d3422372043ae6ae26361aebdd25b959cc1b4320a69818d0088a4",
+          "score": 3.1815733874642693,
+          "status": "ok"
+        },
+        {
+          "key": "31a5689d145ad8ce2d81bd9282c4b5497e1b375b1c4b4213c519900e8b464455",
+          "score": 3.5129872819917973,
+          "status": "ok"
+        },
+        {
+          "key": "f94e0db35c121275e80d382edf6ce474fdeca2bae666d2e162e45fc60b0663fb",
+          "score": 4.649202893461619,
+          "status": "ok"
+        },
+        {
+          "key": "eee1c2f292d4f100ee1ea0db368d11763374218a483fc44350a5f1cf1bdd4ceb",
+          "score": 3.640236908022567,
+          "status": "ok"
+        },
+        {
+          "key": "0d05359af50b780474e8cd9796af9820fb8e35b401130f4deaeba746bca7b65b",
+          "score": 6.372721928277484,
+          "status": "ok"
+        },
+        {
+          "key": "5bdcd7d7469c32039d95a82b8f31cc4224cd65353c7c0c08df7f31a3f643eea8",
+          "score": 5.1549508692365835,
+          "status": "ok"
+        }
+      ],
+      "vote": null,
+      "worst_population_score": 4.164175968644252
+    },
+    {
+      "audit": {
+        "early_stop": [],
+        "failures": {},
+        "score": 4.203094572791638,
+        "status": "ok",
+        "trials": [
+          {
+            "key": "9196869c4f3a65798d272deb14b849b519fbb55539a9e7d5e2eb4db7d762e878",
+            "score": 3.2364801985316927,
+            "status": "ok"
+          },
+          {
+            "key": "6e8a3d9a923a2d7e39c690eba199162880751b3aaf5d0c586b285b3980beddf7",
+            "score": 2.701375245579568,
+            "status": "ok"
+          },
+          {
+            "key": "7270a54d4eae399392b0956b10453ca6441a3e62bff69021a691c0fb1915c819",
+            "score": 3.64669037634694,
+            "status": "ok"
+          },
+          {
+            "key": "1b47296d1bcc96446d8504218d1bb92e3338600bfddf2e9b97ed57083faf798f",
+            "score": 4.6233876532724665,
+            "status": "ok"
+          },
+          {
+            "key": "4d13ad74f744a47b185693bee6aaa5513d7de3099e47bde1694404c66fc9a541",
+            "score": 2.857142857142857,
+            "status": "ok"
+          },
+          {
+            "key": "cfc57d1524ccb787eb0c28d3eb2d7678ce4113520ac0196e2fb3dd20d18b0799",
+            "score": 2.91833372558249,
+            "status": "ok"
+          },
+          {
+            "key": "994bf3c960dcd1bf3687ea2eee27f7a4d9c4b3a0cc15ed1273773831ec176866",
+            "score": 2.9938840889234055,
+            "status": "ok"
+          },
+          {
+            "key": "f3d2b10a7fe8a4fe4b9d15846cd738601aebd12beaa3ee3600621ce58919d47a",
+            "score": 3.9141830890204834,
+            "status": "ok"
+          },
+          {
+            "key": "4c2ff4f2afaf287bf907a067c443aaf29d187af9417096d93fd9315eeb883e29",
+            "score": 5.367288961038961,
+            "status": "ok"
+          },
+          {
+            "key": "13a49084a0cfbf5696ed48e18fa1f42eb8bd308859e47b323f33dcd96c2dbb53",
+            "score": 4.033076298701299,
+            "status": "ok"
+          },
+          {
+            "key": "0278eb4ce4530cfba60e0063f4ae37e9a70415acefd693c84568c67c216f2260",
+            "score": 4.503086291892788,
+            "status": "ok"
+          },
+          {
+            "key": "dc86106c4b3cc064ed8141acea45273468bb3576bf259fb8039815fa741e3c82",
+            "score": 3.773975723932226,
+            "status": "ok"
+          },
+          {
+            "key": "a96ecbf46d0a8a44fc3357182f7a967e397d495d83a39a38bacef10af5188835",
+            "score": 4.16461830184704,
+            "status": "ok"
+          },
+          {
+            "key": "d6f91a4e1a1a41104c171dcb4f590ab01b33b74521563a5c1c80548b224686f2",
+            "score": 5.173584287286092,
+            "status": "ok"
+          },
+          {
+            "key": "e2d154bdfd503b9db6c026ed2b6eadec70013a3a116777bce5b1ad9a3a392486",
+            "score": 5.4522549760645,
+            "status": "ok"
+          },
+          {
+            "key": "e2b7442e04ea654ecc6361d0990401e030e6b2a0a694f1ec8bc36b6584db24f0",
+            "score": 4.54522549760645,
+            "status": "ok"
+          },
+          {
+            "key": "5620d2a3154877fd4a2f02b442b1f6228232c6b46ce325f0c5d1cc262997ce76",
+            "score": 4.609206205827423,
+            "status": "ok"
+          },
+          {
+            "key": "c422b1f27485828c08281f8c99af9ced4d885bda2b1cf7cdcd7608b6299e39c2",
+            "score": 5.298878214909122,
+            "status": "ok"
+          },
+          {
+            "key": "f52191e32661a9a6ab16f19305945bbc03dba0e4a84569673c39327b8e64e75f",
+            "score": 5.610200867571077,
+            "status": "ok"
+          },
+          {
+            "key": "d36ac6b6c4ad05e0c75153263f2e74da27d008eeb39215afb45047943659c783",
+            "score": 4.639018594755892,
+            "status": "ok"
+          }
+        ]
+      },
+      "beats_original_threshold": false,
+      "candidate_id": "7797f0ac34f081415ca7dc081209eff876a1ca85508fae3207dfb60ece5cbf5d",
+      "candidate_sha256": "7797f0ac34f081415ca7dc081209eff876a1ca85508fae3207dfb60ece5cbf5d",
+      "early_stop": [
+        {
+          "case_id": "X-n251-k28",
+          "draw": null,
+          "partial_score": 2.9689277220556303,
+          "prefix_mean": 2.9689277220556303,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            3.2364801985316927,
+            2.701375245579568
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n256-k16",
+          "draw": null,
+          "partial_score": 4.135039014809703,
+          "prefix_mean": 3.5519833684326665,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            3.64669037634694,
+            4.6233876532724665
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n275-k28",
+          "draw": null,
+          "partial_score": 2.8877382913626737,
+          "prefix_mean": 3.3305683427426693,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            2.857142857142857,
+            2.91833372558249
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n359-k29",
+          "draw": null,
+          "partial_score": 3.4540335889719445,
+          "prefix_mean": 3.361434654299988,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            2.9938840889234055,
+            3.9141830890204834
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n411-k19",
+          "draw": 0.19322055015030248,
+          "partial_score": 4.700182629870129,
+          "prefix_mean": 3.629184249414016,
+          "probability": 0.9,
+          "reject": true,
+          "seed_scores": [
+            5.367288961038961,
+            4.033076298701299
+          ],
+          "worst_population_score": 4.164175968644252
+        }
+      ],
+      "operator": "independent",
+      "parents": [],
+      "score": null,
+      "slot": 0,
+      "status": "early_rejected",
+      "trials": [
+        {
+          "key": "9196869c4f3a65798d272deb14b849b519fbb55539a9e7d5e2eb4db7d762e878",
+          "score": 3.2364801985316927,
+          "status": "ok"
+        },
+        {
+          "key": "6e8a3d9a923a2d7e39c690eba199162880751b3aaf5d0c586b285b3980beddf7",
+          "score": 2.701375245579568,
+          "status": "ok"
+        },
+        {
+          "key": "7270a54d4eae399392b0956b10453ca6441a3e62bff69021a691c0fb1915c819",
+          "score": 3.64669037634694,
+          "status": "ok"
+        },
+        {
+          "key": "1b47296d1bcc96446d8504218d1bb92e3338600bfddf2e9b97ed57083faf798f",
+          "score": 4.6233876532724665,
+          "status": "ok"
+        },
+        {
+          "key": "4d13ad74f744a47b185693bee6aaa5513d7de3099e47bde1694404c66fc9a541",
+          "score": 2.857142857142857,
+          "status": "ok"
+        },
+        {
+          "key": "cfc57d1524ccb787eb0c28d3eb2d7678ce4113520ac0196e2fb3dd20d18b0799",
+          "score": 2.91833372558249,
+          "status": "ok"
+        },
+        {
+          "key": "994bf3c960dcd1bf3687ea2eee27f7a4d9c4b3a0cc15ed1273773831ec176866",
+          "score": 2.9938840889234055,
+          "status": "ok"
+        },
+        {
+          "key": "f3d2b10a7fe8a4fe4b9d15846cd738601aebd12beaa3ee3600621ce58919d47a",
+          "score": 3.9141830890204834,
+          "status": "ok"
+        },
+        {
+          "key": "4c2ff4f2afaf287bf907a067c443aaf29d187af9417096d93fd9315eeb883e29",
+          "score": 5.367288961038961,
+          "status": "ok"
+        },
+        {
+          "key": "13a49084a0cfbf5696ed48e18fa1f42eb8bd308859e47b323f33dcd96c2dbb53",
+          "score": 4.033076298701299,
+          "status": "ok"
+        }
+      ],
+      "vote": null,
+      "worst_population_score": 4.164175968644252
+    },
+    {
+      "audit": {
+        "early_stop": [],
+        "failures": {},
+        "score": 4.209673994307407,
+        "status": "ok",
+        "trials": [
+          {
+            "key": "1d84b7735eccb7383486dfed894ee9dcbdc46535b044c96c47afcf495e1ef0d7",
+            "score": 3.1796091407300175,
+            "status": "ok"
+          },
+          {
+            "key": "c76207d2f36a9e4de66ac2f1d1f184f1288a628adf6cac592ad5ce7896e0e5e7",
+            "score": 1.879329955537173,
+            "status": "ok"
+          },
+          {
+            "key": "a0ddfcdcec3b44928297db7e53e956174fe5120afed9543f493fbb7fc38613c8",
+            "score": 3.1583417378841765,
+            "status": "ok"
+          },
+          {
+            "key": "b09823b51ec7ee1d0b944bec7bd5ade5b53eb3d846135267f255cb584ea3b2e3",
+            "score": 4.283666861298371,
+            "status": "ok"
+          },
+          {
+            "key": "40c130931b2e68b387e4899b68415a134126597610d95b3c6a60926d4d87face",
+            "score": 2.2028712638267827,
+            "status": "ok"
+          },
+          {
+            "key": "55f76fe893434afc924bcee35712bca133196afe700998b2111d8dcf46893003",
+            "score": 3.0689574017415864,
+            "status": "ok"
+          },
+          {
+            "key": "5453ac0f9997450a9f2a3d81b1bf7cb8cc9504f28dd1f07b6911738202f1af80",
+            "score": 5.263566644015144,
+            "status": "ok"
+          },
+          {
+            "key": "e876c056ddab0d68144cbbd16ff506aea1aefaf59dae0cbff8ca1dabce7c5192",
+            "score": 4.069507814775265,
+            "status": "ok"
+          },
+          {
+            "key": "8a62aeae9dbd68f0fb7c68b6fcca5a06593b821b00f98f3be3d9b290836af5b2",
+            "score": 4.875202922077922,
+            "status": "ok"
+          },
+          {
+            "key": "5f6817d8f671e9b2b24fa15fde160b4090a072787d2b1acc9f3d0750e8f7a221",
+            "score": 4.87012987012987,
+            "status": "ok"
+          },
+          {
+            "key": "819a07690649e7ac150add2bd2dcdf38e29c5f9732179c71a7781b79a9f72dd8",
+            "score": 3.815402460748167,
+            "status": "ok"
+          },
+          {
+            "key": "3d5ab252d77c09cd2e1b40654fe4880ce1e50173ad8dfd827d5de1d21b60a6ca",
+            "score": 3.8858279133352664,
+            "status": "ok"
+          },
+          {
+            "key": "1164bd3e540cee3e7b9e932239a22849ae39c81f694d5f4554fafb05c932812e",
+            "score": 3.7057845822506263,
+            "status": "ok"
+          },
+          {
+            "key": "a903a29573af82aae696339c00a8a3b10090dace4ce7cfe42018cd5e6049c63c",
+            "score": 3.361659292553316,
+            "status": "ok"
+          },
+          {
+            "key": "56f7b95b8ec75e7c3c2fb80b89069c759209cbe1d2b13a7e5e6ef167ea47f2d4",
+            "score": 5.551356345007139,
+            "status": "ok"
+          },
+          {
+            "key": "3917d1154988c6be85bc9eafecfdb00872d1ebcd508663e95a85e0077453c0e8",
+            "score": 5.15663055345595,
+            "status": "ok"
+          },
+          {
+            "key": "8b9061510fed1c0f2e6a2be2ddaaee501d4eabf8ff285f6f88e510a9886b3525",
+            "score": 4.805732211955129,
+            "status": "ok"
+          },
+          {
+            "key": "4de18a7ebac43a5c6725a52d20254d0b93301a24438fc3ab8925662ddf92339f",
+            "score": 5.63089730600686,
+            "status": "ok"
+          },
+          {
+            "key": "d5f85e79f402480fca0c0195f641fea719c11e69e56dae09cda203139f2abf7a",
+            "score": 6.733346227171,
+            "status": "ok"
+          },
+          {
+            "key": "05779c1ef490b5697f3ad90691328d2636415242bb8e17494de6f9f535c7bcd9",
+            "score": 4.695659381648385,
+            "status": "ok"
+          }
+        ]
+      },
+      "beats_original_threshold": false,
+      "candidate_id": "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf",
+      "candidate_sha256": "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf",
+      "early_stop": [
+        {
+          "case_id": "X-n251-k28",
+          "draw": null,
+          "partial_score": 2.529469548133595,
+          "prefix_mean": 2.529469548133595,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            3.1796091407300175,
+            1.879329955537173
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n256-k16",
+          "draw": null,
+          "partial_score": 3.7210042995912733,
+          "prefix_mean": 3.1252369238624342,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            3.1583417378841765,
+            4.283666861298371
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n275-k28",
+          "draw": null,
+          "partial_score": 2.6359143327841847,
+          "prefix_mean": 2.9621293935030177,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            2.2028712638267827,
+            3.0689574017415864
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n359-k29",
+          "draw": 0.9642640128977924,
+          "partial_score": 4.666537229395205,
+          "prefix_mean": 3.3882313524760646,
+          "probability": 0.9,
+          "reject": false,
+          "seed_scores": [
+            5.263566644015144,
+            4.069507814775265
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n411-k19",
+          "draw": 0.2490701657768406,
+          "partial_score": 4.872666396103896,
+          "prefix_mean": 3.6851183612016305,
+          "probability": 0.9,
+          "reject": true,
+          "seed_scores": [
+            4.875202922077922,
+            4.87012987012987
+          ],
+          "worst_population_score": 4.164175968644252
+        }
+      ],
+      "operator": "modify",
+      "parents": [
+        "seed-design"
+      ],
+      "score": null,
+      "slot": 2,
+      "status": "early_rejected",
+      "trials": [
+        {
+          "key": "1d84b7735eccb7383486dfed894ee9dcbdc46535b044c96c47afcf495e1ef0d7",
+          "score": 3.1796091407300175,
+          "status": "ok"
+        },
+        {
+          "key": "c76207d2f36a9e4de66ac2f1d1f184f1288a628adf6cac592ad5ce7896e0e5e7",
+          "score": 1.879329955537173,
+          "status": "ok"
+        },
+        {
+          "key": "a0ddfcdcec3b44928297db7e53e956174fe5120afed9543f493fbb7fc38613c8",
+          "score": 3.1583417378841765,
+          "status": "ok"
+        },
+        {
+          "key": "b09823b51ec7ee1d0b944bec7bd5ade5b53eb3d846135267f255cb584ea3b2e3",
+          "score": 4.283666861298371,
+          "status": "ok"
+        },
+        {
+          "key": "40c130931b2e68b387e4899b68415a134126597610d95b3c6a60926d4d87face",
+          "score": 2.2028712638267827,
+          "status": "ok"
+        },
+        {
+          "key": "55f76fe893434afc924bcee35712bca133196afe700998b2111d8dcf46893003",
+          "score": 3.0689574017415864,
+          "status": "ok"
+        },
+        {
+          "key": "5453ac0f9997450a9f2a3d81b1bf7cb8cc9504f28dd1f07b6911738202f1af80",
+          "score": 5.263566644015144,
+          "status": "ok"
+        },
+        {
+          "key": "e876c056ddab0d68144cbbd16ff506aea1aefaf59dae0cbff8ca1dabce7c5192",
+          "score": 4.069507814775265,
+          "status": "ok"
+        },
+        {
+          "key": "8a62aeae9dbd68f0fb7c68b6fcca5a06593b821b00f98f3be3d9b290836af5b2",
+          "score": 4.875202922077922,
+          "status": "ok"
+        },
+        {
+          "key": "5f6817d8f671e9b2b24fa15fde160b4090a072787d2b1acc9f3d0750e8f7a221",
+          "score": 4.87012987012987,
+          "status": "ok"
+        }
+      ],
+      "vote": null,
+      "worst_population_score": 4.164175968644252
+    },
+    {
+      "audit": {
+        "early_stop": [],
+        "failures": {},
+        "score": 4.169799929692785,
+        "status": "ok",
+        "trials": [
+          {
+            "key": "330c568d06ed71cd122794fee48b23b26414c5881f66369808d2771c64588afc",
+            "score": 3.1253231310102367,
+            "status": "ok"
+          },
+          {
+            "key": "26cd2483bd9ea60af1057a763e2769654ed1d543bc4faa54745ca24e577d9a55",
+            "score": 2.4040947161617208,
+            "status": "ok"
+          },
+          {
+            "key": "319ea83f0d9b596d1ca94cdf0d47cb87c74add9a8f889b51a653452579c27b7f",
+            "score": 3.4290567439885344,
+            "status": "ok"
+          },
+          {
+            "key": "db7340e74765a9fdda811bc2f1f44d073a226c40d3f3956ffdd51dddd9665d49",
+            "score": 4.230585487552418,
+            "status": "ok"
+          },
+          {
+            "key": "adf89feafa08d7cf8f9830df79a8f6213a03aca3087552d5ad83172144bc616f",
+            "score": 2.739468110143563,
+            "status": "ok"
+          },
+          {
+            "key": "8606b331c5ca2ef53e66c8368e2f195c9a961f897fbb94c44a6e47739d44f446",
+            "score": 1.7604142151094375,
+            "status": "ok"
+          },
+          {
+            "key": "9acecbb07a3df9861c8aa92d5467b28236cd59cc3e3c93e22ca4c45f753236cb",
+            "score": 4.609261236773129,
+            "status": "ok"
+          },
+          {
+            "key": "d8dea74fe7484fbe55fb12896586336a92a5693515a87df7a07ff10729838d6e",
+            "score": 4.459761188234152,
+            "status": "ok"
+          },
+          {
+            "key": "465bb45aadc2a75fe2e8a4b1b11db15156f1679f7abae02db87d314548e77351",
+            "score": 4.332386363636363,
+            "status": "ok"
+          },
+          {
+            "key": "0249538913d90670406198b7713ae21ca9f26a6a706e502b494910897c65484b",
+            "score": 6.833400974025974,
+            "status": "ok"
+          },
+          {
+            "key": "f6e7f7d337128fb3fcbc0bb05cea738be10be66adca834f0654e534e28c01c73",
+            "score": 2.8460168192551474,
+            "status": "ok"
+          },
+          {
+            "key": "ebf679e7675fd0b8cf9042d1450a2d7c1bc182624b4e1c9364524baf14003774",
+            "score": 3.1070052611955754,
+            "status": "ok"
+          },
+          {
+            "key": "ad2bf0bb72baee58e2911246c4e037ca626e0f2dd5ec81a9595c7a4a7ccfd9f1",
+            "score": 4.02415899992977,
+            "status": "ok"
+          },
+          {
+            "key": "e80b390b59ed1e50ed365bfb42cd2b1e5f17b8d4e8a991a98c969e29fb79f531",
+            "score": 4.639838940000468,
+            "status": "ok"
+          },
+          {
+            "key": "9c7241345f4cb06ff07a18a373261f74f43012ae9560087f8357fc9fff5c5e11",
+            "score": 5.168388342991517,
+            "status": "ok"
+          },
+          {
+            "key": "4f463001ce6e3c962158e2c1f943865cf8e21536c1f45fd04f847c33f9ba2b94",
+            "score": 4.78877970941463,
+            "status": "ok"
+          },
+          {
+            "key": "f4a89bc8464394d6db34ee03e6cfe0087117626976e07409db1be44f1c9c3fc6",
+            "score": 4.704417562833393,
+            "status": "ok"
+          },
+          {
+            "key": "50f1f0df401a42f6fecce5c3e9ad70ba10e7d4e41f0051aa2eb01d401f66fde0",
+            "score": 5.0547465302784325,
+            "status": "ok"
+          },
+          {
+            "key": "07eaeb55019f98a5e316dc5536a7094a304a4350e4312b0c968b011de35d67c1",
+            "score": 6.447379327494267,
+            "status": "ok"
+          },
+          {
+            "key": "36229c98fe648f404cdd87c9b56c04bfd943765f03344537f1bc36b60515fa4e",
+            "score": 4.6915149338269835,
+            "status": "ok"
+          }
+        ]
+      },
+      "beats_original_threshold": false,
+      "candidate_id": "fe691fa885e783c61c4679e7914e84d728203e5bf1f3804c1a478b261bc61e80",
+      "candidate_sha256": "fe691fa885e783c61c4679e7914e84d728203e5bf1f3804c1a478b261bc61e80",
+      "early_stop": [
+        {
+          "case_id": "X-n251-k28",
+          "draw": null,
+          "partial_score": 2.764708923585979,
+          "prefix_mean": 2.764708923585979,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            3.1253231310102367,
+            2.4040947161617208
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n256-k16",
+          "draw": null,
+          "partial_score": 3.829821115770476,
+          "prefix_mean": 3.2972650196782274,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            3.4290567439885344,
+            4.230585487552418
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n275-k28",
+          "draw": null,
+          "partial_score": 2.2499411626265005,
+          "prefix_mean": 2.9481570673276516,
+          "probability": 0.0,
+          "reject": false,
+          "seed_scores": [
+            2.739468110143563,
+            1.7604142151094375
+          ],
+          "worst_population_score": 4.164175968644252
+        },
+        {
+          "case_id": "X-n359-k29",
+          "draw": 0.6834847660971215,
+          "partial_score": 4.534511212503641,
+          "prefix_mean": 3.3447456036216487,
+          "probability": 0.9,
+          "reject": true,
+          "seed_scores": [
+            4.609261236773129,
+            4.459761188234152
+          ],
+          "worst_population_score": 4.164175968644252
+        }
+      ],
+      "operator": "parameters",
+      "parents": [
+        "seed-design"
+      ],
+      "score": null,
+      "slot": 3,
+      "status": "early_rejected",
+      "trials": [
+        {
+          "key": "330c568d06ed71cd122794fee48b23b26414c5881f66369808d2771c64588afc",
+          "score": 3.1253231310102367,
+          "status": "ok"
+        },
+        {
+          "key": "26cd2483bd9ea60af1057a763e2769654ed1d543bc4faa54745ca24e577d9a55",
+          "score": 2.4040947161617208,
+          "status": "ok"
+        },
+        {
+          "key": "319ea83f0d9b596d1ca94cdf0d47cb87c74add9a8f889b51a653452579c27b7f",
+          "score": 3.4290567439885344,
+          "status": "ok"
+        },
+        {
+          "key": "db7340e74765a9fdda811bc2f1f44d073a226c40d3f3956ffdd51dddd9665d49",
+          "score": 4.230585487552418,
+          "status": "ok"
+        },
+        {
+          "key": "adf89feafa08d7cf8f9830df79a8f6213a03aca3087552d5ad83172144bc616f",
+          "score": 2.739468110143563,
+          "status": "ok"
+        },
+        {
+          "key": "8606b331c5ca2ef53e66c8368e2f195c9a961f897fbb94c44a6e47739d44f446",
+          "score": 1.7604142151094375,
+          "status": "ok"
+        },
+        {
+          "key": "9acecbb07a3df9861c8aa92d5467b28236cd59cc3e3c93e22ca4c45f753236cb",
+          "score": 4.609261236773129,
+          "status": "ok"
+        },
+        {
+          "key": "d8dea74fe7484fbe55fb12896586336a92a5693515a87df7a07ff10729838d6e",
+          "score": 4.459761188234152,
+          "status": "ok"
+        }
+      ],
+      "vote": null,
+      "worst_population_score": 4.164175968644252
+    }
+  ],
+  "status": "no_valid_finalist",
+  "wall_seconds_this_invocation": 154.3311227109998,
+  "workers": 8
+}

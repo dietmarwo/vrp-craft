@@ -1,0 +1,4 @@
+primary: 4800 scheduled trials, 15051 independently rechecked route snapshots, 3860 feasible, 860 no_feasible_found, 80 proven_infeasible
+long: 16 scheduled trials, 58 independently rechecked route snapshots, 16 feasible
+public100: 5 scheduled trials, 0 independently rechecked route snapshots, 4 no_feasible_found, 1 unavailable
+public100-k26: 5 scheduled trials, 49 independently rechecked route snapshots, 3 feasible, 1 no_feasible_found, 1 unavailable

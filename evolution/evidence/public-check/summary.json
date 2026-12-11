@@ -1,0 +1,1461 @@
+{
+  "attempt_outcomes": {
+    "completed": 4,
+    "ok": 165
+  },
+  "bootstrap": {
+    "candidate_id": "seed-design",
+    "candidate_sha256": "cf5b0ea70acc46cb71bee417ffb1f1f1910f000b33c74cfd52873cc7f835e170",
+    "early_stop": [],
+    "failures": {},
+    "operator": "manual_bootstrap",
+    "score": 4.164175968644252,
+    "status": "ok",
+    "trials": [
+      {
+        "key": "f4e8440ce5b8de5b68220c2b3e918ba0b4236c27ed71a7aea4e2d9e761f7d38b",
+        "score": 2.422190052734981,
+        "status": "ok"
+      },
+      {
+        "key": "b1166b853a2aa738315e591f9cb58e1f80efbbf74c6539f82adad6fd000e7029",
+        "score": 2.574707889566746,
+        "status": "ok"
+      },
+      {
+        "key": "d2a92de1d77f26b7ff3dc11604c9b2214b0098f1d0906f6046303dfb054a6d09",
+        "score": 3.981103030946441,
+        "status": "ok"
+      },
+      {
+        "key": "db3e27d606d5b4be830bcb462c48da39cff89e74963d8b34fe2106fc0c16023d",
+        "score": 4.38452147141568,
+        "status": "ok"
+      },
+      {
+        "key": "2b767aee98266fb4ceda05e5b241e85900b9199f4322fed7b83693fa1d2ea231",
+        "score": 2.2264062132266416,
+        "status": "ok"
+      },
+      {
+        "key": "723bac0ddc656973a498e98f500a552ab4f893f543fb3929e1c231cfb259b3ae",
+        "score": 3.0407154624617556,
+        "status": "ok"
+      },
+      {
+        "key": "f7ead02189ce44a894687a251bf10168bd3571da9f8d444c4783a0dbfa5fa591",
+        "score": 5.312105620813513,
+        "status": "ok"
+      },
+      {
+        "key": "100e76cddd01156475cb9a4617d6c333842b9050606afbc2fdf52a04f2b2b8f7",
+        "score": 3.7685661586253763,
+        "status": "ok"
+      },
+      {
+        "key": "03ed6051e20d171dbeaf61c1b3794059bf3a2f8522e502be9561834592d35e1e",
+        "score": 4.499797077922078,
+        "status": "ok"
+      },
+      {
+        "key": "90c90af36501b68502c01ea289c61ef00f04681dc6333a287ee90d10e6d6ab92",
+        "score": 5.8543019480519485,
+        "status": "ok"
+      },
+      {
+        "key": "c4989763a44735b0e209684735b2701bdecfc221ed11f944620bc2b3f10922b1",
+        "score": 3.77811839761382,
+        "status": "ok"
+      },
+      {
+        "key": "c94bbc5c57700bd3e63f06e69e5d14996821d52261b26dba6467b0f6803bd87f",
+        "score": 3.6455528398028085,
+        "status": "ok"
+      },
+      {
+        "key": "012b8a19e89812c73b2bbb6a47ae8abdb0f5e89c997005ed8cb524bf8b75ce4d",
+        "score": 3.375705222745043,
+        "status": "ok"
+      },
+      {
+        "key": "64ed47553b057281439a9ad83956f1f8e59b91d4085df63edb737fe055581192",
+        "score": 3.7034435938853383,
+        "status": "ok"
+      },
+      {
+        "key": "20a6cf8c527fb6beb44ba238e44197b12398d3550413277fd9023a368430330f",
+        "score": 5.210380448475687,
+        "status": "ok"
+      },
+      {
+        "key": "5e600c9ecbd968f82354a722c351aedd4cdf78da7dfccb5b8f5bf82db4e602dd",
+        "score": 4.620811287477954,
+        "status": "ok"
+      },
+      {
+        "key": "622eb457e01e52bd29aa7621a8c18cd2d1bf5aab3a41afc7db14dd9a207cdcab",
+        "score": 5.003478876505987,
+        "status": "ok"
+      },
+      {
+        "key": "0cd24eef0dce081a9c2f046e862d6c31609be4c461585cdd0443e8b36cce7b2a",
+        "score": 4.665356493292482,
+        "status": "ok"
+      },
+      {
+        "key": "beb5b46ef660c4e8f1d536b0a8c23fde852d500e90ce64e499f5e030806fc662",
+        "score": 5.712430580498991,
+        "status": "ok"
+      },
+      {
+        "key": "49756681e686a31c44e7678807bdd97c3a07b9937f9b71c86dd67aa08ee6ba02",
+        "score": 5.503826706821761,
+        "status": "ok"
+      }
+    ]
+  },
+  "charged": {
+    "bootstrap_launches": 20,
+    "build_attempts": 5,
+    "compile_seconds": 106.8643171520007,
+    "judge_calls": 0,
+    "proposal_calls": 4,
+    "solver_core_hours": 0.006497849166666523,
+    "solver_launches": 160,
+    "train_launches": 80,
+    "validation_launches": 60
+  },
+  "counts": {
+    "ok": 5
+  },
+  "finalists": [
+    {
+      "candidate_id": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+      "candidate_sha256": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+      "early_stop": [],
+      "failures": {},
+      "operator": "inspired",
+      "parents": [
+        "seed-design"
+      ],
+      "score": 4.347979776521436,
+      "slot": 1,
+      "status": "ok",
+      "train_score": 4.062427903038611,
+      "trials": [
+        {
+          "key": "6e4480af4d7faa7a8a05c1ea41b8d2c853d601db45f2c5742d3ccd2ce0408ff6",
+          "score": 2.4919863509461275,
+          "status": "ok"
+        },
+        {
+          "key": "2d2f6178f403e87e6c8ff7bcb7f178d0515cedb57917667d38811cef86eebc08",
+          "score": 2.5669527453210628,
+          "status": "ok"
+        },
+        {
+          "key": "4a442a4806d02bce9220b671bb1237198a84ecbc2b95383d051d42f6c96ae757",
+          "score": 4.782631774510325,
+          "status": "ok"
+        },
+        {
+          "key": "63e50d5df190e74aeeabe2755d67ac221d9d155480a05e43f0cb5427e7f2c006",
+          "score": 3.2591963480014865,
+          "status": "ok"
+        },
+        {
+          "key": "6a2b5190f73cb6096c7a598b52bfcb4a462bc556af15e4142fa212353a84853a",
+          "score": 3.440809602259355,
+          "status": "ok"
+        },
+        {
+          "key": "435d395196378cebe1423851c8664ca208e3f34ff0096c6dfc2974e1cda45020",
+          "score": 2.8712638267827724,
+          "status": "ok"
+        },
+        {
+          "key": "8302d3a2521c42a60363d94a424aca5ad541d9391d00babc2e27cbb9d3b8ce95",
+          "score": 4.139403941364916,
+          "status": "ok"
+        },
+        {
+          "key": "cd527bdfc58bdc1af4b9952f4a15730afd71e3c380ea118b28726f1f1e4d5ba9",
+          "score": 4.147170177652655,
+          "status": "ok"
+        },
+        {
+          "key": "533d468fcd0cc6da846cb3b3d3303003da40414564eaf37cb3f98f90becea7e3",
+          "score": 6.564529220779221,
+          "status": "ok"
+        },
+        {
+          "key": "b2a2129f662fbc0ee4af86f6e2e0935fdf0539b2c4d222bf34e2708e46b996c4",
+          "score": 5.174512987012987,
+          "status": "ok"
+        },
+        {
+          "key": "124477dda82755d54f29bcf6aadb21dea36be3af47a4d83dc703805021a69db0",
+          "score": 5.1824847756742205,
+          "status": "ok"
+        },
+        {
+          "key": "c6171dc05c5eddb551d8f900e6906e1c807f45f961ebaa5254237ea3f3d86c49",
+          "score": 4.730933344380463,
+          "status": "ok"
+        },
+        {
+          "key": "fa9378f3f86dd25b8ea4f5a900056938fa66fd1279d31d7dfae58179fdd97509",
+          "score": 4.078001732331391,
+          "status": "ok"
+        },
+        {
+          "key": "4be689b1f84a43d20c04c3992b6fdeb202414395cea019174bb79281d2c5cb75",
+          "score": 4.609406091251726,
+          "status": "ok"
+        },
+        {
+          "key": "243b7f508c73abdc8d8ecbc5c37991d47b0842ccf8cf1c9851cedc8b937b73e1",
+          "score": 3.9892500209960526,
+          "status": "ok"
+        },
+        {
+          "key": "7c9dc5e6d89317025b46544e1de11539a507b687581756d251698880a2c73393",
+          "score": 4.625850340136054,
+          "status": "ok"
+        },
+        {
+          "key": "9ae3b013df8b3f4d21132d0ddefc7b0f4943e67c9d595976cd3174f8cbc31ce3",
+          "score": 4.127046128681811,
+          "status": "ok"
+        },
+        {
+          "key": "e88feff254fafbeb9fab609fc94ac01f6b730c548fed2419db73fcaf11f79d44",
+          "score": 4.564041844170745,
+          "status": "ok"
+        },
+        {
+          "key": "1ee765bb809a0a0c9907c1433fbc5cf5148741d5fdd45e11c6f4d388c64a593c",
+          "score": 6.3023236537452,
+          "status": "ok"
+        },
+        {
+          "key": "55539c36c647fa884f6bc4d57195fb99ff55a8e813acda7d1112be8c9b5bda5d",
+          "score": 5.311800624430139,
+          "status": "ok"
+        }
+      ],
+      "vote": null,
+      "worst_population_score": null
+    },
+    {
+      "candidate_id": "fe691fa885e783c61c4679e7914e84d728203e5bf1f3804c1a478b261bc61e80",
+      "candidate_sha256": "fe691fa885e783c61c4679e7914e84d728203e5bf1f3804c1a478b261bc61e80",
+      "early_stop": [],
+      "failures": {},
+      "operator": "parameters",
+      "parents": [
+        "seed-design"
+      ],
+      "score": 4.393595369317994,
+      "slot": 3,
+      "status": "ok",
+      "train_score": 4.169799929692785,
+      "trials": [
+        {
+          "key": "02db7df40306f55238c6bc6d1f0919d23e706a9f0da386d613d9c1cac95b464b",
+          "score": 2.94178471719574,
+          "status": "ok"
+        },
+        {
+          "key": "fa69fc4c1d2a79b001f7ee4d1cd28c760aa2290b078e0de17d5c3b5d2f1490b2",
+          "score": 3.7457346706648744,
+          "status": "ok"
+        },
+        {
+          "key": "f2f584b09fd6284fae9df1aedd8bd30b5476bcbdc349a3481b62826f873c6e86",
+          "score": 5.286904825096873,
+          "status": "ok"
+        },
+        {
+          "key": "7286e7610301c900f08e572039bce69193585ba6a52f2520fdaf5236fbb2889d",
+          "score": 5.52577100695366,
+          "status": "ok"
+        },
+        {
+          "key": "700a5c8b0c9f5771bb2aad67d194a5a98171b7e78d143fc94df40464d1850436",
+          "score": 3.2619439868204285,
+          "status": "ok"
+        },
+        {
+          "key": "562899500a63cf349070aa639c6273731e416c9322700882e59c600fbcd6df62",
+          "score": 3.073664391621558,
+          "status": "ok"
+        },
+        {
+          "key": "471218bb5eb14eff77a423ff8a84fef4af149c19e294c90a3a49cf0e832dc956",
+          "score": 4.06756625570333,
+          "status": "ok"
+        },
+        {
+          "key": "c6689351624da4cd4005c9b32c68d37a4219edb02a2c2baff84a6af08626d28e",
+          "score": 3.974371420250461,
+          "status": "ok"
+        },
+        {
+          "key": "cb85ff793dc8a577486301b2857dc9663b105d85e215ba2a089cd675356d91e0",
+          "score": 6.412337662337662,
+          "status": "ok"
+        },
+        {
+          "key": "9c407ee3b71bed4827dccc1ac41b5b16f86b20741f501d6537e37b2353f8e682",
+          "score": 5.737621753246753,
+          "status": "ok"
+        },
+        {
+          "key": "379e58c3bf74c67994695c1fcc2b46fec53f1a582b6f7ee6947bfdbc7cf81303",
+          "score": 4.610795807614235,
+          "status": "ok"
+        },
+        {
+          "key": "19c1ef1722b5662a5195a77ad582acf0e97cc4ef39a468d427a009afec8fbfdf",
+          "score": 4.743361365425246,
+          "status": "ok"
+        },
+        {
+          "key": "bfc8bb885c09b00271f3c29fdf60b72d42535e8f956ffb06fa247ea02040759e",
+          "score": 4.150572371655313,
+          "status": "ok"
+        },
+        {
+          "key": "3419d3a0a510daac88fe589fc5be60fae0d43cc655baa33dac8e5bf81adc5f7a",
+          "score": 3.9398834187794085,
+          "status": "ok"
+        },
+        {
+          "key": "de5c72b2751eefc5e4beddd3540c936dc3968345255b1d656a64b118ad69a11c",
+          "score": 4.829092130679432,
+          "status": "ok"
+        },
+        {
+          "key": "6782af2c3d294d1ef0e638ea4e715b1c64eb717535057b8042524195c6f22d31",
+          "score": 4.536827076509616,
+          "status": "ok"
+        },
+        {
+          "key": "2f3bde4a671420de323805417e4761cdb54ab2acf0a71b4e03c587efb97da450",
+          "score": 3.748642017504242,
+          "status": "ok"
+        },
+        {
+          "key": "34455f4f328f9e317958ea8463491ffce9775b5f688cbe864189c66b12a1fe78",
+          "score": 3.643665393113045,
+          "status": "ok"
+        },
+        {
+          "key": "4525023dc3f8e88edb9674ca0e7817e3b5c70936bbe27d46f0c51aca357280eb",
+          "score": 4.610007460006078,
+          "status": "ok"
+        },
+        {
+          "key": "8dbcf141fc4ff7686b56dc63ddbd14dd79515de9cf8425a986e50010c4a844e7",
+          "score": 5.031359655181941,
+          "status": "ok"
+        }
+      ],
+      "vote": null,
+      "worst_population_score": null
+    },
+    {
+      "candidate_id": "7797f0ac34f081415ca7dc081209eff876a1ca85508fae3207dfb60ece5cbf5d",
+      "candidate_sha256": "7797f0ac34f081415ca7dc081209eff876a1ca85508fae3207dfb60ece5cbf5d",
+      "early_stop": [],
+      "failures": {},
+      "operator": "independent",
+      "parents": [],
+      "score": 4.384735121595007,
+      "slot": 0,
+      "status": "ok",
+      "train_score": 4.203094572791638,
+      "trials": [
+        {
+          "key": "ef77820db77de1ab95366c8f7cb2df63b9212f6d9a9ee7345c2bd7c7b9e498b9",
+          "score": 2.815117361182918,
+          "status": "ok"
+        },
+        {
+          "key": "4eb69b4c30bd6da91837b0a5c6ec50bc7a10a56877f5a570ace54eebb38b85b9",
+          "score": 3.4019232757729294,
+          "status": "ok"
+        },
+        {
+          "key": "ca3e910614e8d2bd876d986c94017e266b221512b48144516ef6eaa21996034e",
+          "score": 6.656404267742449,
+          "status": "ok"
+        },
+        {
+          "key": "a998bd2454c4408058179ef928906acad10ae9ca7f74d43a73ccfea78ffe13a5",
+          "score": 2.3037316205743403,
+          "status": "ok"
+        },
+        {
+          "key": "d7c331cc7f895a052b7245b629baf20bef292d9dc7c45fb8767b32a6f793a7bc",
+          "score": 3.1301482701812193,
+          "status": "ok"
+        },
+        {
+          "key": "e526b6d7b73021f7d820506cb286e6f28e1d6ecf06bbf0cbcd9d8e9f2eb3347e",
+          "score": 2.3487879501059075,
+          "status": "ok"
+        },
+        {
+          "key": "58fe0e5d8868197b52398db54b5b55592d00fafa43629ebf612b7a2b8ff52598",
+          "score": 4.514124842248325,
+          "status": "ok"
+        },
+        {
+          "key": "60f9cd160f362650c9df984d1e637601c0330f3d3b64e90cff871f3e20024619",
+          "score": 4.533540432967673,
+          "status": "ok"
+        },
+        {
+          "key": "0a38ed6b3cb7edb969af03a7809f1846e80c03d76ca02296631a085ad23b3f49",
+          "score": 5.052759740259741,
+          "status": "ok"
+        },
+        {
+          "key": "9782b62be464e570b6a3cb7030c1b35c2a6f2da87d682c1888d9e83fb7eb5bc5",
+          "score": 5.889813311688312,
+          "status": "ok"
+        },
+        {
+          "key": "6691e3133a7683a07173106531e3af096231471a8c7ca4d3ec070927e52f219c",
+          "score": 6.49571233273955,
+          "status": "ok"
+        },
+        {
+          "key": "dd3699edc83eef94c9e9400e94ae6e5ff1d598a0c59c7ba8a9997c3b420ac969",
+          "score": 4.805501470649157,
+          "status": "ok"
+        },
+        {
+          "key": "9186177c183a569d41bed46ae1dff67cfda6f7ecddd35b4a2df0cbcc255304a1",
+          "score": 4.157595336751176,
+          "status": "ok"
+        },
+        {
+          "key": "72a277225b4f3e4156e1955e171be55030bae890c991897c68a6b57dafb90b7f",
+          "score": 3.5980991174473864,
+          "status": "ok"
+        },
+        {
+          "key": "f1c7adea1c108b29d0b7e9bdc2139e8f8eb2777d611e396e42f0607ce0c7de81",
+          "score": 4.820693709582598,
+          "status": "ok"
+        },
+        {
+          "key": "23ee437ae2f5921d6ffb4930b32fb88474baf1aa5cf2be52b3508514f7c443a5",
+          "score": 5.368270765096162,
+          "status": "ok"
+        },
+        {
+          "key": "1003985899b58a213fe07dbb1f3a643c44add252bf3cb700fb7f60894802df2f",
+          "score": 3.7095809479633313,
+          "status": "ok"
+        },
+        {
+          "key": "728a62040d944af4a2fc8968f1c864278997d8f596ad7c4b5859634f187285e7",
+          "score": 4.358971229080966,
+          "status": "ok"
+        },
+        {
+          "key": "4e1d9888383a07bbcea1a596a0beb4497b5e80b45ab7771e3c9c7df7daf1588e",
+          "score": 4.99267814218219,
+          "status": "ok"
+        },
+        {
+          "key": "dfbe34c9344265b5a59f445a2dc13e918ec5955bdd3120da420de87a12bd5ff1",
+          "score": 4.741248307683806,
+          "status": "ok"
+        }
+      ],
+      "vote": null,
+      "worst_population_score": null
+    }
+  ],
+  "frozen": {
+    "binary_sha256": "3112e7dce4b32cccf81f35d8594c7fdd016900da26ab7c59f8b077fa551f3cea",
+    "candidate_id": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+    "candidate_sha256": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+    "model_access": "disabled for native build and dispatch",
+    "profile_sha256": "1e88684de2372624242ff06ff4a6966409b977483600035afb2dcf84666da438",
+    "train_score": 4.062427903038611,
+    "validation_score": 4.347979776521436
+  },
+  "history": [
+    {
+      "generation": 0,
+      "proposals": [
+        {
+          "candidate_id": "7797f0ac34f081415ca7dc081209eff876a1ca85508fae3207dfb60ece5cbf5d",
+          "candidate_sha256": "7797f0ac34f081415ca7dc081209eff876a1ca85508fae3207dfb60ece5cbf5d",
+          "early_stop": [],
+          "failures": {},
+          "operator": "independent",
+          "parents": [],
+          "score": 4.203094572791638,
+          "slot": 0,
+          "status": "ok",
+          "trials": [
+            {
+              "key": "3fb457c669b288536a2f65001d96498d5aa6ca0be6fc38c8ccddce184f5a570f",
+              "score": 3.2364801985316927,
+              "status": "ok"
+            },
+            {
+              "key": "2e26cd586c102dda035488226133e229febf8094a6c563f9b6e042fc7d2ba7e6",
+              "score": 2.701375245579568,
+              "status": "ok"
+            },
+            {
+              "key": "118e117e74d7f15f4a286112131f30fc41e4fb0661cdb930a24d5c17af96a8c5",
+              "score": 3.64669037634694,
+              "status": "ok"
+            },
+            {
+              "key": "17d9da440291b6734880f96111fab2bb147b64b1fbf5d849db29261513fa68be",
+              "score": 4.6233876532724665,
+              "status": "ok"
+            },
+            {
+              "key": "28276798b5292f42bf349897c4f3388f21cac3454e1ee62b538128208e474e63",
+              "score": 2.857142857142857,
+              "status": "ok"
+            },
+            {
+              "key": "25eff1eac0ab3247f55af050be08db7927d43ef30432efb45c0d9106914fe810",
+              "score": 2.91833372558249,
+              "status": "ok"
+            },
+            {
+              "key": "dd94df3826923947f097041e18d28d384e154ffe3af84ea28e3ea5c0853aa398",
+              "score": 2.9938840889234055,
+              "status": "ok"
+            },
+            {
+              "key": "095de50efd44b5c09aa0ee3917383a0d832f08a233230e543973c63a20840667",
+              "score": 3.9141830890204834,
+              "status": "ok"
+            },
+            {
+              "key": "6eac2ae091ee5e9977d911119a35117a2669be41c47a271559996895b0f2f84d",
+              "score": 5.367288961038961,
+              "status": "ok"
+            },
+            {
+              "key": "d585f93ebaa6790434c90436965a7f8cb7c392fea1a4318cbbba91eae13465ce",
+              "score": 4.033076298701299,
+              "status": "ok"
+            },
+            {
+              "key": "39be4436ab9ea5d7676f1965fe1bddded81a092d5ee2d55089d14a186877e7ea",
+              "score": 4.503086291892788,
+              "status": "ok"
+            },
+            {
+              "key": "2a248af2e01d84a5f6cb60d46fb451bda573760c6b6ed34e910e6d94ced81451",
+              "score": 3.773975723932226,
+              "status": "ok"
+            },
+            {
+              "key": "a926c52c1d783fe5d75c467811070e29088fd3a715d37042d019e9a8f3072a97",
+              "score": 4.16461830184704,
+              "status": "ok"
+            },
+            {
+              "key": "de8a2350e77ad48033e000fa5e6c0e87df4980822d7df30d5e07f6a8449fe84d",
+              "score": 5.173584287286092,
+              "status": "ok"
+            },
+            {
+              "key": "0e9bc8f922fe4dd525ef358d4ed0367c88a314ddd13c6a889454dfcd464464c5",
+              "score": 5.4522549760645,
+              "status": "ok"
+            },
+            {
+              "key": "ea79a53ab4e3b30ed01c92891445aef5f27c0e87f03ff1a6f27801a08c0f3c16",
+              "score": 4.54522549760645,
+              "status": "ok"
+            },
+            {
+              "key": "610f21fc243c08b6ad127142552a4de06c40a8c407389a32fc59decd74c91a1e",
+              "score": 4.609206205827423,
+              "status": "ok"
+            },
+            {
+              "key": "f19fdb18a822caf7b62867bbc44a029b9aff98271a2e012c704caf57eb5887d5",
+              "score": 5.298878214909122,
+              "status": "ok"
+            },
+            {
+              "key": "6bf0924bd959e205a5e6a9159cd1c19e66a8477f88793d2160d628c68e47e481",
+              "score": 5.610200867571077,
+              "status": "ok"
+            },
+            {
+              "key": "7537f9b1f3c0b1b0cb4791b5ba14ccfc5df55a40b99810af5cd02af4f5f29453",
+              "score": 4.639018594755892,
+              "status": "ok"
+            }
+          ],
+          "vote": null,
+          "worst_population_score": null
+        },
+        {
+          "candidate_id": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+          "candidate_sha256": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+          "early_stop": [],
+          "failures": {},
+          "operator": "inspired",
+          "parents": [
+            "seed-design"
+          ],
+          "score": 4.062427903038611,
+          "slot": 1,
+          "status": "ok",
+          "trials": [
+            {
+              "key": "3b264ea982cf471995231fb2743a2ecaf2c137efce00f08cb3e8b0a245661e45",
+              "score": 2.7220556302347223,
+              "status": "ok"
+            },
+            {
+              "key": "196e5b83ce947a8c617cce6e9915071af4b0556fddf77526598bde21921a3675",
+              "score": 2.5230069279288596,
+              "status": "ok"
+            },
+            {
+              "key": "55a08fbc1b384ad254e18a89be58e3d2218c75db26e749b5e9a5f6156bc6dfcc",
+              "score": 3.6201496894739638,
+              "status": "ok"
+            },
+            {
+              "key": "317eb2d45506c0dd51b1c8f5106415c6a85640430e2f598f00908058a9c0a098",
+              "score": 2.335580444821912,
+              "status": "ok"
+            },
+            {
+              "key": "0d1d556f6e79e0a6696dc97b47f5612805ff3ebd049bd58743d7f44930117ad1",
+              "score": 2.2734761120263594,
+              "status": "ok"
+            },
+            {
+              "key": "301f40b87a25953b02a70b4de8af5e551754d6b11a008fcec92d3f37da4dc37c",
+              "score": 3.323134855260061,
+              "status": "ok"
+            },
+            {
+              "key": "d51ce876034b54c401ad933d9464cfb2fced35f77d4ce9938c9fc52de1786213",
+              "score": 4.228715658673915,
+              "status": "ok"
+            },
+            {
+              "key": "37d87acb203e1e8bb128a15bac5a384452c218e7515fe75ebd9fd130e1ad3c51",
+              "score": 3.8209882535676147,
+              "status": "ok"
+            },
+            {
+              "key": "c3e1c029fe4f9571eaf5ec3a2176d6206ce1bc0fdef6ab539943d214df450d65",
+              "score": 5.661525974025974,
+              "status": "ok"
+            },
+            {
+              "key": "0886a53a396711b0ef68e6a1c6d25904c2d79286b7ea9f2273d7245447662487",
+              "score": 5.21002435064935,
+              "status": "ok"
+            },
+            {
+              "key": "6427388733cd7484fd6294d195086f797947b59c6573aa4eec9571f277d87da0",
+              "score": 3.1815733874642693,
+              "status": "ok"
+            },
+            {
+              "key": "6ef67d001a15f38e45bfc41def2d37a8fd5cb0bc4d2010f65720a0cbc53d91d2",
+              "score": 3.5129872819917973,
+              "status": "ok"
+            },
+            {
+              "key": "b235e93cb121221506c1342cbdff989d17e1faba121d6624e01c321d72c1a70b",
+              "score": 4.649202893461619,
+              "status": "ok"
+            },
+            {
+              "key": "1fad7ab9b6152efafc7493b55940cc65fb478bcb4a5225ce08618f1e2165bfb7",
+              "score": 3.640236908022567,
+              "status": "ok"
+            },
+            {
+              "key": "3b5289e9af7c1c8db1018a02d023e7ad668bfd7dcac4272501d0a0d36fce3de6",
+              "score": 6.372721928277484,
+              "status": "ok"
+            },
+            {
+              "key": "e775b18aec8f3fcc00bd507b2dda4d52148f2ff2400ab29bfdd07320d7deadc5",
+              "score": 5.1549508692365835,
+              "status": "ok"
+            },
+            {
+              "key": "f158af0490ad3d52c8b574a28ac1ddc7039419bb5845d8c9ca99efc08109ab87",
+              "score": 3.953712632594021,
+              "status": "ok"
+            },
+            {
+              "key": "4176031be1cd45269eac649438f805f02148db343e5308581ffa32e60529d87b",
+              "score": 4.670239126985096,
+              "status": "ok"
+            },
+            {
+              "key": "25cbf1bd38439042394ff13d21bbb564afa56c08c2bed10cbac0898c1e8af81b",
+              "score": 5.373967341751167,
+              "status": "ok"
+            },
+            {
+              "key": "6e8d2b2b6b6f19480827232785031d8e4f7ce203ec97cf4c7ca8ec67841cbf40",
+              "score": 5.02030779432487,
+              "status": "ok"
+            }
+          ],
+          "vote": null,
+          "worst_population_score": null
+        },
+        {
+          "candidate_id": "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf",
+          "candidate_sha256": "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf",
+          "early_stop": [],
+          "failures": {},
+          "operator": "modify",
+          "parents": [
+            "seed-design"
+          ],
+          "score": 4.209673994307407,
+          "slot": 2,
+          "status": "ok",
+          "trials": [
+            {
+              "key": "f358f61c308cef0d16a27b49345355725f1da8e466c5ae3a45458eb045c20ebb",
+              "score": 3.1796091407300175,
+              "status": "ok"
+            },
+            {
+              "key": "6118fde91d16cc4a685713861550125676b672be238724cf6e8d3f356037bc60",
+              "score": 1.879329955537173,
+              "status": "ok"
+            },
+            {
+              "key": "1a1b45919ad9e4f63c3a868e8a76893d4d3639003a18430919aa8f2300c1a239",
+              "score": 3.1583417378841765,
+              "status": "ok"
+            },
+            {
+              "key": "2a114150708205484351058d479da5e6b0afb707ca18ec3e4c434bb0f1b85849",
+              "score": 4.283666861298371,
+              "status": "ok"
+            },
+            {
+              "key": "447334e1b272d10b5787c7dbe9658a9910464d1cb378de44c5118e9f36d105cd",
+              "score": 2.2028712638267827,
+              "status": "ok"
+            },
+            {
+              "key": "432197805b9112ff1530f8742e380b66df06c73de6d9f49beef47ea71f897e80",
+              "score": 3.0689574017415864,
+              "status": "ok"
+            },
+            {
+              "key": "1999460b0bb9e0d323316d21bd2b411c6cff8cf7ab7523147b711d37b7ae8fd7",
+              "score": 5.263566644015144,
+              "status": "ok"
+            },
+            {
+              "key": "693bee4737de90c3f03fa9031ac0a7f1e8b06bbf9637e52e82fecc3b8cb4deb4",
+              "score": 4.069507814775265,
+              "status": "ok"
+            },
+            {
+              "key": "ee6e5b1b8bd2f17f7e0bdadd00c78ed1c1cbea53c45114abe4d8f78409c303e2",
+              "score": 4.875202922077922,
+              "status": "ok"
+            },
+            {
+              "key": "724dd55ad0b8cc217470550e2d444a0859dbc0cf952159591ff2cc384947845f",
+              "score": 4.87012987012987,
+              "status": "ok"
+            },
+            {
+              "key": "4bc2ec7eede050b36f4ee2a7ad4daee5dcbe29e619dce8e5fa6bff37cff5cdd5",
+              "score": 3.815402460748167,
+              "status": "ok"
+            },
+            {
+              "key": "fa87bd6ed17763bdb09001ae80f2957da250ec05f7652e35dd42ec4620f00621",
+              "score": 3.8858279133352664,
+              "status": "ok"
+            },
+            {
+              "key": "605bcde5327d0e928dd4b877f1c9a513b0b352ac8ad873b575b60a8fb224ff10",
+              "score": 3.7057845822506263,
+              "status": "ok"
+            },
+            {
+              "key": "ac73d508c56f890dba9dc31d7e3022f03a7a1e97914cdab7320765126798451a",
+              "score": 3.361659292553316,
+              "status": "ok"
+            },
+            {
+              "key": "8792c3e51b4e5efd09114b74ea2d9e65138a25ac31782dae66f81b85fc6459fd",
+              "score": 5.551356345007139,
+              "status": "ok"
+            },
+            {
+              "key": "55bddca48eb48b116719ec9c7ef8f9005334f9fdbe052929b5652067b9d12113",
+              "score": 5.15663055345595,
+              "status": "ok"
+            },
+            {
+              "key": "71e2aa0d9f33ff1ab7405bfc773d7b35b391db3bc4c7b7d70b86e54c5abe38ba",
+              "score": 4.805732211955129,
+              "status": "ok"
+            },
+            {
+              "key": "af61535337011f791d3304ab3b61ae2c2c39545d7eadecd54591341e5182a48b",
+              "score": 5.63089730600686,
+              "status": "ok"
+            },
+            {
+              "key": "9678cb18fe26c31fcf2d7e521355d714a8f4ce52e981b70a0ed9296ea37a4a09",
+              "score": 6.733346227171,
+              "status": "ok"
+            },
+            {
+              "key": "f527ecd534167848574ebeecf353a20f3a2b56f90efaa8a77b4132e110c3aaec",
+              "score": 4.695659381648385,
+              "status": "ok"
+            }
+          ],
+          "vote": null,
+          "worst_population_score": null
+        },
+        {
+          "candidate_id": "fe691fa885e783c61c4679e7914e84d728203e5bf1f3804c1a478b261bc61e80",
+          "candidate_sha256": "fe691fa885e783c61c4679e7914e84d728203e5bf1f3804c1a478b261bc61e80",
+          "early_stop": [],
+          "failures": {},
+          "operator": "parameters",
+          "parents": [
+            "seed-design"
+          ],
+          "score": 4.169799929692785,
+          "slot": 3,
+          "status": "ok",
+          "trials": [
+            {
+              "key": "ef7b91af7e896bcca924462757e845bea91ded1c00d158376d259272327f56c2",
+              "score": 3.1253231310102367,
+              "status": "ok"
+            },
+            {
+              "key": "ab7a7f5770251a750aa3f9e0c9c26663480cd198a46eee7e04f6c33c52509e0f",
+              "score": 2.4040947161617208,
+              "status": "ok"
+            },
+            {
+              "key": "bbd8f377a354f1e8ab1edf547452127df4ac77f371313928b001f874cab4ecac",
+              "score": 3.4290567439885344,
+              "status": "ok"
+            },
+            {
+              "key": "cd0aad8185668c69e277885aaa0b4b8da25deb0dbf1a64feef586865b8ddaaab",
+              "score": 4.230585487552418,
+              "status": "ok"
+            },
+            {
+              "key": "f684b8c3bdc24dcb7a664b511ef503bf913492f9e9e1bac9bbea8d4d0d6badfc",
+              "score": 2.739468110143563,
+              "status": "ok"
+            },
+            {
+              "key": "5db41c0a3f5ffe2a7430ebace523a205e7f05ee913b91f86a8d4e21c40c86254",
+              "score": 1.7604142151094375,
+              "status": "ok"
+            },
+            {
+              "key": "66ce54d6f775ce2f58ad1e8713488428973c6d2766a8f4f6a12bd9ba7747e80e",
+              "score": 4.609261236773129,
+              "status": "ok"
+            },
+            {
+              "key": "5b165313c31fe38df59501a9965749618c151bc9b6b8cb5e5520300acd81d292",
+              "score": 4.459761188234152,
+              "status": "ok"
+            },
+            {
+              "key": "18b97a3d11ad2e745570c116ac51ce1b6994d18d7bbf63038ac62014656a4681",
+              "score": 4.332386363636363,
+              "status": "ok"
+            },
+            {
+              "key": "61bd4ece70d69288bb2b90d23cf6da352c1e6d34732c0adb24b0d8cc2a51a6b3",
+              "score": 6.833400974025974,
+              "status": "ok"
+            },
+            {
+              "key": "af441e51f8f15beed52de013a4f0e573ea0ce0ae641545bbc607e256034c5915",
+              "score": 2.8460168192551474,
+              "status": "ok"
+            },
+            {
+              "key": "0fba6531bccaa316ed1036d8d28529162ab4b3d67cd08ff9b2989c24125f7db5",
+              "score": 3.1070052611955754,
+              "status": "ok"
+            },
+            {
+              "key": "1ab85f055545a87ed257e823cf52252870f1addd95e6e4a1793b28fd6f67decf",
+              "score": 4.02415899992977,
+              "status": "ok"
+            },
+            {
+              "key": "950442f710a1f074f63bb81fb5ae47ec60c62c3e95a2f6455146cab2c913749f",
+              "score": 4.639838940000468,
+              "status": "ok"
+            },
+            {
+              "key": "38565eb2935a9b7f1fbc9511ce1e17f83546e067f7a0fd346a5aee21b653c5cf",
+              "score": 5.168388342991517,
+              "status": "ok"
+            },
+            {
+              "key": "d953f6063ff800e2123cdee0eac3b9548759eead68cceea8742daf61200a0b56",
+              "score": 4.78877970941463,
+              "status": "ok"
+            },
+            {
+              "key": "d9e4d5096820e26aea2735daf9bc538a69d2dd7db0c1802536769a35d282058d",
+              "score": 4.704417562833393,
+              "status": "ok"
+            },
+            {
+              "key": "659a0875400836ded6591f5670a6c7c06cbb8ec0a1b87e3321cdc9f82fe3030a",
+              "score": 5.0547465302784325,
+              "status": "ok"
+            },
+            {
+              "key": "483419eeab82e4cb031e1616cfe6d064d515f7b24711c7acf7a00c1f8b4e026f",
+              "score": 6.447379327494267,
+              "status": "ok"
+            },
+            {
+              "key": "0c5bc747a486408fad013d3557a0378f6a983e8c6f624a060cf36f71e7ebe1f5",
+              "score": 4.6915149338269835,
+              "status": "ok"
+            }
+          ],
+          "vote": null,
+          "worst_population_score": null
+        }
+      ],
+      "survivors": [
+        {
+          "candidate_id": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+          "score": 4.062427903038611
+        },
+        {
+          "candidate_id": "seed-design",
+          "score": 4.164175968644252
+        },
+        {
+          "candidate_id": "fe691fa885e783c61c4679e7914e84d728203e5bf1f3804c1a478b261bc61e80",
+          "score": 4.169799929692785
+        },
+        {
+          "candidate_id": "7797f0ac34f081415ca7dc081209eff876a1ca85508fae3207dfb60ece5cbf5d",
+          "score": 4.203094572791638
+        }
+      ],
+      "threshold": null
+    }
+  ],
+  "limits": {
+    "build_attempts": 5,
+    "compile_seconds": 620,
+    "judge_calls": 0,
+    "proposal_calls": 4,
+    "solver_core_hours": 1,
+    "solver_launches": 160
+  },
+  "population": [
+    {
+      "candidate_id": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+      "candidate_sha256": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+      "early_stop": [],
+      "failures": {},
+      "operator": "inspired",
+      "parents": [
+        "seed-design"
+      ],
+      "score": 4.062427903038611,
+      "slot": 1,
+      "status": "ok",
+      "trials": [
+        {
+          "key": "3b264ea982cf471995231fb2743a2ecaf2c137efce00f08cb3e8b0a245661e45",
+          "score": 2.7220556302347223,
+          "status": "ok"
+        },
+        {
+          "key": "196e5b83ce947a8c617cce6e9915071af4b0556fddf77526598bde21921a3675",
+          "score": 2.5230069279288596,
+          "status": "ok"
+        },
+        {
+          "key": "55a08fbc1b384ad254e18a89be58e3d2218c75db26e749b5e9a5f6156bc6dfcc",
+          "score": 3.6201496894739638,
+          "status": "ok"
+        },
+        {
+          "key": "317eb2d45506c0dd51b1c8f5106415c6a85640430e2f598f00908058a9c0a098",
+          "score": 2.335580444821912,
+          "status": "ok"
+        },
+        {
+          "key": "0d1d556f6e79e0a6696dc97b47f5612805ff3ebd049bd58743d7f44930117ad1",
+          "score": 2.2734761120263594,
+          "status": "ok"
+        },
+        {
+          "key": "301f40b87a25953b02a70b4de8af5e551754d6b11a008fcec92d3f37da4dc37c",
+          "score": 3.323134855260061,
+          "status": "ok"
+        },
+        {
+          "key": "d51ce876034b54c401ad933d9464cfb2fced35f77d4ce9938c9fc52de1786213",
+          "score": 4.228715658673915,
+          "status": "ok"
+        },
+        {
+          "key": "37d87acb203e1e8bb128a15bac5a384452c218e7515fe75ebd9fd130e1ad3c51",
+          "score": 3.8209882535676147,
+          "status": "ok"
+        },
+        {
+          "key": "c3e1c029fe4f9571eaf5ec3a2176d6206ce1bc0fdef6ab539943d214df450d65",
+          "score": 5.661525974025974,
+          "status": "ok"
+        },
+        {
+          "key": "0886a53a396711b0ef68e6a1c6d25904c2d79286b7ea9f2273d7245447662487",
+          "score": 5.21002435064935,
+          "status": "ok"
+        },
+        {
+          "key": "6427388733cd7484fd6294d195086f797947b59c6573aa4eec9571f277d87da0",
+          "score": 3.1815733874642693,
+          "status": "ok"
+        },
+        {
+          "key": "6ef67d001a15f38e45bfc41def2d37a8fd5cb0bc4d2010f65720a0cbc53d91d2",
+          "score": 3.5129872819917973,
+          "status": "ok"
+        },
+        {
+          "key": "b235e93cb121221506c1342cbdff989d17e1faba121d6624e01c321d72c1a70b",
+          "score": 4.649202893461619,
+          "status": "ok"
+        },
+        {
+          "key": "1fad7ab9b6152efafc7493b55940cc65fb478bcb4a5225ce08618f1e2165bfb7",
+          "score": 3.640236908022567,
+          "status": "ok"
+        },
+        {
+          "key": "3b5289e9af7c1c8db1018a02d023e7ad668bfd7dcac4272501d0a0d36fce3de6",
+          "score": 6.372721928277484,
+          "status": "ok"
+        },
+        {
+          "key": "e775b18aec8f3fcc00bd507b2dda4d52148f2ff2400ab29bfdd07320d7deadc5",
+          "score": 5.1549508692365835,
+          "status": "ok"
+        },
+        {
+          "key": "f158af0490ad3d52c8b574a28ac1ddc7039419bb5845d8c9ca99efc08109ab87",
+          "score": 3.953712632594021,
+          "status": "ok"
+        },
+        {
+          "key": "4176031be1cd45269eac649438f805f02148db343e5308581ffa32e60529d87b",
+          "score": 4.670239126985096,
+          "status": "ok"
+        },
+        {
+          "key": "25cbf1bd38439042394ff13d21bbb564afa56c08c2bed10cbac0898c1e8af81b",
+          "score": 5.373967341751167,
+          "status": "ok"
+        },
+        {
+          "key": "6e8d2b2b6b6f19480827232785031d8e4f7ce203ec97cf4c7ca8ec67841cbf40",
+          "score": 5.02030779432487,
+          "status": "ok"
+        }
+      ],
+      "vote": null,
+      "worst_population_score": null
+    },
+    {
+      "candidate_id": "seed-design",
+      "candidate_sha256": "cf5b0ea70acc46cb71bee417ffb1f1f1910f000b33c74cfd52873cc7f835e170",
+      "early_stop": [],
+      "failures": {},
+      "operator": "manual_bootstrap",
+      "score": 4.164175968644252,
+      "status": "ok",
+      "trials": [
+        {
+          "key": "f4e8440ce5b8de5b68220c2b3e918ba0b4236c27ed71a7aea4e2d9e761f7d38b",
+          "score": 2.422190052734981,
+          "status": "ok"
+        },
+        {
+          "key": "b1166b853a2aa738315e591f9cb58e1f80efbbf74c6539f82adad6fd000e7029",
+          "score": 2.574707889566746,
+          "status": "ok"
+        },
+        {
+          "key": "d2a92de1d77f26b7ff3dc11604c9b2214b0098f1d0906f6046303dfb054a6d09",
+          "score": 3.981103030946441,
+          "status": "ok"
+        },
+        {
+          "key": "db3e27d606d5b4be830bcb462c48da39cff89e74963d8b34fe2106fc0c16023d",
+          "score": 4.38452147141568,
+          "status": "ok"
+        },
+        {
+          "key": "2b767aee98266fb4ceda05e5b241e85900b9199f4322fed7b83693fa1d2ea231",
+          "score": 2.2264062132266416,
+          "status": "ok"
+        },
+        {
+          "key": "723bac0ddc656973a498e98f500a552ab4f893f543fb3929e1c231cfb259b3ae",
+          "score": 3.0407154624617556,
+          "status": "ok"
+        },
+        {
+          "key": "f7ead02189ce44a894687a251bf10168bd3571da9f8d444c4783a0dbfa5fa591",
+          "score": 5.312105620813513,
+          "status": "ok"
+        },
+        {
+          "key": "100e76cddd01156475cb9a4617d6c333842b9050606afbc2fdf52a04f2b2b8f7",
+          "score": 3.7685661586253763,
+          "status": "ok"
+        },
+        {
+          "key": "03ed6051e20d171dbeaf61c1b3794059bf3a2f8522e502be9561834592d35e1e",
+          "score": 4.499797077922078,
+          "status": "ok"
+        },
+        {
+          "key": "90c90af36501b68502c01ea289c61ef00f04681dc6333a287ee90d10e6d6ab92",
+          "score": 5.8543019480519485,
+          "status": "ok"
+        },
+        {
+          "key": "c4989763a44735b0e209684735b2701bdecfc221ed11f944620bc2b3f10922b1",
+          "score": 3.77811839761382,
+          "status": "ok"
+        },
+        {
+          "key": "c94bbc5c57700bd3e63f06e69e5d14996821d52261b26dba6467b0f6803bd87f",
+          "score": 3.6455528398028085,
+          "status": "ok"
+        },
+        {
+          "key": "012b8a19e89812c73b2bbb6a47ae8abdb0f5e89c997005ed8cb524bf8b75ce4d",
+          "score": 3.375705222745043,
+          "status": "ok"
+        },
+        {
+          "key": "64ed47553b057281439a9ad83956f1f8e59b91d4085df63edb737fe055581192",
+          "score": 3.7034435938853383,
+          "status": "ok"
+        },
+        {
+          "key": "20a6cf8c527fb6beb44ba238e44197b12398d3550413277fd9023a368430330f",
+          "score": 5.210380448475687,
+          "status": "ok"
+        },
+        {
+          "key": "5e600c9ecbd968f82354a722c351aedd4cdf78da7dfccb5b8f5bf82db4e602dd",
+          "score": 4.620811287477954,
+          "status": "ok"
+        },
+        {
+          "key": "622eb457e01e52bd29aa7621a8c18cd2d1bf5aab3a41afc7db14dd9a207cdcab",
+          "score": 5.003478876505987,
+          "status": "ok"
+        },
+        {
+          "key": "0cd24eef0dce081a9c2f046e862d6c31609be4c461585cdd0443e8b36cce7b2a",
+          "score": 4.665356493292482,
+          "status": "ok"
+        },
+        {
+          "key": "beb5b46ef660c4e8f1d536b0a8c23fde852d500e90ce64e499f5e030806fc662",
+          "score": 5.712430580498991,
+          "status": "ok"
+        },
+        {
+          "key": "49756681e686a31c44e7678807bdd97c3a07b9937f9b71c86dd67aa08ee6ba02",
+          "score": 5.503826706821761,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "candidate_id": "fe691fa885e783c61c4679e7914e84d728203e5bf1f3804c1a478b261bc61e80",
+      "candidate_sha256": "fe691fa885e783c61c4679e7914e84d728203e5bf1f3804c1a478b261bc61e80",
+      "early_stop": [],
+      "failures": {},
+      "operator": "parameters",
+      "parents": [
+        "seed-design"
+      ],
+      "score": 4.169799929692785,
+      "slot": 3,
+      "status": "ok",
+      "trials": [
+        {
+          "key": "ef7b91af7e896bcca924462757e845bea91ded1c00d158376d259272327f56c2",
+          "score": 3.1253231310102367,
+          "status": "ok"
+        },
+        {
+          "key": "ab7a7f5770251a750aa3f9e0c9c26663480cd198a46eee7e04f6c33c52509e0f",
+          "score": 2.4040947161617208,
+          "status": "ok"
+        },
+        {
+          "key": "bbd8f377a354f1e8ab1edf547452127df4ac77f371313928b001f874cab4ecac",
+          "score": 3.4290567439885344,
+          "status": "ok"
+        },
+        {
+          "key": "cd0aad8185668c69e277885aaa0b4b8da25deb0dbf1a64feef586865b8ddaaab",
+          "score": 4.230585487552418,
+          "status": "ok"
+        },
+        {
+          "key": "f684b8c3bdc24dcb7a664b511ef503bf913492f9e9e1bac9bbea8d4d0d6badfc",
+          "score": 2.739468110143563,
+          "status": "ok"
+        },
+        {
+          "key": "5db41c0a3f5ffe2a7430ebace523a205e7f05ee913b91f86a8d4e21c40c86254",
+          "score": 1.7604142151094375,
+          "status": "ok"
+        },
+        {
+          "key": "66ce54d6f775ce2f58ad1e8713488428973c6d2766a8f4f6a12bd9ba7747e80e",
+          "score": 4.609261236773129,
+          "status": "ok"
+        },
+        {
+          "key": "5b165313c31fe38df59501a9965749618c151bc9b6b8cb5e5520300acd81d292",
+          "score": 4.459761188234152,
+          "status": "ok"
+        },
+        {
+          "key": "18b97a3d11ad2e745570c116ac51ce1b6994d18d7bbf63038ac62014656a4681",
+          "score": 4.332386363636363,
+          "status": "ok"
+        },
+        {
+          "key": "61bd4ece70d69288bb2b90d23cf6da352c1e6d34732c0adb24b0d8cc2a51a6b3",
+          "score": 6.833400974025974,
+          "status": "ok"
+        },
+        {
+          "key": "af441e51f8f15beed52de013a4f0e573ea0ce0ae641545bbc607e256034c5915",
+          "score": 2.8460168192551474,
+          "status": "ok"
+        },
+        {
+          "key": "0fba6531bccaa316ed1036d8d28529162ab4b3d67cd08ff9b2989c24125f7db5",
+          "score": 3.1070052611955754,
+          "status": "ok"
+        },
+        {
+          "key": "1ab85f055545a87ed257e823cf52252870f1addd95e6e4a1793b28fd6f67decf",
+          "score": 4.02415899992977,
+          "status": "ok"
+        },
+        {
+          "key": "950442f710a1f074f63bb81fb5ae47ec60c62c3e95a2f6455146cab2c913749f",
+          "score": 4.639838940000468,
+          "status": "ok"
+        },
+        {
+          "key": "38565eb2935a9b7f1fbc9511ce1e17f83546e067f7a0fd346a5aee21b653c5cf",
+          "score": 5.168388342991517,
+          "status": "ok"
+        },
+        {
+          "key": "d953f6063ff800e2123cdee0eac3b9548759eead68cceea8742daf61200a0b56",
+          "score": 4.78877970941463,
+          "status": "ok"
+        },
+        {
+          "key": "d9e4d5096820e26aea2735daf9bc538a69d2dd7db0c1802536769a35d282058d",
+          "score": 4.704417562833393,
+          "status": "ok"
+        },
+        {
+          "key": "659a0875400836ded6591f5670a6c7c06cbb8ec0a1b87e3321cdc9f82fe3030a",
+          "score": 5.0547465302784325,
+          "status": "ok"
+        },
+        {
+          "key": "483419eeab82e4cb031e1616cfe6d064d515f7b24711c7acf7a00c1f8b4e026f",
+          "score": 6.447379327494267,
+          "status": "ok"
+        },
+        {
+          "key": "0c5bc747a486408fad013d3557a0378f6a983e8c6f624a060cf36f71e7ebe1f5",
+          "score": 4.6915149338269835,
+          "status": "ok"
+        }
+      ],
+      "vote": null,
+      "worst_population_score": null
+    },
+    {
+      "candidate_id": "7797f0ac34f081415ca7dc081209eff876a1ca85508fae3207dfb60ece5cbf5d",
+      "candidate_sha256": "7797f0ac34f081415ca7dc081209eff876a1ca85508fae3207dfb60ece5cbf5d",
+      "early_stop": [],
+      "failures": {},
+      "operator": "independent",
+      "parents": [],
+      "score": 4.203094572791638,
+      "slot": 0,
+      "status": "ok",
+      "trials": [
+        {
+          "key": "3fb457c669b288536a2f65001d96498d5aa6ca0be6fc38c8ccddce184f5a570f",
+          "score": 3.2364801985316927,
+          "status": "ok"
+        },
+        {
+          "key": "2e26cd586c102dda035488226133e229febf8094a6c563f9b6e042fc7d2ba7e6",
+          "score": 2.701375245579568,
+          "status": "ok"
+        },
+        {
+          "key": "118e117e74d7f15f4a286112131f30fc41e4fb0661cdb930a24d5c17af96a8c5",
+          "score": 3.64669037634694,
+          "status": "ok"
+        },
+        {
+          "key": "17d9da440291b6734880f96111fab2bb147b64b1fbf5d849db29261513fa68be",
+          "score": 4.6233876532724665,
+          "status": "ok"
+        },
+        {
+          "key": "28276798b5292f42bf349897c4f3388f21cac3454e1ee62b538128208e474e63",
+          "score": 2.857142857142857,
+          "status": "ok"
+        },
+        {
+          "key": "25eff1eac0ab3247f55af050be08db7927d43ef30432efb45c0d9106914fe810",
+          "score": 2.91833372558249,
+          "status": "ok"
+        },
+        {
+          "key": "dd94df3826923947f097041e18d28d384e154ffe3af84ea28e3ea5c0853aa398",
+          "score": 2.9938840889234055,
+          "status": "ok"
+        },
+        {
+          "key": "095de50efd44b5c09aa0ee3917383a0d832f08a233230e543973c63a20840667",
+          "score": 3.9141830890204834,
+          "status": "ok"
+        },
+        {
+          "key": "6eac2ae091ee5e9977d911119a35117a2669be41c47a271559996895b0f2f84d",
+          "score": 5.367288961038961,
+          "status": "ok"
+        },
+        {
+          "key": "d585f93ebaa6790434c90436965a7f8cb7c392fea1a4318cbbba91eae13465ce",
+          "score": 4.033076298701299,
+          "status": "ok"
+        },
+        {
+          "key": "39be4436ab9ea5d7676f1965fe1bddded81a092d5ee2d55089d14a186877e7ea",
+          "score": 4.503086291892788,
+          "status": "ok"
+        },
+        {
+          "key": "2a248af2e01d84a5f6cb60d46fb451bda573760c6b6ed34e910e6d94ced81451",
+          "score": 3.773975723932226,
+          "status": "ok"
+        },
+        {
+          "key": "a926c52c1d783fe5d75c467811070e29088fd3a715d37042d019e9a8f3072a97",
+          "score": 4.16461830184704,
+          "status": "ok"
+        },
+        {
+          "key": "de8a2350e77ad48033e000fa5e6c0e87df4980822d7df30d5e07f6a8449fe84d",
+          "score": 5.173584287286092,
+          "status": "ok"
+        },
+        {
+          "key": "0e9bc8f922fe4dd525ef358d4ed0367c88a314ddd13c6a889454dfcd464464c5",
+          "score": 5.4522549760645,
+          "status": "ok"
+        },
+        {
+          "key": "ea79a53ab4e3b30ed01c92891445aef5f27c0e87f03ff1a6f27801a08c0f3c16",
+          "score": 4.54522549760645,
+          "status": "ok"
+        },
+        {
+          "key": "610f21fc243c08b6ad127142552a4de06c40a8c407389a32fc59decd74c91a1e",
+          "score": 4.609206205827423,
+          "status": "ok"
+        },
+        {
+          "key": "f19fdb18a822caf7b62867bbc44a029b9aff98271a2e012c704caf57eb5887d5",
+          "score": 5.298878214909122,
+          "status": "ok"
+        },
+        {
+          "key": "6bf0924bd959e205a5e6a9159cd1c19e66a8477f88793d2160d628c68e47e481",
+          "score": 5.610200867571077,
+          "status": "ok"
+        },
+        {
+          "key": "7537f9b1f3c0b1b0cb4791b5ba14ccfc5df55a40b99810af5cd02af4f5f29453",
+          "score": 4.639018594755892,
+          "status": "ok"
+        }
+      ],
+      "vote": null,
+      "worst_population_score": null
+    }
+  ],
+  "profile_sha256": "1e88684de2372624242ff06ff4a6966409b977483600035afb2dcf84666da438",
+  "screened_audit": [],
+  "status": "complete",
+  "wall_seconds_this_invocation": 115.48796882600072,
+  "workers": 8
+}

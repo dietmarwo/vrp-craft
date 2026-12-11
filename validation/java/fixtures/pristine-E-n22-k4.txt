@@ -1,0 +1,23 @@
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)
+javac 21.0.13.1
+64abec768ee250e25523efe16519de5caa321ccea98aa927fc7b626629b09899  vendor/ails-java/data/E-n22-k4.vrp
+File: vendor/ails-java/data/E-n22-k4.vrp
+Rounded: true
+limit: 1.0
+Best: -1.0
+LimitTime: 1.0
+Config 
+stoppingCriterionType: Iteration
+etaMax: 1.000
+etaMin: 0.010
+gamma: 30
+dMin: 15
+dMax: 30
+varphi: 20
+epsilon: 0.010
+perturbation: [Sequential, Concentric]
+insertionHeuristics: [Distance, Cost]
+limitKnn: 100
+result	1	375	0,13,11,4,3,8,10,0;0,9,7,5,2,1,6,0;0,12,15,18,20,17,0;0,14,21,19,16,0

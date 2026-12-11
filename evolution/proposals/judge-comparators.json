@@ -1,0 +1,36 @@
+{
+  "criterion": "Screen bounded selectors from their source and parent lineage, favoring a structurally distinct and plausible way to explore recurring CVRP neighborhoods.",
+  "0": {
+    "decision": "evaluate",
+    "rationale": "The bounded rank score combines a local pocket with normalized detour and demand signals that could move expensive nearby stops together."
+  },
+  "1": {
+    "decision": "evaluate",
+    "rationale": "The greedy dependence on the previous removal and the anchor-route penalty introduce a coherent cross-route exchange neighborhood."
+  },
+  "2": {
+    "decision": "evaluate",
+    "rationale": "Scaling savings by depot distance changes the bootstrap ordering in a way that could prioritize costly local insertions without overemphasizing remote stops."
+  },
+  "3": {
+    "decision": "reject",
+    "rationale": "Changing the existing savings coefficient alone belongs in the bootstrap parameter-tuning arm."
+  },
+  "wave2_criterion": "Screen bounded changes against their stated parents and require a new plausible removal neighborhood for the code-design arm.",
+  "4": {
+    "decision": "evaluate",
+    "rationale": "The relative distance band and normalized savings can release consequential loads near the boundary of an anchor's immediate neighborhood."
+  },
+  "5": {
+    "decision": "evaluate",
+    "rationale": "Coupling distance from the anchor and last removal with cross-route preferences could build connected moves across service routes."
+  },
+  "6": {
+    "decision": "evaluate",
+    "rationale": "Scaling anchor distance by depot distance changes the parent's neighborhood ordering and can keep peripheral route exchanges reachable."
+  },
+  "7": {
+    "decision": "reject",
+    "rationale": "The existing detour and noise terms retain their form and only their coefficients change."
+  }
+}

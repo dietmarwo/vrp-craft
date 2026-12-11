@@ -1,0 +1,258 @@
+{
+  "config": "bounds",
+  "formulation": "directed-arcs-load-mtz-zero-demand-order-v1",
+  "gurobi_version": "14.0.0",
+  "manifest_sha256": "f2eb25d60a5ae3d22dbddbf46d8510e42896632c6ad1dc8e113c633d4b7778ee",
+  "models": [
+    {
+      "cases": [
+        "grid-C-01-2025-01-21",
+        "grid-C-01-2025-01-22"
+      ],
+      "constraints": 242,
+      "file": "grid-C-01-2025-01-21.mps.gz",
+      "fleet": 3,
+      "fleet_policy": "exactly",
+      "instance_sha256": "8608a7eeb27ef816a203bc787f316ed20ad6d8825d701bedf3be0ea72b45c46e",
+      "sha256": "08a03feb46a2b088ffc6e54511dd3881f6ed987ae8847c7c659eb4b1c9ad0bc0",
+      "variables": 255
+    },
+    {
+      "cases": [
+        "grid-C-02-2025-01-21",
+        "grid-C-02-2025-01-22"
+      ],
+      "constraints": 345,
+      "file": "grid-C-02-2025-01-21.mps.gz",
+      "fleet": 3,
+      "fleet_policy": "at-most",
+      "instance_sha256": "4efed5c777a501d069bcf8f33f5eb601930eb35254caecd7e6d52ba7a8229fce",
+      "sha256": "e0428af19f1497e933b207c9eca4deb19ae578c289f4af2950b1697dc9eb6a4c",
+      "variables": 360
+    },
+    {
+      "cases": [
+        "grid-C-03-2025-01-21",
+        "grid-C-03-2025-01-22"
+      ],
+      "constraints": 422,
+      "file": "grid-C-03-2025-01-21.mps.gz",
+      "fleet": 4,
+      "fleet_policy": "exactly",
+      "instance_sha256": "6652324f0634146896d305649c99d25e73f775f60d4affd7f0bd7bbf5795574a",
+      "sha256": "f5415dc3ca9fe04631aace771a07d0acf46d604e4476f2ecf9f92e7d828d8366",
+      "variables": 440
+    },
+    {
+      "cases": [
+        "grid-C-04-2025-01-21",
+        "grid-C-04-2025-01-22"
+      ],
+      "constraints": 603,
+      "file": "grid-C-04-2025-01-21.mps.gz",
+      "fleet": 4,
+      "fleet_policy": "at-most",
+      "instance_sha256": "fa5a8fb0270e1d9f3fc59d864d3a36f38a91ae8a50dd958b95530671c60506dc",
+      "sha256": "06ced6cf91f1a522813b6778a6305310d1135322f36a1494d7dd6b2edef6aa50",
+      "variables": 624
+    },
+    {
+      "cases": [
+        "grid-C-01-2025-01-23"
+      ],
+      "constraints": 242,
+      "file": "grid-C-01-2025-01-23.mps.gz",
+      "fleet": 3,
+      "fleet_policy": "exactly",
+      "instance_sha256": "3b23cf67c98a15ee9e7d4633439fe2ce59bb683aace9b82adf8ce2a583e002c4",
+      "sha256": "ab0327a5be7ae05ad5b43930dd0b1b3ce57bbefca85bd9857b7004eac020ba72",
+      "variables": 255
+    },
+    {
+      "cases": [
+        "grid-C-02-2025-01-23"
+      ],
+      "constraints": 345,
+      "file": "grid-C-02-2025-01-23.mps.gz",
+      "fleet": 3,
+      "fleet_policy": "at-most",
+      "instance_sha256": "58e60b0911af9a6ffaa9d831d1242244d42dc74d90c7a65ef5ef0fe41346f34b",
+      "sha256": "aa8d1db4e836d2644d771b167459a149dc33bc2b1fc0721832d57bace88815d7",
+      "variables": 360
+    },
+    {
+      "cases": [
+        "grid-C-03-2025-01-23"
+      ],
+      "constraints": 422,
+      "file": "grid-C-03-2025-01-23.mps.gz",
+      "fleet": 4,
+      "fleet_policy": "exactly",
+      "instance_sha256": "5237779054e52058ffe3b029edf53241df7d0282176d956b6247d5ce249a0757",
+      "sha256": "3f60c960cc570f2fbd24b92eb8f968e8d06e0b6cf9b46ee9167ce012ca9519a2",
+      "variables": 440
+    },
+    {
+      "cases": [
+        "grid-C-04-2025-01-23"
+      ],
+      "constraints": 603,
+      "file": "grid-C-04-2025-01-23.mps.gz",
+      "fleet": 4,
+      "fleet_policy": "at-most",
+      "instance_sha256": "df5df3bec456ac6e1b247c136de471690986b290068265e380c5046756da50eb",
+      "sha256": "0c55fccd76acad60072c722023e3252a69b896bc1d2f1805d88efed82f8d6cda",
+      "variables": 624
+    },
+    {
+      "cases": [
+        "grid-C-01-2025-01-24"
+      ],
+      "constraints": 274,
+      "file": "grid-C-01-2025-01-24.mps.gz",
+      "fleet": 3,
+      "fleet_policy": "exactly",
+      "instance_sha256": "4bbaa138a73136ccba85d34187ad1a5132996d945cb14d34929f5c70ca563fac",
+      "sha256": "c3a2222faebfec2b67fa6d8191a6e491840da2c7503d6d84ecfbaa714f19a5d7",
+      "variables": 288
+    },
+    {
+      "cases": [
+        "grid-C-02-2025-01-24"
+      ],
+      "constraints": 465,
+      "file": "grid-C-02-2025-01-24.mps.gz",
+      "fleet": 3,
+      "fleet_policy": "at-most",
+      "instance_sha256": "32d6024ab4d618281a99c95b65e618fa338345702b3fd74a51ad2ba2b43afb7e",
+      "sha256": "1c5101be36ddcc9ae58a1968fc56c275a1c2a6e49cb8ece9ca25e4e0784b9d48",
+      "variables": 483
+    },
+    {
+      "cases": [
+        "grid-C-03-2025-01-24"
+      ],
+      "constraints": 464,
+      "file": "grid-C-03-2025-01-24.mps.gz",
+      "fleet": 4,
+      "fleet_policy": "exactly",
+      "instance_sha256": "2a3fa1683d4c698ec33a8e8c34769d9789447dd33cba2ad4e253782ca30ce3a0",
+      "sha256": "8f6c9da3e63babc79655fbd119ad5f64756b1a1c5d4f292fdfee7f2374cd49af",
+      "variables": 483
+    },
+    {
+      "cases": [
+        "grid-C-04-2025-01-24"
+      ],
+      "constraints": 815,
+      "file": "grid-C-04-2025-01-24.mps.gz",
+      "fleet": 4,
+      "fleet_policy": "at-most",
+      "instance_sha256": "b77bd4b69a6143c906f6834b953f58acd477b9196cce9c28cc4e7c0012492b02",
+      "sha256": "bf6df4db099d69d77869c516f30bf8d52742a365e0916e9003165c7f2c6f7fe1",
+      "variables": 840
+    },
+    {
+      "cases": [
+        "grid-C-01-2025-01-25"
+      ],
+      "constraints": 212,
+      "file": "grid-C-01-2025-01-25.mps.gz",
+      "fleet": 3,
+      "fleet_policy": "exactly",
+      "instance_sha256": "b605d70b1f747e23a8ed5050cf187ebddd10da4520f5577df56a674a323f6955",
+      "sha256": "7d03bfb05c93c5ff2dd9132c1ced8f1e297d39a6f8bdded7726fefec0cfc3d09",
+      "variables": 224
+    },
+    {
+      "cases": [
+        "grid-C-02-2025-01-25"
+      ],
+      "constraints": 309,
+      "file": "grid-C-02-2025-01-25.mps.gz",
+      "fleet": 3,
+      "fleet_policy": "at-most",
+      "instance_sha256": "d7545d61cfe713dcc6037fb0e45627b416b8b1788dfdc07bf6d05c2463846d78",
+      "sha256": "85084f1df00d77f960fd7204c0c413b14309e88302a378d02e9666617f569164",
+      "variables": 323
+    },
+    {
+      "cases": [
+        "grid-C-03-2025-01-25"
+      ],
+      "constraints": 382,
+      "file": "grid-C-03-2025-01-25.mps.gz",
+      "fleet": 4,
+      "fleet_policy": "exactly",
+      "instance_sha256": "d9afcac9cbd4f391db25f6c1aa73db08c137f17d022953825244a7e9179dc311",
+      "sha256": "9b045c554c00babcf7e0e30d59656a79585a7b4e908baa8930de0c82f9600053",
+      "variables": 399
+    },
+    {
+      "cases": [
+        "grid-C-04-2025-01-25"
+      ],
+      "constraints": 555,
+      "file": "grid-C-04-2025-01-25.mps.gz",
+      "fleet": 4,
+      "fleet_policy": "at-most",
+      "instance_sha256": "85e8b5c0339622228ce5fb5e6d4f91b0d0d30ef1f5f3cc1da14728d0f1cb8914",
+      "sha256": "0870de3b0f7448557333b39e7cacf769fa0079f22e28c10d927f8716cd4e61bf",
+      "variables": 575
+    },
+    {
+      "cases": [
+        "grid-C-01-2025-01-26"
+      ],
+      "constraints": 10,
+      "file": "grid-C-01-2025-01-26.mps.gz",
+      "fleet": 3,
+      "fleet_policy": "exactly",
+      "instance_sha256": "04e2098f2ed26578b95fdc9376cb4b35ac0d5f338a19b02f3da7406fe5593597",
+      "sha256": "77b8a4776fdd3a0cb14a4550a2576b0b4cb6ab950ef056ab274ae99ffdb6fcbf",
+      "variables": 12
+    },
+    {
+      "cases": [
+        "grid-C-02-2025-01-26"
+      ],
+      "constraints": 11,
+      "file": "grid-C-02-2025-01-26.mps.gz",
+      "fleet": 3,
+      "fleet_policy": "at-most",
+      "instance_sha256": "07ec3f1888dd1ae9ee83db9d6a22a985bd50539fd4214a44f69efaf9c513c8b3",
+      "sha256": "48ade532cb078953e089ef2151a730f50eba7995fb6902e79689193c1e5e37e3",
+      "variables": 12
+    },
+    {
+      "cases": [
+        "grid-C-03-2025-01-26"
+      ],
+      "constraints": 12,
+      "file": "grid-C-03-2025-01-26.mps.gz",
+      "fleet": 4,
+      "fleet_policy": "exactly",
+      "instance_sha256": "85b48b6519a1cd01d8e9c305e137392343ef6f6b322ba4f1851d92767dc15a0d",
+      "sha256": "c93598a15bf22748c6259a7a68e20167a01ec75cc02ea442f76418aa3317e80a",
+      "variables": 15
+    },
+    {
+      "cases": [
+        "grid-C-04-2025-01-26"
+      ],
+      "constraints": 13,
+      "file": "grid-C-04-2025-01-26.mps.gz",
+      "fleet": 4,
+      "fleet_policy": "at-most",
+      "instance_sha256": "bba7b10029faecf008630fd7e12185cc0d066a0cd7e9ce90c094b8298df72d66",
+      "sha256": "d3b1c010ef8636689a63c14e6d313d9b8558c97d64ce91ab3e7acb73d9239365",
+      "variables": 15
+    }
+  ],
+  "parameters": {
+    "MIPFocus": 3,
+    "MIPGap": 0,
+    "MIPGapAbs": 0,
+    "Threads": 1
+  }
+}

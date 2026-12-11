@@ -1,0 +1,63 @@
+{
+  "profile": "synthetic Stage 4 training-window engineering smoke",
+  "template_family": "grid-A",
+  "cost": "rounded EUC_2D with both depot legs",
+  "fleet": {
+    "exactly": 6,
+    "capacity": 75
+  },
+  "budget": {
+    "iterations": 80
+  },
+  "selectors": [
+    "baseline",
+    "seed",
+    "pfd",
+    "ddd",
+    "en"
+  ],
+  "seeds": [
+    10001,
+    10002,
+    10003
+  ],
+  "history_seed": 10000,
+  "affinity": [
+    8
+  ],
+  "solver_sha256": "151c3b98fd9a79f311f050d70f6740c12cfba0b2feedca7df4b3623b6782105d",
+  "python": "3.12.16",
+  "machine": "x86_64",
+  "instances": [
+    {
+      "day": "2025-01-06",
+      "profile": "history",
+      "instance": "instances/2025-01-06.vrp",
+      "sha256": "a94915590f7395307bb7aa7a04f8740c6638ce0f1362827c2fa1b9c22c6393ee"
+    },
+    {
+      "day": "2025-01-07",
+      "profile": "perturbed",
+      "instance": "instances/2025-01-07.vrp",
+      "sha256": "682a3fb213ae4eedaf75b75b001dd883191ea6734a251925929efa6f5107f539"
+    },
+    {
+      "day": "2025-01-08",
+      "profile": "unchanged",
+      "instance": "instances/2025-01-08.vrp",
+      "sha256": "682a3fb213ae4eedaf75b75b001dd883191ea6734a251925929efa6f5107f539"
+    },
+    {
+      "day": "2025-01-09",
+      "profile": "perturbed",
+      "instance": "instances/2025-01-09.vrp",
+      "sha256": "3212233ac3f64be9250f853c51dc7b01e38ee06ae2281597f9da857234851a24"
+    },
+    {
+      "day": "2025-01-10",
+      "profile": "perturbed",
+      "instance": "instances/2025-01-10.vrp",
+      "sha256": "dda3d5063780648819c126b0a4fc4a8f51085ba7ca806a1ff051c23d7b477afe"
+    }
+  ]
+}

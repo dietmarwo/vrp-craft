@@ -1,0 +1,6 @@
+AILS-CANDIDATE 1
+# Increase the relative saving and seeded variation weights in Detour Pocket.
+kind=designed
+strategy=rank
+anchor=random
+score=saving 0 max 1 anchor + / log1p 0.9 * anchor log1p 0.7 * - demand log1p 0.15 * + noise 0.5 * +

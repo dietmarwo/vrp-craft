@@ -1,0 +1,12 @@
+{
+  "matching": [
+    "generation survivors",
+    "finalist scores",
+    "chosen candidate hash",
+    "trial statuses",
+    "trial costs",
+    "route hashes"
+  ],
+  "status": "verified",
+  "verified_trials": 480
+}

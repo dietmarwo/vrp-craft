@@ -1,0 +1,28 @@
+AILS-ROUTES 1 external-ids
+route 1 28 98 20
+route 2 81 95 57 22
+route 3 50 38 7 15
+route 4 26 66 79 43 29
+route 5 60 58 73 83 41
+route 6 90 99 100 63 72
+route 7 53 92 51
+route 8 24 62 101
+route 9 2 71 55
+route 10 21 42 23 16
+route 11 35 65 97 49 27 48 39
+route 12 67 85 91 69
+route 13 31 86 12 80
+route 14 75 14 5
+route 15 45 68 61
+route 16 93 10 87
+route 17 8 3 46 44 30 37 88 89
+route 18 70 17 56 77
+route 19 4 78 64
+route 20 94 76
+route 21 18 9
+route 22 36 47 32
+route 23 33 34 54 74 96 25
+route 24 19 11 40
+route 25 6 13 59
+route 26 84 52 82
+cost 27597

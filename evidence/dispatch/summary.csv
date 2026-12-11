@@ -1,0 +1,11 @@
+selector,start,trials,feasible,mean_cost,median_first_feasible_ms,fallbacks
+baseline,cold,12,12,541.000,0.178,0
+baseline,warm,12,12,541.000,0.169,0
+seed,cold,12,12,541.000,0.177,453
+seed,warm,12,12,541.000,0.160,465
+pfd,cold,12,12,541.000,0.175,931
+pfd,warm,12,12,541.000,0.169,930
+ddd,cold,12,12,541.000,0.177,0
+ddd,warm,12,12,541.000,0.164,0
+en,cold,12,12,541.000,0.192,0
+en,warm,12,12,541.000,0.165,0

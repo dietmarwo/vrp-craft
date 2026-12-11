@@ -1,0 +1,6 @@
+{
+  "selector": "seed",
+  "parameters": {},
+  "training_ticket": "static-00",
+  "validation_ticket": "static-confirm"
+}

@@ -1,0 +1,6 @@
+AILS-CANDIDATE 1
+# Grow a bridge between the original pocket and the latest removal across routes.
+kind=designed
+strategy=greedy
+anchor=random
+score=0 anchor last max log1p 0.45 * - last 1 anchor + / log1p 0.69 * - saving 0 max 1 depot + / log1p 0.72 * + same_route 0.32 * - noise 0.24 * +
