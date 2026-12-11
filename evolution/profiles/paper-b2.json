@@ -1,0 +1,31 @@
+{
+  "name": "paper-b2",
+  "dataset": "public-paper-design",
+  "population": 25,
+  "generations": 10,
+  "slots_per_operator": 25,
+  "finalists": 3,
+  "sample_seed": 61000,
+  "train_seeds": [
+    0,
+    1
+  ],
+  "validation_seeds": [
+    100,
+    101
+  ],
+  "budget": {
+    "mode": "milliseconds_per_node",
+    "amount": 3000
+  },
+  "watchdog_seconds": 30,
+  "build_timeout_seconds": 120,
+  "limits": {
+    "proposal_calls": 1000,
+    "judge_calls": 0,
+    "build_attempts": 1001,
+    "compile_seconds": 120120,
+    "solver_launches": 20080,
+    "solver_core_hours": 9000
+  }
+}

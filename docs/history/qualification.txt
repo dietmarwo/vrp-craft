@@ -1,0 +1,543 @@
+rustc 1.85.1 (4eb161250 2025-03-15) (built from a source tarball)
+cargo 1.85.1 (d73d2caf9 2024-12-31)
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)
+Python 3.12.16
+
+$ bash scripts/qualify-final.sh
+   Compiling ails-rust v0.1.0 (/tmp/vrp-craft-package-1211/check/vrp-craft)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.54s
+     Running unittests src/lib.rs (target/debug/deps/ails_rust-e951fb87450373eb)
+
+running 15 tests
+test engine::random::tests::matches_java_random_seed_zero ... ok
+test engine::tests::singleton_zero_demand_and_zero_distance_remain_searchable ... ok
+test improvement::tests::exact_repair_restores_empty_slots_without_erasing_donor_routes ... ok
+test engine::tests::sparse_selector_failure_is_completed_before_unlinking ... ok
+test moves::tests::two_opt_preserves_node_flags_and_reverses_the_cyclic_segment ... ok
+test selectors::tests::expanding_radius_stagnates_at_the_first_unrepresentable_shell ... ok
+test selectors::tests::production_selector_rejects_bad_quota_and_depot_without_editing_routes ... ok
+test moves::tests::intra_route_deltas_cover_adjacent_nodes_and_segments_crossing_the_depot ... ok
+test improvement::tests::repair_can_be_interrupted_after_an_applied_move ... ok
+test improvement::tests::repair_opens_slots_in_order_and_keeps_first_candidate_on_pair_ties ... ok
+test improvement::tests::local_search_respects_dirty_nodes_epsilon_and_empty_route_removal ... ok
+test engine::tests::zero_deadline_returns_initial_solution ... ok
+test moves::tests::inter_route_deltas_cover_depots_empty_routes_and_singletons ... ok
+test engine::tests::public_incumbent_preserves_better_initial_solution ... ok
+test engine::paired::tests::sharing_the_initial_state_preserves_all_five_standalone_results ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running unittests src/main.rs (target/debug/deps/ails_rust-fedd92ee6297607a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/corpus_case.rs (target/debug/deps/corpus_case-fe69a2d3d1cb566a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/replay.rs (target/debug/deps/replay-b183a4370fa4660b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/selector-replay.rs (target/debug/deps/selector_replay-07be1ea6bac659c9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/dispatch.rs (target/debug/deps/dispatch-2380c00ebe0471ea)
+
+running 7 tests
+test large_demands_do_not_overflow_capacity_arithmetic ... ok
+test distinguishes_capacity_proofs_from_search_exhaustion_and_saturation ... ok
+test at_most_can_idle_where_exactly_keeps_route_occupancy ... ok
+test identical_and_changed_days_project_stable_external_ids ... ok
+test restarts_recover_when_the_first_capacity_packing_stalls ... ok
+test an_expired_dispatch_returns_the_latest_checked_incumbent ... ok
+test all_selectors_share_the_same_checked_initial_plan_and_fleet_limit ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/instance_and_checker.rs (target/debug/deps/instance_and_checker-a29ad56ed8223a46)
+
+running 12 tests
+test floating_claims_use_tolerance_and_require_finite_nonnegative_values ... ok
+test one_zero_demand_customer_is_still_mandatory_and_empty_depot_works ... ok
+test directed_dispatch_costs_and_external_id_mapping ... ok
+test folded_explicit_is_read_without_display_coords ... ok
+test reads_ags_style_bare_name_and_latin1_comment ... ok
+test oracle_agrees_with_checker_and_proves_bin_packing_infeasibility ... ok
+test rounded_java_overflow_is_exposed_and_rejected ... ok
+test rejects_corrupted_routes_and_validates_idle_vehicles ... ok
+test validates_java_known_routes_independently ... ok
+test rejects_mismatched_malformed_and_unsupported_input ... ok
+test java_distance_bits_and_order_of_every_knn_row ... ok
+test coordinate_storage_modes_agree_on_distances_and_exact_top_k ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/tiny_qualification.rs (target/debug/deps/tiny_qualification-f37b52c34b4826c5)
+
+running 1 test
+test all_static_policies_reach_enumerated_objectives_on_tiny_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+   Compiling ails-rust v0.1.0 (/tmp/vrp-craft-package-1211/check/vrp-craft)
+    Finished `release` profile [optimized] target(s) in 2.64s
+status=feasible iterations=30 best_iteration=1 vehicles=4 accepted_moves=390 repairs=31 failed_repairs=0 selector_calls=0 selector_fallbacks=0 selector_ms=0.000 selector_failures=0 selector_failure=none setup_ms=0.065 first_feasible_ms=0.320 search_ms=6.808 end_to_end_ms=7.147
+cost 375
+verified cost=375 vehicles=4
+verified cost=375 vehicles=4
+status=feasible iterations=0 best_iteration=0 vehicles=4 accepted_moves=8 repairs=1 failed_repairs=0 selector_calls=0 selector_fallbacks=0 selector_ms=0.000 selector_failures=0 selector_failure=none setup_ms=0.058 first_feasible_ms=0.158 search_ms=0.119 end_to_end_ms=0.290
+verified cost=375.2797863483429 vehicles=4
+claimed cost 0 differs from independently computed 375
+multiple trips for vehicle 1
+4 active routes violate AtMost(3) fleet policy
+status=feasible warm_start=none iterations=20 restarts=0 vehicles=4 accepted_moves=261 repairs=21 failed_repairs=0 selector_calls=20 selector_fallbacks=9 selector_ms=0.015 selector_failures=0 selector_failure=none setup_ms=0.045 first_feasible_ms=0.057 search_ms=5.594 end_to_end_ms=5.652
+verified cost=375 vehicles=4
+unassigned
+verified cost=375 vehicles=4
+status=feasible warm_start=accepted iterations=184 restarts=0 vehicles=4 accepted_moves=2433 repairs=184 failed_repairs=0 selector_calls=184 selector_fallbacks=0 selector_ms=0.250 selector_failures=0 selector_failure=none setup_ms=0.052 first_feasible_ms=0.059 search_ms=49.949 end_to_end_ms=50.016
+verified cost=375 vehicles=4
+status=feasible warm_start=accepted iterations=165 restarts=0 vehicles=4 accepted_moves=2126 repairs=165 failed_repairs=0 selector_calls=165 selector_fallbacks=0 selector_ms=0.155 selector_failures=0 selector_failure=none setup_ms=0.051 first_feasible_ms=0.057 search_ms=49.951 end_to_end_ms=50.026
+verified cost=375 vehicles=4
+Fixed-fleet route round trips, projection, checked-incumbent stream and exit statuses passed.
+Selector fixtures and upstream solution bridge match across clean builds.
+Frozen selector examples
+selector	sequence	invalid_output	exception	work_limit	total
+seed	4	3	1	1	9
+pfd	4	3	2	0	9
+ddd	5	0	0	1	6
+en	7	0	1	1	9
+Native upstream Solution snapshot
+selector	sequence	invalid_output	exception	work_limit	total
+seed	1	0	0	0	1
+pfd	1	0	0	0	1
+ddd	1	0	0	0	1
+en	1	0	0	0	1
+Generated seeded selector comparisons
+selector	sequence	invalid_output	exception	work_limit	total
+seed	1444	117	5	34	1600
+pfd	1430	88	26	56	1600
+ddd	1484	0	0	116	1600
+en	1478	0	0	122	1600
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running tests/instance_and_checker.rs (target/debug/deps/instance_and_checker-a29ad56ed8223a46)
+
+running 12 tests
+test floating_claims_use_tolerance_and_require_finite_nonnegative_values ... ok
+test directed_dispatch_costs_and_external_id_mapping ... ok
+test folded_explicit_is_read_without_display_coords ... ok
+test one_zero_demand_customer_is_still_mandatory_and_empty_depot_works ... ok
+test reads_ags_style_bare_name_and_latin1_comment ... ok
+test oracle_agrees_with_checker_and_proves_bin_packing_infeasibility ... ok
+test rejects_corrupted_routes_and_validates_idle_vehicles ... ok
+test rounded_java_overflow_is_exposed_and_rejected ... ok
+test rejects_mismatched_malformed_and_unsupported_input ... ok
+test validates_java_known_routes_independently ... ok
+test java_distance_bits_and_order_of_every_knn_row ... ok
+test coordinate_storage_modes_agree_on_distances_and_exact_top_k ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+X-n10, seed 0, 1 iterations: 41 matched events; route checks passed
+X-n10, seed 4096, 12 iterations: 341 matched events; route checks passed
+E-n22-k4, seed 0, 1 iterations: 96 matched events; route checks passed
+E-n22-k4, seed 4096, 12 iterations: 868 matched events; route checks passed
+X-n101-k25, seed 7, 12 iterations: 1786 matched events; route checks passed
+X-n10, seed -4096, 6 iterations: 183 matched events; route checks passed
+X-n10, seed 100633, 6 iterations: 175 matched events; route checks passed
+X-n10, seed 205362, 6 iterations: 174 matched events; route checks passed
+X-n10, seed 310091, 6 iterations: 178 matched events; route checks passed
+X-n10, seed 414820, 6 iterations: 172 matched events; route checks passed
+X-n10, seed 519549, 6 iterations: 175 matched events; route checks passed
+X-n10, seed 624278, 6 iterations: 180 matched events; route checks passed
+X-n10, seed 729007, 6 iterations: 173 matched events; route checks passed
+X-n10, seed 833736, 6 iterations: 177 matched events; route checks passed
+X-n10, seed 938465, 6 iterations: 179 matched events; route checks passed
+X-n10, seed 1043194, 6 iterations: 178 matched events; route checks passed
+X-n10, seed 1147923, 6 iterations: 175 matched events; route checks passed
+X-n10, seed 1252652, 6 iterations: 175 matched events; route checks passed
+X-n10, seed 1357381, 6 iterations: 173 matched events; route checks passed
+X-n10, seed 1462110, 6 iterations: 175 matched events; route checks passed
+X-n10, seed 1566839, 6 iterations: 174 matched events; route checks passed
+X-n10, seed 1671568, 6 iterations: 179 matched events; route checks passed
+X-n10, seed 1776297, 6 iterations: 174 matched events; route checks passed
+X-n10, seed 1881026, 6 iterations: 176 matched events; route checks passed
+X-n10, seed 1985755, 6 iterations: 179 matched events; route checks passed
+E-n22-k4, seed -4096, 6 iterations: 430 matched events; route checks passed
+E-n22-k4, seed 100633, 6 iterations: 437 matched events; route checks passed
+E-n22-k4, seed 205362, 6 iterations: 401 matched events; route checks passed
+E-n22-k4, seed 310091, 6 iterations: 426 matched events; route checks passed
+E-n22-k4, seed 414820, 6 iterations: 415 matched events; route checks passed
+E-n22-k4, seed 519549, 6 iterations: 402 matched events; route checks passed
+E-n22-k4, seed 624278, 6 iterations: 438 matched events; route checks passed
+E-n22-k4, seed 729007, 6 iterations: 420 matched events; route checks passed
+E-n22-k4, seed 833736, 6 iterations: 439 matched events; route checks passed
+E-n22-k4, seed 938465, 6 iterations: 455 matched events; route checks passed
+E-n22-k4, seed 1043194, 6 iterations: 452 matched events; route checks passed
+E-n22-k4, seed 1147923, 6 iterations: 455 matched events; route checks passed
+E-n22-k4, seed 1252652, 6 iterations: 414 matched events; route checks passed
+E-n22-k4, seed 1357381, 6 iterations: 432 matched events; route checks passed
+E-n22-k4, seed 1462110, 6 iterations: 432 matched events; route checks passed
+E-n22-k4, seed 1566839, 6 iterations: 435 matched events; route checks passed
+E-n22-k4, seed 1671568, 6 iterations: 422 matched events; route checks passed
+E-n22-k4, seed 1776297, 6 iterations: 415 matched events; route checks passed
+E-n22-k4, seed 1881026, 6 iterations: 483 matched events; route checks passed
+E-n22-k4, seed 1985755, 6 iterations: 417 matched events; route checks passed
+X-n101-k25, seed -4096, 6 iterations: 1205 matched events; route checks passed
+X-n101-k25, seed 100633, 6 iterations: 1147 matched events; route checks passed
+X-n101-k25, seed 205362, 6 iterations: 1141 matched events; route checks passed
+X-n101-k25, seed 310091, 6 iterations: 1125 matched events; route checks passed
+X-n101-k25, seed 414820, 6 iterations: 1066 matched events; route checks passed
+X-n101-k25, seed 519549, 6 iterations: 1153 matched events; route checks passed
+X-n101-k25, seed 624278, 6 iterations: 1316 matched events; route checks passed
+X-n101-k25, seed 729007, 6 iterations: 1384 matched events; route checks passed
+X-n101-k25, seed 833736, 6 iterations: 1325 matched events; route checks passed
+X-n101-k25, seed 938465, 6 iterations: 1191 matched events; route checks passed
+X-n101-k25, seed 1043194, 6 iterations: 1268 matched events; route checks passed
+X-n101-k25, seed 1147923, 6 iterations: 1257 matched events; route checks passed
+X-n101-k25, seed 1252652, 6 iterations: 1255 matched events; route checks passed
+X-n101-k25, seed 1357381, 6 iterations: 1300 matched events; route checks passed
+X-n101-k25, seed 1462110, 6 iterations: 1225 matched events; route checks passed
+X-n101-k25, seed 1566839, 6 iterations: 1258 matched events; route checks passed
+X-n101-k25, seed 1671568, 6 iterations: 1071 matched events; route checks passed
+X-n101-k25, seed 1776297, 6 iterations: 1139 matched events; route checks passed
+X-n101-k25, seed 1881026, 6 iterations: 1183 matched events; route checks passed
+X-n101-k25, seed 1985755, 6 iterations: 1171 matched events; route checks passed
+65 cases, 398 iterations, 39456 matched events, including 16811 applied moves and 28 route openings
+X-n10, seed 0, 1 iterations: 1 accepted moves matched and independently checked, 0 route openings matched
+X-n10, seed 4096, 12 iterations: 12 accepted moves matched and independently checked, 0 route openings matched
+E-n22-k4, seed 0, 1 iterations: 20 accepted moves matched and independently checked, 0 route openings matched
+E-n22-k4, seed 4096, 12 iterations: 183 accepted moves matched and independently checked, 0 route openings matched
+X-n101-k25, seed 7, 12 iterations: 991 accepted moves matched and independently checked, 1 route openings matched
+Total: 1207 accepted moves; SHIFT 455, SWAP 51, Cross 176, CrossInverted 107, SWAPStar 259, TwoOpt 159
+24 Java/Rust runs, 30 iterations per run, 32035 matching RNG, selection, state, adaptation and result records.
+Rounded costs exact. Unrounded objective absolute tolerance 1e-8. Routes and RNG draws exact.
+   Compiling ails-rust v0.1.0 (/tmp/vrp-craft-package-1211/check/vrp-craft)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.68s
+rounded='true' matched 1200 route outputs, 0 objective differences within absolute tolerance 1e-9
+rounded='false' matched 1200 route outputs, 0 objective differences within absolute tolerance 1e-9
+seed, X-n10, seed 0, 1 iterations: 45 events, 0 fallback(s); route checks passed
+seed, X-n10, seed 4096, 12 iterations: 367 events, 4 fallback(s); route checks passed
+seed, E-n22-k4, seed 0, 1 iterations: 104 events, 0 fallback(s); route checks passed
+seed, E-n22-k4, seed 4096, 12 iterations: 895 events, 4 fallback(s); route checks passed
+seed, X-n101-k25, seed 7, 12 iterations: 1892 events, 1 fallback(s); route checks passed
+seed, X-n101-k25, seed 7, 6 iterations: 1437 events, 3 fallback(s); route checks passed
+seed, sparse-line, seed 0, 4 iterations: 104 events, 1 fallback(s); route checks passed
+seed, X-n10, seed -4096, 6 iterations: 194 events, 3 fallback(s); route checks passed
+seed, X-n10, seed 100633, 6 iterations: 193 events, 2 fallback(s); route checks passed
+seed, X-n10, seed 205362, 6 iterations: 192 events, 4 fallback(s); route checks passed
+seed, X-n10, seed 310091, 6 iterations: 191 events, 1 fallback(s); route checks passed
+seed, X-n10, seed 414820, 6 iterations: 194 events, 2 fallback(s); route checks passed
+seed, X-n10, seed 519549, 6 iterations: 193 events, 1 fallback(s); route checks passed
+seed, X-n10, seed 624278, 6 iterations: 195 events, 1 fallback(s); route checks passed
+seed, X-n10, seed 729007, 6 iterations: 195 events, 1 fallback(s); route checks passed
+seed, E-n22-k4, seed -4096, 6 iterations: 477 events, 3 fallback(s); route checks passed
+seed, E-n22-k4, seed 100633, 6 iterations: 454 events, 4 fallback(s); route checks passed
+seed, E-n22-k4, seed 205362, 6 iterations: 445 events, 3 fallback(s); route checks passed
+seed, E-n22-k4, seed 310091, 6 iterations: 453 events, 3 fallback(s); route checks passed
+seed, E-n22-k4, seed 414820, 6 iterations: 455 events, 3 fallback(s); route checks passed
+seed, E-n22-k4, seed 519549, 6 iterations: 448 events, 2 fallback(s); route checks passed
+seed, E-n22-k4, seed 624278, 6 iterations: 426 events, 4 fallback(s); route checks passed
+seed, E-n22-k4, seed 729007, 6 iterations: 453 events, 4 fallback(s); route checks passed
+seed, X-n101-k25, seed -4096, 6 iterations: 1328 events, 0 fallback(s); route checks passed
+seed, X-n101-k25, seed 100633, 6 iterations: 1170 events, 1 fallback(s); route checks passed
+seed, X-n101-k25, seed 205362, 6 iterations: 1273 events, 0 fallback(s); route checks passed
+seed, X-n101-k25, seed 310091, 6 iterations: 1190 events, 2 fallback(s); route checks passed
+seed, X-n101-k25, seed 414820, 6 iterations: 1146 events, 0 fallback(s); route checks passed
+seed, X-n101-k25, seed 519549, 6 iterations: 1158 events, 1 fallback(s); route checks passed
+seed, X-n101-k25, seed 624278, 6 iterations: 1317 events, 0 fallback(s); route checks passed
+seed, X-n101-k25, seed 729007, 6 iterations: 1382 events, 1 fallback(s); route checks passed
+pfd, X-n10, seed 0, 1 iterations: 56 events, 1 fallback(s); route checks passed
+pfd, X-n10, seed 4096, 12 iterations: 454 events, 4 fallback(s); route checks passed
+pfd, E-n22-k4, seed 0, 1 iterations: 130 events, 1 fallback(s); route checks passed
+pfd, E-n22-k4, seed 4096, 12 iterations: 1094 events, 12 fallback(s); route checks passed
+pfd, X-n101-k25, seed 7, 12 iterations: 1969 events, 1 fallback(s); route checks passed
+pfd, X-n101-k25, seed 7, 6 iterations: 1254 events, 6 fallback(s); route checks passed
+pfd, sparse-line, seed 0, 4 iterations: 130 events, 2 fallback(s); route checks passed
+pfd, X-n10, seed -4096, 6 iterations: 239 events, 5 fallback(s); route checks passed
+pfd, X-n10, seed 100633, 6 iterations: 226 events, 2 fallback(s); route checks passed
+pfd, X-n10, seed 205362, 6 iterations: 252 events, 4 fallback(s); route checks passed
+pfd, X-n10, seed 310091, 6 iterations: 246 events, 5 fallback(s); route checks passed
+pfd, X-n10, seed 414820, 6 iterations: 237 events, 4 fallback(s); route checks passed
+pfd, X-n10, seed 519549, 6 iterations: 238 events, 4 fallback(s); route checks passed
+pfd, X-n10, seed 624278, 6 iterations: 259 events, 5 fallback(s); route checks passed
+pfd, X-n10, seed 729007, 6 iterations: 231 events, 1 fallback(s); route checks passed
+pfd, E-n22-k4, seed -4096, 6 iterations: 565 events, 6 fallback(s); route checks passed
+pfd, E-n22-k4, seed 100633, 6 iterations: 548 events, 6 fallback(s); route checks passed
+pfd, E-n22-k4, seed 205362, 6 iterations: 544 events, 6 fallback(s); route checks passed
+pfd, E-n22-k4, seed 310091, 6 iterations: 544 events, 5 fallback(s); route checks passed
+pfd, E-n22-k4, seed 414820, 6 iterations: 584 events, 6 fallback(s); route checks passed
+pfd, E-n22-k4, seed 519549, 6 iterations: 563 events, 6 fallback(s); route checks passed
+pfd, E-n22-k4, seed 624278, 6 iterations: 568 events, 5 fallback(s); route checks passed
+pfd, E-n22-k4, seed 729007, 6 iterations: 552 events, 6 fallback(s); route checks passed
+pfd, X-n101-k25, seed -4096, 6 iterations: 1333 events, 0 fallback(s); route checks passed
+pfd, X-n101-k25, seed 100633, 6 iterations: 1292 events, 3 fallback(s); route checks passed
+pfd, X-n101-k25, seed 205362, 6 iterations: 1308 events, 1 fallback(s); route checks passed
+pfd, X-n101-k25, seed 310091, 6 iterations: 1272 events, 3 fallback(s); route checks passed
+pfd, X-n101-k25, seed 414820, 6 iterations: 1158 events, 0 fallback(s); route checks passed
+pfd, X-n101-k25, seed 519549, 6 iterations: 1292 events, 0 fallback(s); route checks passed
+pfd, X-n101-k25, seed 624278, 6 iterations: 1454 events, 1 fallback(s); route checks passed
+pfd, X-n101-k25, seed 729007, 6 iterations: 1402 events, 2 fallback(s); route checks passed
+ddd, X-n10, seed 0, 1 iterations: 52 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 4096, 12 iterations: 457 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 0, 1 iterations: 115 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 4096, 12 iterations: 1063 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 7, 12 iterations: 1976 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 7, 6 iterations: 1396 events, 0 fallback(s); route checks passed
+ddd, sparse-line, seed 0, 4 iterations: 104 events, 4 fallback(s); route checks passed
+ddd, X-n10, seed -4096, 6 iterations: 236 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 100633, 6 iterations: 233 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 205362, 6 iterations: 233 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 310091, 6 iterations: 236 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 414820, 6 iterations: 233 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 519549, 6 iterations: 235 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 624278, 6 iterations: 232 events, 0 fallback(s); route checks passed
+ddd, X-n10, seed 729007, 6 iterations: 234 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed -4096, 6 iterations: 548 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 100633, 6 iterations: 534 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 205362, 6 iterations: 531 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 310091, 6 iterations: 564 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 414820, 6 iterations: 558 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 519549, 6 iterations: 536 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 624278, 6 iterations: 546 events, 0 fallback(s); route checks passed
+ddd, E-n22-k4, seed 729007, 6 iterations: 543 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed -4096, 6 iterations: 1330 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 100633, 6 iterations: 1305 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 205362, 6 iterations: 1362 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 310091, 6 iterations: 1299 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 414820, 6 iterations: 1133 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 519549, 6 iterations: 1310 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 624278, 6 iterations: 1440 events, 0 fallback(s); route checks passed
+ddd, X-n101-k25, seed 729007, 6 iterations: 1517 events, 0 fallback(s); route checks passed
+en, X-n10, seed 0, 1 iterations: 44 events, 0 fallback(s); route checks passed
+en, X-n10, seed 4096, 12 iterations: 367 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 0, 1 iterations: 99 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 4096, 12 iterations: 830 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 7, 12 iterations: 1945 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 7, 6 iterations: 1192 events, 0 fallback(s); route checks passed
+en, sparse-line, seed 0, 4 iterations: 100 events, 4 fallback(s); route checks passed
+en, X-n10, seed -4096, 6 iterations: 189 events, 0 fallback(s); route checks passed
+en, X-n10, seed 100633, 6 iterations: 187 events, 0 fallback(s); route checks passed
+en, X-n10, seed 205362, 6 iterations: 188 events, 0 fallback(s); route checks passed
+en, X-n10, seed 310091, 6 iterations: 187 events, 0 fallback(s); route checks passed
+en, X-n10, seed 414820, 6 iterations: 184 events, 0 fallback(s); route checks passed
+en, X-n10, seed 519549, 6 iterations: 188 events, 0 fallback(s); route checks passed
+en, X-n10, seed 624278, 6 iterations: 183 events, 0 fallback(s); route checks passed
+en, X-n10, seed 729007, 6 iterations: 190 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed -4096, 6 iterations: 409 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 100633, 6 iterations: 432 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 205362, 6 iterations: 414 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 310091, 6 iterations: 440 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 414820, 6 iterations: 420 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 519549, 6 iterations: 432 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 624278, 6 iterations: 417 events, 0 fallback(s); route checks passed
+en, E-n22-k4, seed 729007, 6 iterations: 425 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed -4096, 6 iterations: 1185 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 100633, 6 iterations: 1099 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 205362, 6 iterations: 1087 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 310091, 6 iterations: 1159 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 414820, 6 iterations: 1089 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 519549, 6 iterations: 1194 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 624278, 6 iterations: 1315 events, 0 fallback(s); route checks passed
+en, X-n101-k25, seed 729007, 6 iterations: 1362 events, 0 fallback(s); route checks passed
+selector	cases	events	moves	openings	valid	fallbacks	depot	duplicate	no_raw
+seed	31	19966	8574	16	133	59	56	0	3
+pfd	31	21994	7669	16	79	113	107	5	6
+ddd	31	22091	7895	14	188	4	0	0	4
+en	31	18952	8209	17	188	4	0	0	4
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.152s
+
+OK
+/tmp/vrp-craft-package-1211/check/vrp-craft/target/public-hgs/hgs
+X-n101-k25 iterations 17 java-baseline verified 28581
+X-n101-k25 iterations 17 java-en verified 28629
+X-n101-k25 iterations 17 hgs verified 28212
+X-n101-k25 iterations 17 rust-baseline verified 28581
+X-n101-k25 iterations 17 rust-en verified 28629
+independent iterations
+  hgs vs rust-baseline: 1/0/0 W/T/L; 0 unavailable
+  java-baseline vs rust-baseline: 0/1/0 W/T/L; 0 unavailable
+  java-en vs rust-baseline: 0/0/1 W/T/L; 0 unavailable
+  rust-en vs rust-baseline: 0/0/1 W/T/L; 0 unavailable
+5 raw runs, 4 paired rows
+Public runner and report round trip passed for five solver arms.
+Pinned inputs verified: 110
+Native groups verified: 220, route sets: 1100 (X 1000, AGS 100)
+routine verified route sets: 336
+rss verified route sets: 56
+ags-pilot verified route sets: 8
+selector-performance verified route sets: 64
+paper-duration-spot verified route sets: 1
+External trials audited: 220, feasible route sets verified: 207
+  hgs AGS memory_envelope: 4
+  hgs AGS timeout: 5
+  hgs AGS verified: 1
+  hgs X no_feasible_found: 4
+  hgs X verified: 96
+  java-baseline AGS verified: 10
+  java-baseline X verified: 100
+   Compiling ails-rust v0.1.0 (/tmp/vrp-craft-package-1211/check/vrp-craft)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.07s
+     Running unittests src/lib.rs (target/debug/deps/ails_rust-174249f6addadca3)
+
+running 15 tests
+test engine::random::tests::matches_java_random_seed_zero ... ok
+test engine::tests::sparse_selector_failure_is_completed_before_unlinking ... ok
+test improvement::tests::exact_repair_restores_empty_slots_without_erasing_donor_routes ... ok
+test engine::tests::singleton_zero_demand_and_zero_distance_remain_searchable ... ok
+test improvement::tests::local_search_respects_dirty_nodes_epsilon_and_empty_route_removal ... ok
+test moves::tests::two_opt_preserves_node_flags_and_reverses_the_cyclic_segment ... ok
+test moves::tests::intra_route_deltas_cover_adjacent_nodes_and_segments_crossing_the_depot ... ok
+test improvement::tests::repair_opens_slots_in_order_and_keeps_first_candidate_on_pair_ties ... ok
+test improvement::tests::repair_can_be_interrupted_after_an_applied_move ... ok
+test selectors::tests::expanding_radius_stagnates_at_the_first_unrepresentable_shell ... ok
+test selectors::tests::production_selector_rejects_bad_quota_and_depot_without_editing_routes ... ok
+test engine::tests::zero_deadline_returns_initial_solution ... ok
+test moves::tests::inter_route_deltas_cover_depots_empty_routes_and_singletons ... ok
+test engine::tests::public_incumbent_preserves_better_initial_solution ... ok
+test engine::paired::tests::sharing_the_initial_state_preserves_all_five_standalone_results ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running unittests src/main.rs (target/debug/deps/ails_rust-d596fcdd6280db12)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/corpus_case.rs (target/debug/deps/corpus_case-3aa2b118b618d4f8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/replay.rs (target/debug/deps/replay-f878d05370637e9c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/selector-replay.rs (target/debug/deps/selector_replay-eca0a17a3337ef92)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/dispatch.rs (target/debug/deps/dispatch-ee689175bd832dbc)
+
+running 7 tests
+test distinguishes_capacity_proofs_from_search_exhaustion_and_saturation ... ok
+test large_demands_do_not_overflow_capacity_arithmetic ... ok
+test at_most_can_idle_where_exactly_keeps_route_occupancy ... ok
+test identical_and_changed_days_project_stable_external_ids ... ok
+test restarts_recover_when_the_first_capacity_packing_stalls ... ok
+test an_expired_dispatch_returns_the_latest_checked_incumbent ... ok
+test all_selectors_share_the_same_checked_initial_plan_and_fleet_limit ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/instance_and_checker.rs (target/debug/deps/instance_and_checker-5a069babbb46acb8)
+
+running 12 tests
+test floating_claims_use_tolerance_and_require_finite_nonnegative_values ... ok
+test one_zero_demand_customer_is_still_mandatory_and_empty_depot_works ... ok
+test directed_dispatch_costs_and_external_id_mapping ... ok
+test oracle_agrees_with_checker_and_proves_bin_packing_infeasibility ... ok
+test folded_explicit_is_read_without_display_coords ... ok
+test rounded_java_overflow_is_exposed_and_rejected ... ok
+test reads_ags_style_bare_name_and_latin1_comment ... ok
+test validates_java_known_routes_independently ... ok
+test rejects_mismatched_malformed_and_unsupported_input ... ok
+test rejects_corrupted_routes_and_validates_idle_vehicles ... ok
+test java_distance_bits_and_order_of_every_knn_row ... ok
+test coordinate_storage_modes_agree_on_distances_and_exact_top_k ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/tiny_qualification.rs (target/debug/deps/tiny_qualification-b1029cf9e630085d)
+
+running 1 test
+test all_static_policies_reach_enumerated_objectives_on_tiny_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+status=verified cases=256 candidate_kind=designed candidate_sha256=33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf
+candidate_kind=designed candidate_sha256=33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf
+status=verified cases=256 candidate_kind=tuned candidate_sha256=33007615e3e0c970e65548d031b9c0c98cb561fdc49105c4546d70abfe3c6b35
+candidate_kind=tuned candidate_sha256=33007615e3e0c970e65548d031b9c0c98cb561fdc49105c4546d70abfe3c6b35 candidate_base=seed
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+OK
+{
+  "matching": [
+    "generation survivors",
+    "finalist scores",
+    "chosen candidate hash",
+    "trial statuses",
+    "trial costs",
+    "route hashes"
+  ],
+  "status": "verified",
+  "verified_trials": 480
+}
+operational-fresh: 480 checked route sets
+operational-resume: 480 checked route sets
+public-b3: 100 checked route sets
+public-check: 160 checked route sets
+public-screened: 120 checked route sets
+Audited 1340 campaign route sets
+train     static-00          40/40 checked mean=453.1
+train     static-01          40/40 checked mean=453.1
+train     static-02          40/40 checked mean=453.1
+train     static-03          40/40 checked mean=453.1
+selection static-confirm     40/40 checked mean=433.0
+Verified 200 retained route files and 5 objective tickets
+train     tune-00-origin     40/40 checked mean=453.1
+train     tune-01            40/40 checked mean=453.1
+train     tune-02            40/40 checked mean=453.1
+train     tune-03            40/40 checked mean=453.1
+train     tune-04            40/40 checked mean=453.25
+train     tune-05            40/40 checked mean=453.1
+train     tune-06            40/40 checked mean=453.1
+train     tune-07            40/40 checked mean=453.1
+train     tune-08            40/40 checked mean=453.1
+selection validation-01      40/40 checked mean=433.0
+selection validation-02      40/40 checked mean=433.05
+selection validation-03      40/40 checked mean=433.05
+Verified 480 retained route files and 12 objective tickets
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.007s
+
+OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+......
+----------------------------------------------------------------------
+Ran 6 tests in 4.703s
+
+OK
+Verified held-out freeze ad7ba63dd6f8a9b33add005dbca775f2668b3e904e2d03ae0dcda72e36491f94
+primary: 4800 scheduled trials, 15051 independently rechecked route snapshots, 3860 feasible, 860 no_feasible_found, 80 proven_infeasible
+long: 16 scheduled trials, 58 independently rechecked route snapshots, 16 feasible
+public100: 5 scheduled trials, 0 independently rechecked route snapshots, 4 no_feasible_found, 1 unavailable
+public100-k26: 5 scheduled trials, 49 independently rechecked route snapshots, 3 feasible, 1 no_feasible_found, 1 unavailable
+Stages 0–7 qualification passed.

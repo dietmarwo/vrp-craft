@@ -1,0 +1,18 @@
+Frozen selector examples
+selector	sequence	invalid_output	exception	work_limit	total
+seed	4	3	1	1	9
+pfd	4	3	2	0	9
+ddd	5	0	0	1	6
+en	7	0	1	1	9
+Native upstream Solution snapshot
+selector	sequence	invalid_output	exception	work_limit	total
+seed	1	0	0	0	1
+pfd	1	0	0	0	1
+ddd	1	0	0	0	1
+en	1	0	0	0	1
+Generated seeded selector comparisons
+selector	sequence	invalid_output	exception	work_limit	total
+seed	1444	117	5	34	1600
+pfd	1430	88	26	56	1600
+ddd	1484	0	0	116	1600
+en	1478	0	0	122	1600

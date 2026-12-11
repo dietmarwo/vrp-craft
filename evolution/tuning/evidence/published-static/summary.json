@@ -1,0 +1,456 @@
+{
+  "training_ranking": [
+    "seed",
+    "pfd",
+    "ddd",
+    "en"
+  ],
+  "selected": "seed",
+  "frozen": "frozen-static.json",
+  "frozen_sha256": "c6cfa7dea1a57afe112ca9c6450077d5aed3cc4a8ad40acfbdc708371eee0fcc",
+  "schema": 1,
+  "iterations_per_solve": 120,
+  "restart_limit_per_solve": 8,
+  "parallel_solver_slots": 2,
+  "start_policy": "cold",
+  "score": "mean independently checked integer cost, after complete feasibility gate",
+  "native_binary_sha256": "eef93a53ab92a4cdc14c51e00fd594b5424e9946be1bc15c3c4a217d17166be9",
+  "runner_sha256": "d8cc46a3832b71db6e28694d343ac9a86c13d5716b38cb99f4e1804a24e03cae",
+  "route_archive_sha256": "b314cb34d02a7921a1fe666e879543308702616a6f713b5d3186ba69106f7ece",
+  "train": {
+    "manifest_sha256": "f70f7fd229881cb2ea807faadb4442a94c440c0d62a39eb44be2f0ee62e61072",
+    "seeds": [
+      10101,
+      10102
+    ],
+    "cases": [
+      {
+        "case_id": "grid-A-01-2025-01-07",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 3,
+        "instance_sha256": "740c220a76fa3387ec11b7fe8a6472f8c43387e845904395409a54147a0987b5"
+      },
+      {
+        "case_id": "grid-A-02-2025-01-07",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 3,
+        "instance_sha256": "183bcb3ded1ae54704cac72e75a16925017a44ec167528419b083cedea127586"
+      },
+      {
+        "case_id": "grid-A-03-2025-01-07",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 4,
+        "instance_sha256": "8b5387815a2588ad7b13c5ac15073a7ba09fc3731d0d5c63008dde7e39c5a46b"
+      },
+      {
+        "case_id": "grid-A-04-2025-01-07",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 4,
+        "instance_sha256": "9f692bc57f49bba238a483225e3a9f06f4270422299e8106e3088ac531f2ce6c"
+      },
+      {
+        "case_id": "grid-A-01-2025-01-08",
+        "stratum": "unchanged",
+        "fleet_policy": "exactly",
+        "fleet": 3,
+        "instance_sha256": "740c220a76fa3387ec11b7fe8a6472f8c43387e845904395409a54147a0987b5"
+      },
+      {
+        "case_id": "grid-A-02-2025-01-08",
+        "stratum": "unchanged",
+        "fleet_policy": "at-most",
+        "fleet": 3,
+        "instance_sha256": "183bcb3ded1ae54704cac72e75a16925017a44ec167528419b083cedea127586"
+      },
+      {
+        "case_id": "grid-A-03-2025-01-08",
+        "stratum": "unchanged",
+        "fleet_policy": "exactly",
+        "fleet": 4,
+        "instance_sha256": "8b5387815a2588ad7b13c5ac15073a7ba09fc3731d0d5c63008dde7e39c5a46b"
+      },
+      {
+        "case_id": "grid-A-04-2025-01-08",
+        "stratum": "unchanged",
+        "fleet_policy": "at-most",
+        "fleet": 4,
+        "instance_sha256": "9f692bc57f49bba238a483225e3a9f06f4270422299e8106e3088ac531f2ce6c"
+      },
+      {
+        "case_id": "grid-A-01-2025-01-09",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 3,
+        "instance_sha256": "0d127b6109de615084ab34aaa38dea7615d1422e4927ac050b3f9e0d2b73f3e2"
+      },
+      {
+        "case_id": "grid-A-02-2025-01-09",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 3,
+        "instance_sha256": "9d7c38fe6f63c51b7aa8b972aa0709afda90d5dfcc84f96df56925427648be0f"
+      },
+      {
+        "case_id": "grid-A-03-2025-01-09",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 4,
+        "instance_sha256": "2eceefa15fcd7f234f4897ec4626c32f776e3a3d66c5a47f6a054f36c88e6a71"
+      },
+      {
+        "case_id": "grid-A-04-2025-01-09",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 4,
+        "instance_sha256": "d62cc3e3b5c24d348c265494be3a4ddbb62913deaa6a759284600a7325540c47"
+      },
+      {
+        "case_id": "grid-A-01-2025-01-10",
+        "stratum": "stress",
+        "fleet_policy": "exactly",
+        "fleet": 3,
+        "instance_sha256": "571f53f93647e64d7c29a9804c2c6e681f134e1e6e9d45cb1361cd4993c17d45"
+      },
+      {
+        "case_id": "grid-A-02-2025-01-10",
+        "stratum": "stress",
+        "fleet_policy": "at-most",
+        "fleet": 3,
+        "instance_sha256": "f64feab1f28ee0ade1e2b0bc9f714e5e11929b40ac64ece5678510e9efd6d3a6"
+      },
+      {
+        "case_id": "grid-A-03-2025-01-10",
+        "stratum": "stress",
+        "fleet_policy": "exactly",
+        "fleet": 4,
+        "instance_sha256": "188fdcc82017c6105dd603c6ef896135390228bdfe73458325c26180e4a68a25"
+      },
+      {
+        "case_id": "grid-A-04-2025-01-10",
+        "stratum": "stress",
+        "fleet_policy": "at-most",
+        "fleet": 4,
+        "instance_sha256": "a65d363cf1a6f9f438e3c50877cb1870c1d226061ade218b18809b25ac734305"
+      },
+      {
+        "case_id": "grid-A-01-2025-01-11",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 3,
+        "instance_sha256": "b09dabd553bed5c41c8eee93e19e959dc6463c4c07709d4a7199b65f4c74c27f"
+      },
+      {
+        "case_id": "grid-A-02-2025-01-11",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 3,
+        "instance_sha256": "8718a58afcab2e3f26b386c1c292d589f07decd24b5d71ba1e20503e5bbb2f9d"
+      },
+      {
+        "case_id": "grid-A-03-2025-01-11",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 4,
+        "instance_sha256": "c873f59550629dfb07bb3f21f751d884eb33944f3d5b6a72d4ef6131dc2575dd"
+      },
+      {
+        "case_id": "grid-A-04-2025-01-11",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 4,
+        "instance_sha256": "5f4a41c74229aee5185148c35f9764f43235b97ac0bab80ce93c2e584c124971"
+      }
+    ],
+    "work": {
+      "configurations_evaluated": 4,
+      "solver_invocations": 160,
+      "checker_invocations": 160,
+      "requested_iterations": 19200,
+      "reported_iterations": 19200,
+      "reported_restarts": 0,
+      "selector_calls": 19200,
+      "selector_fallbacks": 7241
+    }
+  },
+  "selection": {
+    "manifest_sha256": "19ba908571f1e6fea9881299e65af90cf504b65be227658c5dd4c845a1e130a3",
+    "seeds": [
+      20101,
+      20102
+    ],
+    "cases": [
+      {
+        "case_id": "grid-B-01-2025-01-14",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 3,
+        "instance_sha256": "4093b7ac0cfbe9a4b5d2f83c5394564a0a2e125ca34b9bf7eff65de43413fac3"
+      },
+      {
+        "case_id": "grid-B-02-2025-01-14",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 3,
+        "instance_sha256": "b376ab668c0301dedbb5c6fe1a5731669817a137a08d27e55bb6095b6dbff68b"
+      },
+      {
+        "case_id": "grid-B-03-2025-01-14",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 4,
+        "instance_sha256": "5d7f473dd5a71d67bb7d537ba6d90e3d390a7e487ec9105b29139a4b73885660"
+      },
+      {
+        "case_id": "grid-B-04-2025-01-14",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 4,
+        "instance_sha256": "b5fafca1b8f674a9226bc2e3294f1fed77bf73f472d18ae30cd3249d9b49c3c3"
+      },
+      {
+        "case_id": "grid-B-01-2025-01-15",
+        "stratum": "unchanged",
+        "fleet_policy": "exactly",
+        "fleet": 3,
+        "instance_sha256": "4093b7ac0cfbe9a4b5d2f83c5394564a0a2e125ca34b9bf7eff65de43413fac3"
+      },
+      {
+        "case_id": "grid-B-02-2025-01-15",
+        "stratum": "unchanged",
+        "fleet_policy": "at-most",
+        "fleet": 3,
+        "instance_sha256": "b376ab668c0301dedbb5c6fe1a5731669817a137a08d27e55bb6095b6dbff68b"
+      },
+      {
+        "case_id": "grid-B-03-2025-01-15",
+        "stratum": "unchanged",
+        "fleet_policy": "exactly",
+        "fleet": 4,
+        "instance_sha256": "5d7f473dd5a71d67bb7d537ba6d90e3d390a7e487ec9105b29139a4b73885660"
+      },
+      {
+        "case_id": "grid-B-04-2025-01-15",
+        "stratum": "unchanged",
+        "fleet_policy": "at-most",
+        "fleet": 4,
+        "instance_sha256": "b5fafca1b8f674a9226bc2e3294f1fed77bf73f472d18ae30cd3249d9b49c3c3"
+      },
+      {
+        "case_id": "grid-B-01-2025-01-16",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 3,
+        "instance_sha256": "282b5b6c01ea8a06a3487789a98d6013284a34245764e54e521119a63b34238c"
+      },
+      {
+        "case_id": "grid-B-02-2025-01-16",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 3,
+        "instance_sha256": "3a70e960b15ac670b435ed2ce908cc2755fd1253c2b5a00e99df85ab35cf9748"
+      },
+      {
+        "case_id": "grid-B-03-2025-01-16",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 4,
+        "instance_sha256": "4292c096b43faa3491d96d3006425bd323a4bf0ac3b298c6d55e5fb8f970cfee"
+      },
+      {
+        "case_id": "grid-B-04-2025-01-16",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 4,
+        "instance_sha256": "2ba42300a0c2be8ed6154642d08d55462295969cdf15b381ad792bdcf39d4e4d"
+      },
+      {
+        "case_id": "grid-B-01-2025-01-17",
+        "stratum": "stress",
+        "fleet_policy": "exactly",
+        "fleet": 3,
+        "instance_sha256": "295d7296e7b2f45f393ee0a4921d3839ef905b54aa71bb3bd6c5dc1aab44fe98"
+      },
+      {
+        "case_id": "grid-B-02-2025-01-17",
+        "stratum": "stress",
+        "fleet_policy": "at-most",
+        "fleet": 3,
+        "instance_sha256": "6224fa3d0ffc07d12352ce6f1e3aae9bba1b5163af24dbf5fae6c35fbfde0cba"
+      },
+      {
+        "case_id": "grid-B-03-2025-01-17",
+        "stratum": "stress",
+        "fleet_policy": "exactly",
+        "fleet": 4,
+        "instance_sha256": "1a08fcb953cc5c8e4ae1929fcae14876bc91fa12e9756ed9877c805827f6a6c9"
+      },
+      {
+        "case_id": "grid-B-04-2025-01-17",
+        "stratum": "stress",
+        "fleet_policy": "at-most",
+        "fleet": 4,
+        "instance_sha256": "1d4a9e96282e1c66e58a4eb5f0e6c2a4f25218dffb915c550030fb33d0261787"
+      },
+      {
+        "case_id": "grid-B-01-2025-01-18",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 3,
+        "instance_sha256": "b285608050f604d9b4d736e1c9d0b2a17b786174bcdd2bc2bd80895e0cd9c914"
+      },
+      {
+        "case_id": "grid-B-02-2025-01-18",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 3,
+        "instance_sha256": "59d2006fb70bf90133874d4fb6e1bd66f64ba573085ce4865d0bdb8542a4ef92"
+      },
+      {
+        "case_id": "grid-B-03-2025-01-18",
+        "stratum": "recurring",
+        "fleet_policy": "exactly",
+        "fleet": 4,
+        "instance_sha256": "a9a34024edf29b165673e5ac149ca4c5ea99b1977fe114c69401a51455dd376e"
+      },
+      {
+        "case_id": "grid-B-04-2025-01-18",
+        "stratum": "recurring",
+        "fleet_policy": "at-most",
+        "fleet": 4,
+        "instance_sha256": "f0304de71ceb4148ac091334534b9fe073ed51ab61dc319a1a54f84e525c3a5f"
+      }
+    ],
+    "work": {
+      "configurations_evaluated": 1,
+      "solver_invocations": 40,
+      "checker_invocations": 40,
+      "requested_iterations": 4800,
+      "reported_iterations": 4800,
+      "reported_restarts": 0,
+      "selector_calls": 4800,
+      "selector_fallbacks": 2478
+    }
+  },
+  "trials": [
+    {
+      "ticket": "static-00",
+      "partition": "train",
+      "selector": "seed",
+      "parameters": {},
+      "solver_invocations": 40,
+      "checker_invocations": 40,
+      "requested_iterations": 4800,
+      "reported_iterations": 4800,
+      "reported_restarts": 0,
+      "selector_calls": 4800,
+      "selector_fallbacks": 2483,
+      "elapsed_seconds": 0.785914,
+      "native_child_cpu_seconds": 1.471676,
+      "solve_process_wall_seconds_sum": 1.495523,
+      "check_process_wall_seconds_sum": 0.051981,
+      "checked_feasible": 40,
+      "missing_checked_cost": 0,
+      "checked_cost_sum": 18124,
+      "mean_checked_cost": 453.1,
+      "optimizer_fitness": 453.1
+    },
+    {
+      "ticket": "static-01",
+      "partition": "train",
+      "selector": "pfd",
+      "parameters": {},
+      "solver_invocations": 40,
+      "checker_invocations": 40,
+      "requested_iterations": 4800,
+      "reported_iterations": 4800,
+      "reported_restarts": 0,
+      "selector_calls": 4800,
+      "selector_fallbacks": 4758,
+      "elapsed_seconds": 0.759207,
+      "native_child_cpu_seconds": 1.410873,
+      "solve_process_wall_seconds_sum": 1.420753,
+      "check_process_wall_seconds_sum": 0.058917,
+      "checked_feasible": 40,
+      "missing_checked_cost": 0,
+      "checked_cost_sum": 18124,
+      "mean_checked_cost": 453.1,
+      "optimizer_fitness": 453.1
+    },
+    {
+      "ticket": "static-02",
+      "partition": "train",
+      "selector": "ddd",
+      "parameters": {},
+      "solver_invocations": 40,
+      "checker_invocations": 40,
+      "requested_iterations": 4800,
+      "reported_iterations": 4800,
+      "reported_restarts": 0,
+      "selector_calls": 4800,
+      "selector_fallbacks": 0,
+      "elapsed_seconds": 0.7036,
+      "native_child_cpu_seconds": 1.331075,
+      "solve_process_wall_seconds_sum": 1.331218,
+      "check_process_wall_seconds_sum": 0.058844,
+      "checked_feasible": 40,
+      "missing_checked_cost": 0,
+      "checked_cost_sum": 18124,
+      "mean_checked_cost": 453.1,
+      "optimizer_fitness": 453.1
+    },
+    {
+      "ticket": "static-03",
+      "partition": "train",
+      "selector": "en",
+      "parameters": {},
+      "solver_invocations": 40,
+      "checker_invocations": 40,
+      "requested_iterations": 4800,
+      "reported_iterations": 4800,
+      "reported_restarts": 0,
+      "selector_calls": 4800,
+      "selector_fallbacks": 0,
+      "elapsed_seconds": 0.68894,
+      "native_child_cpu_seconds": 1.292663,
+      "solve_process_wall_seconds_sum": 1.285564,
+      "check_process_wall_seconds_sum": 0.065936,
+      "checked_feasible": 40,
+      "missing_checked_cost": 0,
+      "checked_cost_sum": 18124,
+      "mean_checked_cost": 453.1,
+      "optimizer_fitness": 453.1
+    },
+    {
+      "ticket": "static-confirm",
+      "partition": "selection",
+      "selector": "seed",
+      "parameters": {},
+      "solver_invocations": 40,
+      "checker_invocations": 40,
+      "requested_iterations": 4800,
+      "reported_iterations": 4800,
+      "reported_restarts": 0,
+      "selector_calls": 4800,
+      "selector_fallbacks": 2478,
+      "elapsed_seconds": 0.936524,
+      "native_child_cpu_seconds": 1.281654,
+      "solve_process_wall_seconds_sum": 1.727422,
+      "check_process_wall_seconds_sum": 0.081495,
+      "checked_feasible": 40,
+      "missing_checked_cost": 0,
+      "checked_cost_sum": 17320,
+      "mean_checked_cost": 433.0,
+      "optimizer_fitness": 433.0
+    }
+  ],
+  "elapsed_seconds": 3.881869,
+  "driver_cpu_seconds": 0.165556,
+  "native_child_cpu_seconds": 6.787941,
+  "total_accounted_cpu_seconds": 6.953497,
+  "solve_process_wall_seconds_sum": 7.26048,
+  "check_process_wall_seconds_sum": 0.317173
+}

@@ -1,0 +1,76 @@
+$ validation/parity/check.py --sweep 20
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)
+javac 21.0.13.1
+rustc 1.85.1 (4eb161250 2025-03-15) (built from a source tarball)
+cargo 1.85.1 (d73d2caf9 2024-12-31)
+f2926286f0ed4b8d3bccd79c4a527e393ce9976e4a66599354a90c7127b3e7f4  vendor/ails-java/data/X-n10.vrp
+64abec768ee250e25523efe16519de5caa321ccea98aa927fc7b626629b09899  vendor/ails-java/data/E-n22-k4.vrp
+24960bd4d3a71246ef6efe76c9b667faee4d02817abf3dad6d87acbbdb8bfbd0  vendor/ails-java/data/X-n101-k25.vrp
+X-n10, seed 0, 1 iterations: 41 matched events; route checks passed
+X-n10, seed 4096, 12 iterations: 341 matched events; route checks passed
+E-n22-k4, seed 0, 1 iterations: 96 matched events; route checks passed
+E-n22-k4, seed 4096, 12 iterations: 868 matched events; route checks passed
+X-n101-k25, seed 7, 12 iterations: 1786 matched events; route checks passed
+X-n10, seed -4096, 6 iterations: 183 matched events; route checks passed
+X-n10, seed 100633, 6 iterations: 175 matched events; route checks passed
+X-n10, seed 205362, 6 iterations: 174 matched events; route checks passed
+X-n10, seed 310091, 6 iterations: 178 matched events; route checks passed
+X-n10, seed 414820, 6 iterations: 172 matched events; route checks passed
+X-n10, seed 519549, 6 iterations: 175 matched events; route checks passed
+X-n10, seed 624278, 6 iterations: 180 matched events; route checks passed
+X-n10, seed 729007, 6 iterations: 173 matched events; route checks passed
+X-n10, seed 833736, 6 iterations: 177 matched events; route checks passed
+X-n10, seed 938465, 6 iterations: 179 matched events; route checks passed
+X-n10, seed 1043194, 6 iterations: 178 matched events; route checks passed
+X-n10, seed 1147923, 6 iterations: 175 matched events; route checks passed
+X-n10, seed 1252652, 6 iterations: 175 matched events; route checks passed
+X-n10, seed 1357381, 6 iterations: 173 matched events; route checks passed
+X-n10, seed 1462110, 6 iterations: 175 matched events; route checks passed
+X-n10, seed 1566839, 6 iterations: 174 matched events; route checks passed
+X-n10, seed 1671568, 6 iterations: 179 matched events; route checks passed
+X-n10, seed 1776297, 6 iterations: 174 matched events; route checks passed
+X-n10, seed 1881026, 6 iterations: 176 matched events; route checks passed
+X-n10, seed 1985755, 6 iterations: 179 matched events; route checks passed
+E-n22-k4, seed -4096, 6 iterations: 430 matched events; route checks passed
+E-n22-k4, seed 100633, 6 iterations: 437 matched events; route checks passed
+E-n22-k4, seed 205362, 6 iterations: 401 matched events; route checks passed
+E-n22-k4, seed 310091, 6 iterations: 426 matched events; route checks passed
+E-n22-k4, seed 414820, 6 iterations: 415 matched events; route checks passed
+E-n22-k4, seed 519549, 6 iterations: 402 matched events; route checks passed
+E-n22-k4, seed 624278, 6 iterations: 438 matched events; route checks passed
+E-n22-k4, seed 729007, 6 iterations: 420 matched events; route checks passed
+E-n22-k4, seed 833736, 6 iterations: 439 matched events; route checks passed
+E-n22-k4, seed 938465, 6 iterations: 455 matched events; route checks passed
+E-n22-k4, seed 1043194, 6 iterations: 452 matched events; route checks passed
+E-n22-k4, seed 1147923, 6 iterations: 455 matched events; route checks passed
+E-n22-k4, seed 1252652, 6 iterations: 414 matched events; route checks passed
+E-n22-k4, seed 1357381, 6 iterations: 432 matched events; route checks passed
+E-n22-k4, seed 1462110, 6 iterations: 432 matched events; route checks passed
+E-n22-k4, seed 1566839, 6 iterations: 435 matched events; route checks passed
+E-n22-k4, seed 1671568, 6 iterations: 422 matched events; route checks passed
+E-n22-k4, seed 1776297, 6 iterations: 415 matched events; route checks passed
+E-n22-k4, seed 1881026, 6 iterations: 483 matched events; route checks passed
+E-n22-k4, seed 1985755, 6 iterations: 417 matched events; route checks passed
+X-n101-k25, seed -4096, 6 iterations: 1205 matched events; route checks passed
+X-n101-k25, seed 100633, 6 iterations: 1147 matched events; route checks passed
+X-n101-k25, seed 205362, 6 iterations: 1141 matched events; route checks passed
+X-n101-k25, seed 310091, 6 iterations: 1125 matched events; route checks passed
+X-n101-k25, seed 414820, 6 iterations: 1066 matched events; route checks passed
+X-n101-k25, seed 519549, 6 iterations: 1153 matched events; route checks passed
+X-n101-k25, seed 624278, 6 iterations: 1316 matched events; route checks passed
+X-n101-k25, seed 729007, 6 iterations: 1384 matched events; route checks passed
+X-n101-k25, seed 833736, 6 iterations: 1325 matched events; route checks passed
+X-n101-k25, seed 938465, 6 iterations: 1191 matched events; route checks passed
+X-n101-k25, seed 1043194, 6 iterations: 1268 matched events; route checks passed
+X-n101-k25, seed 1147923, 6 iterations: 1257 matched events; route checks passed
+X-n101-k25, seed 1252652, 6 iterations: 1255 matched events; route checks passed
+X-n101-k25, seed 1357381, 6 iterations: 1300 matched events; route checks passed
+X-n101-k25, seed 1462110, 6 iterations: 1225 matched events; route checks passed
+X-n101-k25, seed 1566839, 6 iterations: 1258 matched events; route checks passed
+X-n101-k25, seed 1671568, 6 iterations: 1071 matched events; route checks passed
+X-n101-k25, seed 1776297, 6 iterations: 1139 matched events; route checks passed
+X-n101-k25, seed 1881026, 6 iterations: 1183 matched events; route checks passed
+X-n101-k25, seed 1985755, 6 iterations: 1171 matched events; route checks passed
+65 cases, 398 iterations, 39456 matched events, including 16811 applied moves and 28 route openings

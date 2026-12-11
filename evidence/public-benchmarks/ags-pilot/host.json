@@ -1,0 +1,5 @@
+{
+  "cpu": 5,
+  "model": "AMD EPYC 9V45 96-Core Processor",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+}

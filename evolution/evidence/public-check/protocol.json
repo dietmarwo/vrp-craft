@@ -1,0 +1,322 @@
+{
+  "bootstrap_sha256": "cf5b0ea70acc46cb71bee417ffb1f1f1910f000b33c74cfd52873cc7f835e170",
+  "environment": {
+    "build_flags": [
+      "--offline",
+      "--locked",
+      "--release"
+    ],
+    "cargo": "cargo 1.85.1 (d73d2caf9 2024-12-31)",
+    "cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "engine": "f848b8d0652451f26932c7c47eabcb2b3ace39823ed88b316d4941aabf27b6c2",
+    "harness": "d841d80dd3978561435d41ffb586f4dd435e80ee30e30b534435bc5224317407",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "provider_access": "offline replay mailbox",
+    "rustc": "rustc 1.85.1 (4eb161250 2025-03-15) (built from a source tarball)\nbinary: rustc\ncommit-hash: 4eb161250e340c8f48f66e2b929ef4a5bed7c181\ncommit-date: 2025-03-15\nhost: x86_64-unknown-linux-gnu\nrelease: 1.85.1\nLLVM version: 19.1.7",
+    "rustflags": ""
+  },
+  "profile": {
+    "budget": {
+      "amount": 10,
+      "mode": "iterations"
+    },
+    "build_timeout_seconds": 120,
+    "dataset": "public-paper-design",
+    "finalists": 3,
+    "generations": 1,
+    "limits": {
+      "build_attempts": 5,
+      "compile_seconds": 620,
+      "judge_calls": 0,
+      "proposal_calls": 4,
+      "solver_core_hours": 1,
+      "solver_launches": 160
+    },
+    "name": "public-check",
+    "population": 4,
+    "sample_seed": 61000,
+    "slots_per_operator": 1,
+    "train_seeds": [
+      0,
+      1
+    ],
+    "validation_seeds": [
+      100,
+      101
+    ],
+    "watchdog_seconds": 30
+  },
+  "train": [
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n251-k28",
+      "instance_sha256": "3235344a88e451637eaeaf4787dc57d2b55e41c35e8b7d0ca0c1432ab9689f88",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 38684,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n256-k16",
+      "instance_sha256": "66c0a7c7f0baaae8318ce2bf0a84e4ac6c2a93a8badf99f4c1a3527f84affacc",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 18839,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n275-k28",
+      "instance_sha256": "7e8f5381be7db595f935b766cbf6f2f93db0219fd441b48b3daa566d141e008d",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 21245,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n359-k29",
+      "instance_sha256": "78ec3a0d746d44d21efa5368a0bf3ed23f5064799242090aca0583a2ece4457e",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 51505,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n411-k19",
+      "instance_sha256": "50c28a3a29157fdf662dfc833fb789ba7f791222db1d5af05d7f5ee96d6b0966",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 19712,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n459-k26",
+      "instance_sha256": "aabadfa0889370d9d8723be5a3b8b421f4baca58e2c2ec36bbf3d51d182c1d79",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 24139,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n561-k42",
+      "instance_sha256": "983456f7bc0bc0638a5dc7877032fd4de5e84dc9832ace56a36201d358b24020",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 42717,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n613-k62",
+      "instance_sha256": "4649c742495e476db9e4af5206c4d5828cfc415b6705a7ca6ebf44552917d66e",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 59535,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n701-k44",
+      "instance_sha256": "d1f06a0895fa2163f60ea73b3c22436a5aaeb2930166bcf0faf8f9384e5795a9",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 81923,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n783-k48",
+      "instance_sha256": "908a7b0015d5d61358de1ab725e4deab1c50b580d8eab1def0d2866f3e193847",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 72386,
+      "restarts": 8
+    }
+  ],
+  "validation": [
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n251-k28",
+      "instance_sha256": "3235344a88e451637eaeaf4787dc57d2b55e41c35e8b7d0ca0c1432ab9689f88",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 38684,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n256-k16",
+      "instance_sha256": "66c0a7c7f0baaae8318ce2bf0a84e4ac6c2a93a8badf99f4c1a3527f84affacc",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 18839,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n275-k28",
+      "instance_sha256": "7e8f5381be7db595f935b766cbf6f2f93db0219fd441b48b3daa566d141e008d",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 21245,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n359-k29",
+      "instance_sha256": "78ec3a0d746d44d21efa5368a0bf3ed23f5064799242090aca0583a2ece4457e",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 51505,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n411-k19",
+      "instance_sha256": "50c28a3a29157fdf662dfc833fb789ba7f791222db1d5af05d7f5ee96d6b0966",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 19712,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n459-k26",
+      "instance_sha256": "aabadfa0889370d9d8723be5a3b8b421f4baca58e2c2ec36bbf3d51d182c1d79",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 24139,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n561-k42",
+      "instance_sha256": "983456f7bc0bc0638a5dc7877032fd4de5e84dc9832ace56a36201d358b24020",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 42717,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n613-k62",
+      "instance_sha256": "4649c742495e476db9e4af5206c4d5828cfc415b6705a7ca6ebf44552917d66e",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 59535,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n701-k44",
+      "instance_sha256": "d1f06a0895fa2163f60ea73b3c22436a5aaeb2930166bcf0faf8f9384e5795a9",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 81923,
+      "restarts": 8
+    },
+    {
+      "distance": "rounded EUC_2D",
+      "fleet": null,
+      "fleet_policy": "flexible",
+      "id": "X-n783-k48",
+      "instance_sha256": "908a7b0015d5d61358de1ab725e4deab1c50b580d8eab1def0d2866f3e193847",
+      "limit": 10,
+      "matrix_identity": "determined by instance bytes",
+      "partition": "paper_design",
+      "previous_sha256": null,
+      "reference_cost": 72386,
+      "restarts": 8
+    }
+  ]
+}

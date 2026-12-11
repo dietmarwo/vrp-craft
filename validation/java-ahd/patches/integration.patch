@@ -1,0 +1,323 @@
+--- a/Data/Instance.java
++++ b/Data/Instance.java
+@@ -72,6 +72,11 @@
+ 		neighKnn=null;
+ 	}
+ 
++	public float[][] distancesForSelector()
++	{
++		return dist;
++	}
++
+ 	public double dist(int i,int j)
+ 	{
+ 		return dist[i][j];
+--- a/Improvement/FeasibilityPhase.java
++++ b/Improvement/FeasibilityPhase.java
+@@ -90,7 +90,7 @@
+ 		solution.f=this.f;
+ 	}
+ 
+-	public void makeFeasible(Solution solution)
++	public boolean makeFeasible(Solution solution)
+ 	{
+ 		setSolution(solution);
+ 		boolean feasible=false;
+@@ -120,12 +120,15 @@
+ 			}
+ 			else
+ 			{
++				if (numRoutes == routes.length)
++					return false;
+ 				numRoutes++;
+ 				Replay.opened(numRoutes);
+ 				routes[numRoutes-1].clean();
+ 			}
+ 		}
+ 		while(!feasible);
++		return true;
+ 		
+ 	}
+ 	
+--- a/Perturbation/Perturbation.java
++++ b/Perturbation/Perturbation.java
+@@ -1,6 +1,7 @@
+ package Perturbation;
+ 
+ import Validation.Replay;
++import AHD.SolverSelectors;
+ import java.util.HashMap;
+ import java.util.Random;
+ 
+@@ -79,6 +80,23 @@
+ 	}
+ 	
+ 	public void applyPerturbation(Solution s){}
++
++	public void applySelector(Solution s, SolverSelectors selector)
++	{
++		setSolution(s);
++		int[] selected = selector.select(s, (int) omega);
++		for (int id : selected)
++		{
++			node = solution[id - 1];
++			candidates[countCandidates++] = node;
++			node.prevOld = node.prev;
++			node.nextOld = node.next;
++			f += node.route.remove(node);
++		}
++		setOrder();
++		addCandidates();
++		assignSolution(s);
++	}
+ 	
+ 	protected void setSolution(Solution s)
+ 	{
+--- a/SearchMethod/AILSII.java
++++ b/SearchMethod/AILSII.java
+@@ -1,6 +1,7 @@
+ package SearchMethod;
+ 
+ import Validation.Replay;
++import AHD.SolverSelectors;
+ import java.lang.reflect.InvocationTargetException;
+ import java.text.DecimalFormat;
+ import java.util.HashMap;
+@@ -36,6 +37,9 @@
+ 	//----------Metricas------------
+ 	int iterator,iteratorMF;
+ 	long first,ini;
++	long searchStartNanos,firstFeasibleNanos;
++	SolverSelectors selector;
++	boolean endToEndTimeBudget;
+ 	double timeAF,totalTime,time;
+ 	
+ 	Random rand=Replay.random(0);
+@@ -120,22 +124,74 @@
+ 		
+ 	}
+ 
+-	public void search()
++	public void setSelector(SolverSelectors.Name name)
++	{
++		selector = name == SolverSelectors.Name.BASELINE ? null : new SolverSelectors(instance, name);
++	}
++
++	public void includeSetup(long setupNanos, Config config)
++	{
++		if (stoppingCriterionType == StoppingCriterionType.Time)
++		{
++			executionMaximumLimit -= setupNanos / 1_000_000_000.0;
++			endToEndTimeBudget = true;
++			distAdjustment = new DistAdjustment(idealDist, config, executionMaximumLimit);
++			acceptanceCriterion = new AcceptanceCriterion(instance, config, executionMaximumLimit);
++		}
++	}
++
++	private boolean expired()
++	{
++		return endToEndTimeBudget && executionMaximumLimit <= elapsedSeconds();
++	}
++
++	private double elapsedSeconds()
++	{
++		return (System.nanoTime() - searchStartNanos) / 1_000_000_000.0;
++	}
++
++	public long getFirstFeasibleNanos() {
++		return firstFeasibleNanos;
++	}
++
++	public long getSelectorNanos() {
++		return selector == null ? 0 : selector.elapsedNanos();
++	}
++
++	public long getSelectorFallbacks() {
++		return selector == null ? 0 : selector.fallbackCount();
++	}
++
++	public boolean search()
+ 	{
+ 		iterator=0;
+ 		Replay.iteration=iterator;
++		searchStartNanos=System.nanoTime();
+ 		first=System.currentTimeMillis();
++		if (expired()) return false;
+ 		referenceSolution.numRoutes=instance.getMinNumberRoutes();
+ 		constructSolution.construct(referenceSolution);
+ 		Replay.state("construct", referenceSolution);
+ 		
+-		Replay.phase("repair");
+-		feasibilityOperator.makeFeasible(referenceSolution);
++		if (expired()) return false;
++		Replay.phase("repair", referenceSolution);
++		if (!feasibilityOperator.makeFeasible(referenceSolution))
++			throw new IllegalStateException("Initial repair exhausted the route slots");
++		if (expired()) return false;
++		firstFeasibleNanos=System.nanoTime()-searchStartNanos;
+ 		Replay.state("repair", referenceSolution);
+-		Replay.phase("local");
++		if (endToEndTimeBudget)
++		{
++			bestSolution.clone(referenceSolution);
++			bestF=bestSolution.f;
++		}
++		Replay.phase("local", referenceSolution);
+ 		localSearch.localSearch(referenceSolution,true);
++		if (expired()) return true;
+ 		Replay.state("local", referenceSolution);
+ 		bestSolution.clone(referenceSolution);
++		if (!Replay.tracing())
++			bestF=bestSolution.f;
+ 		Replay.state("reference", referenceSolution);
+ 		Replay.state("best", bestSolution);
+ 		while(!stoppingCriterion())
+@@ -146,13 +202,26 @@
+ 			solution.clone(referenceSolution);
+ 			
+ 			selectedPerturbation=pertubOperators[Replay.draw(rand, "search.operator", pertubOperators.length)];
+-			selectedPerturbation.applyPerturbation(solution);
++			if (selector == null)
++				selectedPerturbation.applyPerturbation(solution);
++			else
++				selectedPerturbation.applySelector(solution, selector);
+ 			Replay.state("perturb", solution);
+-			Replay.phase("repair");
+-			feasibilityOperator.makeFeasible(solution);
++			if (expired()) break;
++			Replay.phase("repair", solution);
++			if (!feasibilityOperator.makeFeasible(solution))
++			{
++				Replay.state("reference", referenceSolution);
++				Replay.state("best", bestSolution);
++				continue;
++			}
++			if (expired()) break;
++			if (endToEndTimeBudget)
++				evaluateSolution();
+ 			Replay.state("repair", solution);
+-			Replay.phase("local");
++			Replay.phase("local", solution);
+ 			localSearch.localSearch(solution,true);
++			if (expired()) break;
+ 			Replay.state("local", solution);
+ 			distanceLS=pairwiseDistance.pairwiseSolutionDistance(solution,referenceSolution);
+ 			
+@@ -170,7 +239,8 @@
+ 			Replay.state("best", bestSolution);
+ 		}
+ 		
+-		totalTime=(double)(System.currentTimeMillis()-first)/1000;
++		totalTime=elapsedSeconds();
++		return true;
+ 	}
+ 	
+ 	public void evaluateSolution()
+@@ -205,7 +275,7 @@
+ 									return true;
+ 								break;
+ 							
+-			case Time: 	if(bestF<=optimal||executionMaximumLimit<(System.currentTimeMillis()-first)/1000)
++			case Time: 	if(bestF<=optimal||executionMaximumLimit<=elapsedSeconds())
+ 							return true;
+ 						break;
+ 		}
+--- a/Validation/Replay.java
++++ b/Validation/Replay.java
+@@ -14,29 +14,60 @@
+     private static final boolean MOVES = Boolean.getBoolean("replay.moves");
+     public static int iteration;
+     public static String phase;
++    public static long moves;
++    public static long repairs;
++    private static boolean tracing;
++
++    public static void begin(boolean trace) {
++        tracing = trace;
++        moves = 0;
++        repairs = 0;
++    }
++
++    public static boolean tracing() {
++        return tracing;
++    }
++
++    public static long seed(long offset) {
++        return SEED + offset;
++    }
+ 
+     private Replay() {}
+ 
+     public static Random random(long offset) {
+-        return new Random(SEED + offset);
++        return new Random(seed(offset));
+     }
+ 
+     public static int draw(Random owner, String site, int bound) {
+         int value = owner.nextInt(bound);
+-        System.out.printf("rng\t%d\t%s\t%d\t%d%n", iteration, site, bound, value);
++        if (tracing) System.out.printf("rng\t%d\t%s\t%d\t%d%n", iteration, site, bound, value);
+         return value;
+     }
+ 
+-    public static void phase(String name) {
++    private static Route[] activeRoutes;
++
++    public static void phase(String name, Solution solution) {
+         phase = name;
++        activeRoutes = solution.routes;
++        if (name.equals("repair")) repairs++;
++    }
++
++    private static int activeSlot(Route route) {
++        if (activeRoutes[route.nameRoute] == route) return route.nameRoute;
++        for (int i = 0; i < activeRoutes.length; i++) {
++            if (activeRoutes[i] == route) return i;
++        }
++        throw new IllegalStateException("Route not present in the work solution");
+     }
+ 
+     public static void state(String name, Solution solution) {
++        if (!tracing) return;
+         System.out.printf("state\t%d\t%s\t%s\t%s%n", iteration, name,
+                 Baseline.cost(solution.f), Baseline.routes(solution));
+     }
+ 
+     public static void sequence(String name, Node[] nodes, int count) {
++        if (!tracing) return;
+         StringJoiner ids = new StringJoiner(",");
+         for (int i = 0; i < count; i++) {
+             ids.add(Integer.toString(nodes[i].name));
+@@ -46,19 +77,21 @@
+ 
+     public static void adapt(double distance, double ideal, double omega,
+                              double eta, double threshold, boolean accepted) {
++        if (!tracing) return;
+         System.out.printf("adapt\t%d\t%s\t%s\t%s\t%s\t%s\t%d%n",
+                 iteration, Baseline.cost(distance), ideal, omega, eta,
+                 Baseline.cost(threshold), accepted ? 1 : 0);
+     }
+ 
+     public static void opened(int count) {
+-        if (MOVES) {
++        if (tracing && MOVES) {
+             System.out.printf("open\t%d\t%s\t%d%n", iteration, phase, count);
+         }
+     }
+ 
+     public static void move(String scope, CandidateNode candidate, Runnable apply) {
+-        if (!MOVES) {
++        moves++;
++        if (!tracing || !MOVES) {
+             apply.run();
+             return;
+         }
+@@ -73,7 +106,7 @@
+                 ? node(candidate.prevA) + "," + node(candidate.prevB) : "-,-");
+         apply.run();
+         System.out.printf("move\t%d\t%s\t%s\t%s\t%d\t%d\t%s\t%s\t%s\t%d\t%s\t%s\t%s\t%s\t%d\t%d%n",
+-                iteration, phase, scope, candidate.moveType, a.nameRoute, b.nameRoute,
++                iteration, phase, scope, candidate.moveType, activeSlot(a), activeSlot(b),
+                 endpoints, Baseline.cost(candidate.cost), Baseline.cost(candidate.evaluationCost),
+                 candidate.gain, oldA, oldB, Baseline.route(a), Baseline.route(b),
+                 a.totalDemand - loadA, b.totalDemand - loadB);

@@ -1,0 +1,6 @@
+instance,seed,SHIFT,SWAP,Cross,CrossInverted,SWAPStar,TwoOpt,open
+X-n10,0,1,0,0,0,0,0,0
+X-n10,4096,9,0,0,0,0,3,0
+E-n22-k4,0,9,0,5,1,1,4,0
+E-n22-k4,4096,64,6,46,20,9,38,0
+X-n101-k25,7,372,45,125,86,249,114,1

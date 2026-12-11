@@ -1,0 +1,5 @@
+# Timing qualification repeats
+
+The 1-second qualification began while the final independent Stage 6 replay and screening audit still had work on the same host. Before analyzing costs, the release coordinator enumerated the day/seed/deadline blocks that had already started when that background work finished. The recorded list contains 83 of 240 primary blocks and both secondary deadline blocks. Every affected block was run again in full with uncontended benchmark CPUs, using the same seeds, inputs, arms, binary, clock and verification policy. Seven primary workers used CPUs 0–6; the two longer deadline blocks were repeated sequentially on CPU 7. The public license check ran on CPU 8. The comparison tables use final qualified attempts only.
+
+The files here retain the earlier 1,660 primary and 16 secondary records, their incumbent timestamps, and their per-trial raw diagnostic and route files. They are excluded from all qualified sample sizes. The JSON list records block IDs before the repeat. A file generated during the overlap retains its original timestamp and path within its trial archive.

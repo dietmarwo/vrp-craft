@@ -1,0 +1,19 @@
+File: /workspace/scratch/723159d0912e/ails-rust/benchmarks/public/data/X-n101-k25.vrp
+Rounded: true
+limit: 25.0
+Best: -1.0
+LimitTime: 25.0
+Config 
+stoppingCriterionType: Iteration
+etaMax: 1.000
+etaMin: 0.010
+gamma: 30
+dMin: 15
+dMax: 30
+varphi: 40
+epsilon: 0.010
+perturbation: [Sequential, Concentric]
+insertionHeuristics: [Distance, Cost]
+limitKnn: 100
+result	25	28147	0,63,36,29,72,88,0;0,89,98,99,62,71,0;0,91,83,100,0;0,15,22,41,20,0;0,3,67,28,0;0,54,70,1,0;0,82,42,78,65,0;0,75,93,0;0,40,59,77,44,0;0,21,61,23,0;0,19,97,27,0;0,52,51,81,11,0;0,92,9,86,0;0,18,13,74,0;0,4,7,49,2,45,43,87,0;0,32,33,53,73,95,24,0;0,68,90,84,66,0;0,34,60,57,37,6,0;0,64,96,94,8,0;0,35,46,31,0;0,69,16,55,76,0;0,17,80,0;0,56,26,48,47,38,0;0,50,85,30,79,0;0,58,12,5,0;0,39,25,10,14,0
+metrics	121485266	54505585	279603548	8515058	2220	26	6

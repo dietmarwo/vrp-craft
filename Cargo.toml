@@ -1,0 +1,13 @@
+[package]
+name = "ails-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Native Rust AILS-II with reference replay for the AILS-AHD port"
+default-run = "ails-rust"
+
+[features]
+move-replay = []
+
+[lib]
+name = "ails_rust"
+path = "src/lib.rs"

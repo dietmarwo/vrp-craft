@@ -1,0 +1,36 @@
+{
+  "criterion": "Advance selectors with bounded, defined expressions and a plausible change to which customers enter the repair neighborhood, including a direct control for isolating structural gains.",
+  "0": {
+    "decision": "evaluate",
+    "rationale": "Nonnegative savings with a positive anchor-distance denominator provides a defined preference for customers whose removal may repair costly local detours."
+  },
+  "1": {
+    "decision": "evaluate",
+    "rationale": "Penalizing same-route choices while maintaining anchor and last-customer proximity could produce coherent cross-route neighborhoods."
+  },
+  "2": {
+    "decision": "evaluate",
+    "rationale": "Positive depot-distance normalization may identify high relative savings in compact perturbation pockets across different distance scales."
+  },
+  "3": {
+    "decision": "evaluate",
+    "rationale": "Changing only the existing savings weight provides a bounded comparison that can isolate the effect of structural changes."
+  },
+  "wave2_criterion": "Advance a bounded change when its source defines finite scores on nonnegative routing distances and can alter neighborhood choices in support of a stated repair mechanism or a controlled parameter comparison.",
+  "4": {
+    "decision": "evaluate",
+    "rationale": "A positive distance denominator and a bounded annulus preference can expose load exchanges among customers around a pocket boundary."
+  },
+  "5": {
+    "decision": "evaluate",
+    "rationale": "Joint proximity to the anchor and latest removal can keep cross-route perturbations compact while opening a sequence of repair exchanges."
+  },
+  "6": {
+    "decision": "evaluate",
+    "rationale": "Scaling anchor distance by positive depot distance can expand the perturbation radius in remote pockets while preserving normalized savings as a removal preference."
+  },
+  "7": {
+    "decision": "evaluate",
+    "rationale": "Higher saving and noise weights preserve the parent expression and test whether a less purely local removal order improves access to alternative repairs."
+  }
+}

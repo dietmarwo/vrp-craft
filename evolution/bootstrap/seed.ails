@@ -1,0 +1,6 @@
+AILS-CANDIDATE 1
+# Prefer eligible customers near a random anchor.
+kind=designed
+strategy=rank
+anchor=random
+score=0 anchor - saving 0 * +

@@ -1,0 +1,55 @@
+# Calling the Rust library
+
+The Cargo package is `ails-rust` and the library crate is `ails_rust`. Add it as a Git or path dependency; it is not published on crates.io.
+
+```toml
+[dependencies]
+ails-rust = { git = "https://github.com/dietmarwo/vrp-craft" }
+```
+
+Use `Instance::read(path, rounded, knn_limit)` for CVRPLIB input or construct an instance from an explicit matrix. Use the same distance convention for solving and checking. Internal ID 0 is the depot. Internal customer IDs run from 1 through dimension minus one. Translate external file IDs with `internal_id` and `external_id`.
+
+```rust
+use ails_rust::checker::Fleet;
+use ails_rust::dispatch::{solve_dispatch, DispatchConfig};
+use ails_rust::engine::{Budget, EngineConfig};
+use ails_rust::instance::Instance;
+use ails_rust::selectors::Selector;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let model = Instance::read("vendor/ails-java/data/E-n22-k4.vrp", true, 100)?;
+    let config = DispatchConfig {
+        engine: EngineConfig {
+            seed: 41,
+            budget: Budget::Iterations(30),
+            selector: Some(Selector::Seed),
+            ..Default::default()
+        },
+        fleet: Fleet::AtMost(4),
+        max_restarts: 8,
+    };
+    let run = solve_dispatch(&model, &config, None, |inc| {
+        println!("cost {} at iteration {}", inc.cost, inc.iteration);
+    })?;
+    println!("status {:?}", run.status);
+    Ok(())
+}
+```
+
+## Model and search entry points
+
+| Entry point | Contract |
+|---|---|
+| `engine::solve` | Flexible AILS-II fleet. `EngineConfig.selector = None` uses the native baseline; `Some(Selector::Seed/Pfd/Ddd/En)` uses that AHD removal policy. `Selector::Designed` and `Selector::Tuned` use the candidates compiled into the build, described in the [candidate guide](../candidates/README.md). |
+| `engine::solve_traced` | Adds named random draws, ordered route states, perturbation, and acceptance events. The baseline trace retains Java's incumbent comparison convention. The result retains the best feasible candidate including initialization. |
+| `dispatch::solve_dispatch` | Runs the chosen policy with `Fleet::AtMost(K)` or `Fleet::Exactly(K)`. Accepts optional previous routes as a slice of external-ID vectors and a callback for independently checked incumbents. |
+| `dispatch::project_previous` | Builds a projected start from stable external customer IDs. Preserves prior route order and empty slots, drops customers absent from the model and lists current unassigned customers. Rejects duplicate customer IDs and the depot in customer lists. |
+| `checker::check_routes` | Independently validates an internal-ID route set under the supplied fleet policy and can verify a claimed cost. `check_external_routes` translates external IDs. `check_vehicle_routes` also rejects a vehicle ID that appears twice. |
+| `checker::exhaustive_optimum` | Enumerates every customer order and route cut for instances of up to eight customers and returns the optimum under the fleet policy, or `None` when no plan exists. |
+| `Instance::read_with_storage` | Exposes dense and on-demand coordinate distances for validation. Automatic storage uses on-demand access above 2,048 nodes and preserves exact top-K neighbor ordering. Explicit weights retain their matrix. |
+
+`DispatchResult.best` is optional and its cost comes from the checker. A completed run reports feasible, no feasible plan found, or a specific infeasibility proof. `WarmStartStatus` reports absent, accepted, repaired or rejected. The result also includes the frozen projection when available, the number of construction restarts, work counters and durations. An iteration budget bounds AILS outer iterations separately from initialization and the configured number of additional constructions. Timed dispatch uses one monotonic clock for projection, construction, repair, local search and candidate publication. Time to first feasible is measured through the independent check. Dispatch search time includes work after setup. Callback time counts towards the wall budget. Flexible engine calls with a zero time budget retain their initialization behavior; dispatch with a zero budget can return no feasible plan.
+
+`SearchStats` records iterations, accepted local/repair moves, repair calls and failed repairs, selector calls and fallbacks, selector time and incumbent timing. The production selector requires exactly the requested number of distinct eligible customers before mutating live routes. If raw selection fails, a counted deterministic fallback fills the complete quota. The separate raw replay preserves the appendix order, mask writes, draws and failure behavior.
+
+Within `Solution`, each active route has its own physical depot handle. Use `depot(route)` to obtain it and `id(handle)` to map it to an instance node. Ordered customer vectors and indexed links allow trace comparison and constant-time successor/predecessor access. Use route mutation methods to keep route lists, loads, costs, links and dirty flags consistent.

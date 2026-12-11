@@ -1,0 +1,4 @@
+profile,split,budget_mode,solver,reference,pairs,paired_instances,missing_or_invalid,wins,ties,losses,mean_gap_delta_pp,gap_ci_low_pp,gap_ci_high_pp,elapsed_ratio,solver_time_ratio,mean_rss_ratio
+routine,large,time,hgs,rust-baseline,2,2,0,0,0,2,2.7977068708941566,1.7001179648033382,3.895295776984975,1.0366472016095432,1.03562039768296,
+routine,large,time,java-baseline,rust-baseline,2,2,0,2,0,0,-0.44246661270398446,-0.6186219198539789,-0.2663113055539901,1.3244548870511708,1.0001444550646932,
+routine,large,time,rust-en,rust-baseline,2,2,0,1,0,1,0.23384569705139358,-0.02281589645731774,0.4905072905601049,0.9999531618191733,1.0000004001126883,

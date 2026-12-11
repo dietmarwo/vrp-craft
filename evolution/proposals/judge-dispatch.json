@@ -1,0 +1,36 @@
+{
+  "criterion": "Evaluate bounded source changes that can plausibly alter which neighborhood receives search work on recurring CVRP instances, and reserve simple bootstrap coefficient changes for the parameter-only comparison.",
+  "0": {
+    "decision": "evaluate",
+    "rationale": "The nonnegative-anchor normalization and bounded ordering can favor expensive local detours without forcing selection of distant customers."
+  },
+  "1": {
+    "decision": "evaluate",
+    "rationale": "Growing a chain while reducing preference for the anchor route can expose connected inter-route moves in clustered recurring workloads."
+  },
+  "2": {
+    "decision": "evaluate",
+    "rationale": "Depot-distance normalization and bounded nonlinear scoring can change the relative rankings of customers in nearby pockets."
+  },
+  "3": {
+    "decision": "reject",
+    "rationale": "This source changes only one coefficient already present in the bootstrap selector, so it belongs in the parameter-only comparison."
+  },
+  "wave2_criterion": "Evaluate bounded changes to selection geometry or dependency structure that could open relevant exchanges, and reject coefficient-only variants of an existing source.",
+  "4": {
+    "decision": "evaluate",
+    "rationale": "A depot-relative annulus can select useful stops on the fringe of recurring geographic clusters, and its denominators stay positive."
+  },
+  "5": {
+    "decision": "evaluate",
+    "rationale": "A joint anchor and last-stop rule can extend a connected cross-route chain while keeping the original exchange pocket relevant."
+  },
+  "6": {
+    "decision": "evaluate",
+    "rationale": "Depot-relative anchor distances change the geographic scale of the selected pocket across distinct dispatch regions."
+  },
+  "7": {
+    "decision": "reject",
+    "rationale": "This source keeps its parent\u2019s selector structure and changes only the savings and noise coefficients."
+  }
+}

@@ -1,0 +1,9 @@
+# Interpreting the paired comparisons
+
+The main table uses 12 ordinary recurring series-days. There are four independent synthetic series and only three recurring dates per series. Ten paired seeds improve the estimate of solver variability on a day. They do not turn four independent series into 120 independent dispatch observations.
+
+The paired cost estimand uses only trials on which both solvers supplied a verified solution in time. Its day-level denominator depends on the comparator. A paired feasibility percentage-point difference uses every jointly available scheduled trial, including trials where neither solver succeeded. License or installation unavailability is kept in a separate count. The confidence interval clusters complete series and keeps observations within a series together. No operating-cost threshold was supplied.
+
+The supplementary `analysis/fleet-and-load.csv` separates fleet sizes (K=3 and K=4) and bands below 80%, 80% to below 95%, and at least 95% capacity utilization. These are exploratory breakdowns of the same observations. Tiny groups may have a missing interval. `analysis/gurobi-bounds.csv` counts timely verified objectives with a matching MIP bound and gives the median gap to the observed lower bound over verified bounded trials. `analysis/paired-days.csv` records unmatched and zero-reference support at the cost and feasibility endpoints. Timing percentiles exclude censored events; their numbers are reported alongside them.
+
+On a larger site, validate the matrix and operational rule, agree the minimum saving and reliability loss, pick a sample size and correlated-day blocking scheme on training history, seal the new release and only then evaluate later actual days. Inputs, route proofs, MPS models and deadlines can be inspected without repeating the stochastic trials.

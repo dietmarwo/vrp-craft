@@ -1,0 +1,33 @@
+{
+  "name": "public-b3",
+  "dataset": "public-paper-design",
+  "population": 1,
+  "generations": 1,
+  "slots_per_operator": 1,
+  "finalists": 1,
+  "sample_seed": 61000,
+  "train_seeds": [
+    0,
+    1
+  ],
+  "validation_seeds": [
+    100,
+    101
+  ],
+  "budget": {
+    "mode": "iterations",
+    "amount": 10
+  },
+  "watchdog_seconds": 30,
+  "build_timeout_seconds": 120,
+  "limits": {
+    "proposal_calls": 4,
+    "judge_calls": 0,
+    "build_attempts": 5,
+    "compile_seconds": 620,
+    "solver_launches": 160,
+    "solver_core_hours": 1
+  },
+  "early_probability": 0.9,
+  "audit_sample": 4
+}

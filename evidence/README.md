@@ -1,0 +1,43 @@
+# Evidence guide
+
+Each row names a question, the stored result and the command that reproduces it. Stages 3–5 produced the port, fleet and public benchmark evidence. Stages 6–7 produced the design and held-out dispatch evidence. The [complete log](../docs/complete-log.md) states what each result does and does not establish.
+
+| Question | Results | Reproduction |
+|---|---|---|
+| Do native selectors match the Java appendix implementation on the same state and draws? | [Raw differential counts](selector-differential.txt) and [integrated replay](java-ahd-rust-parity.txt) | `python3 validation/selectors/differential.py` and `python3 validation/java-ahd/check.py --sweep 8` |
+| Can yesterday's plan run under the same fleet on a changed day? | [Synthetic four-day benchmark](../benchmarks/dispatch/README.md), [paired results](dispatch/paired.csv) and [checked routes](dispatch/routes/) | See the dispatch benchmark instructions. |
+| How do all five native policies perform across 100 X and 10 AGS instances? | [Full corpus summary and intervals](native-corpus/native-coverage.md), [raw metrics](native-corpus/native-coverage.csv) and 220 compressed groups of final routes | `cargo build --release --bins` then `python3 benchmarks/public/coverage.py --output /tmp/native-corpus` |
+| How often do the external baselines tie the native backbone? | [External equal-iteration comparisons](external-corpus/comparison.md) and [metrics](external-corpus/comparison.csv) | Run the three external campaigns below. |
+| What changes at equal wall time? | [Routine X, AGS pilot and process RSS](public-benchmarks/README.md) | [Commands and clock conventions](../benchmarks/public/README.md) |
+| What does immutable upstream Java cost to launch and run? | [Fresh process / fixed iterations](pristine/summary.md), [commands, checked plans and timing](pristine/runs.json) | [Pristine comparison instructions](../benchmarks/pristine/README.md) |
+| Do Rust and Java with each matching selector return the same fixed-work result? | [Raw runs](selector-performance/raw.csv), [paired records](selector-performance/pairs.csv), [all checked outputs](selector-performance/trials/) | See the matching-selector command below. |
+| Does the paper-duration driver actually run for 3n seconds? | [X-n101-k25, EN, seed 41](paper-duration-spot/trials/) | See the paper-duration command below. |
+| Did a newly designed selector improve on parameter tuning, OR-Tools Routing or Gurobi at a dispatch deadline? | [Held-out synthetic results](operational/analysis/results.md), [raw trials and audit commands](operational/README.md) and the [frozen deployment binary](operational/deployment/) | `python3 benchmarks/operational/audit.py evidence/operational/primary evidence/operational/long` rechecks the stored routes. [Runner instructions](../benchmarks/operational/README.md) |
+| Can the design and tuning campaigns be replayed? | [Design campaign records](../evolution/evidence/) and [tuning records](../evolution/tuning/evidence/) | `python3 scripts/audit-evolution.py`. [Design and replay](../evolution/README.md), [tuning](../evolution/tuning/README.md) |
+| How much space does exact distance/KNN preparation consume? | [Dense versus on-demand arc/KNN fingerprints and process profiles](../validation/instances/large-coordinate-profile.md) | Use the profiling commands there with `benchmarks/public/data` as the corpus directory. |
+
+The full-corpus native run uses the Java-compatible flexible fleet, seeds 17 and 31, 30 search iterations on X and 10 on AGS. It shares cold construction only within each input/seed. All five branches receive the same starting state and configuration as independent runs. Native per-group RSS includes all five sequential arms. Historical early Python launchers include an inherited RSS floor. Use the dedicated C-launcher RSS runs for individual solver memory. Production fixed-fleet results are recorded separately.
+
+Run the additional campaigns from the project root on Linux after `bash scripts/qualify.sh`. Replace CPU numbers with available cores. Resource limits below reproduce the recorded limits. Use fresh output directories when substituting a toolchain or binary.
+
+```sh
+python3 benchmarks/public/external_coverage.py --tier X --seed 17 --solvers java-baseline,hgs \
+  --cpus 0,1,2,3,5 --out /tmp/external-corpus
+python3 benchmarks/public/external_coverage.py --tier AGS --seed 17 --solvers java-baseline \
+  --cpus 0 --watchdog 420 --memory-mib 5120 --out /tmp/external-corpus
+python3 benchmarks/public/external_coverage.py --tier AGS --seed 17 --solvers hgs \
+  --cpus 1,2,3 --watchdog 60 --memory-mib 1536 --out /tmp/external-corpus
+python3 benchmarks/public/external_report.py /tmp/external-corpus /tmp/native-corpus
+
+python3 benchmarks/public/bench.py --cpu 6 --instance X-n101-k25 --instance X-n251-k28 \
+  --solvers java-seed,rust-seed,java-pfd,rust-pfd,java-ddd,rust-ddd,java-en,rust-en \
+  --iterations 25 --time-ms 1000 --seed 13 --seed 29 --out /tmp/matched-selectors
+python3 benchmarks/public/report.py /tmp/matched-selectors \
+  --reference java-seed --reference java-pfd --reference java-ddd --reference java-en
+
+python3 benchmarks/public/bench.py --profile paper-x --instance X-n101-k25 \
+  --solvers rust-en --seed 41 --cpu 7 --out /tmp/paper-duration-spot
+python3 benchmarks/public/audit.py
+```
+
+All corpus runs use rounded EUC_2D. The checker recomputes distance, load, unique coverage and route count from external IDs. Java reference builds used for the routine and broad runs have identical class and manifest contents. Their JAR timestamps differ. A measured Java AHD JAR is included in `reference-binaries/ahd.jar`. Each raw trial identifies the binary used by SHA-256. Original paths in historical command records describe the measurement host. The scripts above use paths relative to the repository root.

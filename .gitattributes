@@ -1,0 +1,3 @@
+# SHA256SUMS and evidence/operational/freeze.json pin exact file bytes.
+# Disable end-of-line conversion so every checkout verifies on any platform.
+* -text

@@ -1,0 +1,88 @@
+{
+  "adapter_sha256": "44a4f823b5f6a9aa61dfa12d6abdb4e31e2a3d0b76435e6260b352b50cd7a592",
+  "checker_sha256": "151c3b98fd9a79f311f050d70f6740c12cfba0b2feedca7df4b3623b6782105d",
+  "cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "deadline_ms": 1000,
+  "finalists": {
+    "gurobi": "bounds",
+    "ortools": "insertion_gls"
+  },
+  "finished_at": "2026-12-11T17:32:33.019528+00:00",
+  "manifest_sha256": "19ba908571f1e6fea9881299e65af90cf504b65be227658c5dd4c845a1e130a3",
+  "process_hours": {
+    "gurobi": 0.031736347658611115,
+    "ortools": 0.02741001751111111
+  },
+  "rank_rule": "Max checked feasibility on common available case/start pairs excluding proved infeasibility, then min mean percent above best cost on mutually feasible pairs, then predeclared config order. Use the default when no trials are available.",
+  "scope": "synthetic selection, both eligible starts, common pinned CPU within case",
+  "scores": {
+    "gurobi": {
+      "balanced": {
+        "cost_matched": 37,
+        "eligible_matched": 40,
+        "feasible": 38,
+        "mean_percent_above_best": 0.9647464293821896,
+        "unavailable": 0
+      },
+      "bounds": {
+        "cost_matched": 37,
+        "eligible_matched": 40,
+        "feasible": 40,
+        "mean_percent_above_best": 2.339367156928489,
+        "unavailable": 0
+      },
+      "feasibility": {
+        "cost_matched": 37,
+        "eligible_matched": 40,
+        "feasible": 37,
+        "mean_percent_above_best": 0.25475548484598337,
+        "unavailable": 0
+      }
+    },
+    "ortools": {
+      "insertion_gls": {
+        "cost_matched": 36,
+        "eligible_matched": 40,
+        "feasible": 36,
+        "mean_percent_above_best": 0.0,
+        "unavailable": 0
+      },
+      "insertion_tabu": {
+        "cost_matched": 36,
+        "eligible_matched": 40,
+        "feasible": 36,
+        "mean_percent_above_best": 0.77172299333925,
+        "unavailable": 0
+      },
+      "savings_gls": {
+        "cost_matched": 36,
+        "eligible_matched": 40,
+        "feasible": 36,
+        "mean_percent_above_best": 0.5285589922882207,
+        "unavailable": 0
+      }
+    }
+  },
+  "seed": 10001,
+  "started_at": "2026-12-11T17:31:35.233473+00:00",
+  "status_counts": {
+    "infeasible": 24,
+    "no_solution": 41,
+    "solved": 223
+  },
+  "trial_count": 288,
+  "versions": {
+    "gurobi": [
+      "14.0.0"
+    ],
+    "ortools": [
+      "9.15.6755"
+    ]
+  },
+  "worker_sha256": "4f53a6fe9a4fe5133ce4a73d446ad725760bf9e8e3721080e29459e0beff4b0b"
+}

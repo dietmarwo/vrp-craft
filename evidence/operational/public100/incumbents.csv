@@ -1,0 +1,1 @@
+trial_id,event_index,solver_elapsed_ms,observed_ms,verified_ms,checked_cost,vehicles,route,route_sha256,bound,gap

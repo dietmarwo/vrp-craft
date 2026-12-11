@@ -1,0 +1,25 @@
+{
+  "generation": 1,
+  "operator": "inspired",
+  "parent_context": [
+    {
+      "candidate_id": "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf",
+      "candidate_sha256": "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf",
+      "score": 453.1,
+      "source": "AILS-CANDIDATE 1\n# Keep the anchor pocket and favor high savings relative to depot distance.\nkind=designed\nstrategy=rank\nanchor=random\nscore=0 anchor log1p - saving 0 max 1 depot + / log1p 0.9 * + demand log1p 0.12 * +\n"
+    },
+    {
+      "candidate_id": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+      "candidate_sha256": "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f",
+      "score": 453.1,
+      "source": "AILS-CANDIDATE 1\n# Grow a local chain that can reopen exchanges across the anchor route boundary.\nkind=designed\nstrategy=greedy\nanchor=random\nscore=0 last log1p 0.8 * - anchor log1p 0.28 * - same_route 0.45 * - noise 0.28 * +\n"
+    }
+  ],
+  "parents": [
+    "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf",
+    "eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f"
+  ],
+  "prompt": "Design a capacitated vehicle routing ruin selector in the native AILS interface. Create a distinct selector inspired by the recorded parents.\nReturn AILS-CANDIDATE 1, then kind=designed, strategy=rank|greedy,\nanchor=random|demand|depot and score=WHITESPACE SEPARATED REVERSE POLISH EXPRESSION.\nScores rank from high to low, tied by customer ID. Select exactly the ruin quota.\nFeatures: demand depot anchor last saving successor same_route step noise.\nOperators: + - * / min max abs log1p sqrt. Rank scores once; greedy rescores\nremaining eligible customers after each choice. All intermediate values must be finite.\n\nParent sources and checked training scores:\n[\n  {\n    \"candidate_id\": \"33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf\",\n    \"candidate_sha256\": \"33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf\",\n    \"score\": 453.1,\n    \"source\": \"AILS-CANDIDATE 1\\n# Keep the anchor pocket and favor high savings relative to depot distance.\\nkind=designed\\nstrategy=rank\\nanchor=random\\nscore=0 anchor log1p - saving 0 max 1 depot + / log1p 0.9 * + demand log1p 0.12 * +\\n\"\n  },\n  {\n    \"candidate_id\": \"eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f\",\n    \"candidate_sha256\": \"eb638956a08dd8bae3172e55704371139763cda12cc5798b213be9504adeba5f\",\n    \"score\": 453.1,\n    \"source\": \"AILS-CANDIDATE 1\\n# Grow a local chain that can reopen exchanges across the anchor route boundary.\\nkind=designed\\nstrategy=greedy\\nanchor=random\\nscore=0 last log1p 0.8 * - anchor log1p 0.28 * - same_route 0.45 * - noise 0.28 * +\\n\"\n  }\n]",
+  "sample_seed": 61005,
+  "slot": 5
+}

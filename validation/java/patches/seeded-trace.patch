@@ -1,0 +1,294 @@
+--- a/DiversityControl/OmegaAdjustment.java
++++ b/DiversityControl/OmegaAdjustment.java
+@@ -61,11 +61,15 @@
+ 	
+ 	public double getActualOmega() 
+ 	{
+-		actualOmega=omega;
+-		actualOmega=Math.min(omegaMax, Math.max(actualOmega, omegaMin));
++		actualOmega=traceOmega();
+ 		return actualOmega;
+ 	}
+ 
++	public double traceOmega()
++	{
++		return Math.min(omegaMax, Math.max(omega, omegaMin));
++	}
++
+ 	@Override
+ 	public String toString() {
+ 		return 
+--- a/Improvement/FeasibilityPhase.java
++++ b/Improvement/FeasibilityPhase.java
+@@ -1,5 +1,6 @@
+ package Improvement;
+ 
++import Validation.Replay;
+ import java.util.Arrays;
+ 
+ import Data.Instance;
+@@ -120,6 +121,7 @@
+ 			else
+ 			{
+ 				numRoutes++;
++				Replay.opened(numRoutes);
+ 				routes[numRoutes-1].clean();
+ 			}
+ 		}
+@@ -137,7 +139,7 @@
+ 			
+ 			routeA=improvedMoves[0].routeA;
+ 			routeB=improvedMoves[0].routeB;
+-			f+=executeMovement.apply(improvedMoves[0]);
++			Replay.move("inter", improvedMoves[0], () -> f+=executeMovement.apply(improvedMoves[0]));
+ 			
+ 			intraLocalSearch(routeA);
+ 			intraLocalSearch(routeB);
+--- a/Improvement/IntraLocalSearch.java
++++ b/Improvement/IntraLocalSearch.java
+@@ -1,5 +1,6 @@
+ package Improvement;
+ 
++import Validation.Replay;
+ import Data.Instance;
+ import Evaluators.CostEvaluation;
+ import Evaluators.ExecuteMovement;
+@@ -123,7 +124,7 @@
+ 			while(auxOut!=first);
+ 			
+ 			if(changeFlag)
+-				executeMovement.apply(improve);
++				Replay.move("intra", improve, () -> executeMovement.apply(improve));
+ 		}
+ 		
+ 		return route.fRoute-prevF;
+--- a/Improvement/LocalSearch.java
++++ b/Improvement/LocalSearch.java
+@@ -1,5 +1,6 @@
+ package Improvement;
+ 
++import Validation.Replay;
+ import java.util.Arrays;
+ 
+ import Data.Instance;
+@@ -106,7 +107,7 @@
+ 			routeA=improvedMoves[0].routeA;
+ 			routeB=improvedMoves[0].routeB;
+ 			
+-			f+=executeMovement.apply(improvedMoves[0]);
++			Replay.move("inter", improvedMoves[0], () -> f+=executeMovement.apply(improvedMoves[0]));
+ 
+ 			intraLocalSearch(routeA);
+ 			intraLocalSearch(routeB);
+--- a/Perturbation/Concentric.java
++++ b/Perturbation/Concentric.java
+@@ -1,5 +1,6 @@
+ package Perturbation;
+ 
++import Validation.Replay;
+ import java.util.HashMap;
+ 
+ import Data.Instance;
+@@ -17,6 +18,7 @@
+ 	{
+ 		super(instance, config, omegaSetup,intraLocalSearch);
+ 		this.perturbationType=PerturbationType.Concentric;
++		this.rand=Replay.random(3);
+ 	}
+ 
+ 	public void applyPerturbation(Solution s)
+@@ -24,7 +26,7 @@
+ 		setSolution(s);
+ 		
+ //		---------------------------------------------------------------------
+-		Node reference=solution[rand.nextInt(solution.length)];
++		Node reference=solution[Replay.draw(rand, "concentric.anchor", solution.length)];
+ 		for (int i = 0; i < omega&&i < reference.knn.length&&countCandidates<omega; i++) 
+ 		{
+ 			if(reference.knn[i]!=0)
+--- a/Perturbation/Perturbation.java
++++ b/Perturbation/Perturbation.java
+@@ -1,5 +1,6 @@
+ package Perturbation;
+ 
++import Validation.Replay;
+ import java.util.HashMap;
+ import java.util.Random;
+ 
+@@ -17,7 +18,7 @@
+ 	protected int numRoutes;
+ 	protected Node solution[];
+ 	protected double f=0;
+-	protected Random rand=new Random();
++	protected Random rand;
+ 	public double omega;
+ 	OmegaAdjustment chosenOmega;
+ 	Config config;
+@@ -62,16 +63,19 @@
+ 	
+ 	public void setOrder()
+ 	{
++		String owner = perturbationType.name().toLowerCase(java.util.Locale.ROOT);
++		Replay.sequence("removed", candidates, countCandidates);
+ 		Node aux;
+ 		for (int i = 0; i < countCandidates; i++)
+ 		{
+-			indexA=rand.nextInt(countCandidates);
+-			indexB=rand.nextInt(countCandidates);
++			indexA=Replay.draw(rand, owner + ".shuffle_a", countCandidates);
++			indexB=Replay.draw(rand, owner + ".shuffle_b", countCandidates);
+ 			
+ 			aux=candidates[indexA];
+ 			candidates[indexA]=candidates[indexB];
+ 			candidates[indexB]=aux;
+ 		}
++		Replay.sequence("ordered", candidates, countCandidates);
+ 	}
+ 	
+ 	public void applyPerturbation(Solution s){}
+@@ -91,7 +95,7 @@
+ 		for (int i = 0; i < size; i++) 
+ 			solution[i].modified=false;
+ 	
+-		indexHeuristic=rand.nextInt(insertionHeuristics.length);
++		indexHeuristic=Replay.draw(rand, perturbationType.name().toLowerCase(java.util.Locale.ROOT) + ".insertion", insertionHeuristics.length);
+ 		selectedInsertionHeuristic=insertionHeuristics[indexHeuristic];
+ 		
+ 		chosenOmega=omegaSetup.get(perturbationType+"");
+--- a/Perturbation/Sequential.java
++++ b/Perturbation/Sequential.java
+@@ -1,5 +1,6 @@
+ package Perturbation;
+ 
++import Validation.Replay;
+ import java.util.HashMap;
+ 
+ import Data.Instance;
+@@ -18,6 +19,7 @@
+ 	{
+ 		super(instance, config,omegaSetup,intraLocalSearch);
+ 		this.perturbationType=PerturbationType.Sequential;
++		this.rand=Replay.random(2);
+ 	}
+ 
+ 	public void applyPerturbation(Solution s)
+@@ -33,9 +35,9 @@
+ 		{
+ 			sizeString=Math.min(Math.max(1, size),(int)omega-countCandidates);
+ 			
+-			node=solution[rand.nextInt(size)];
++			node=solution[Replay.draw(rand, "sequential.anchor", size)];
+ 			while(!node.nodeBelong)
+-				node=solution[rand.nextInt(size)];
++				node=solution[Replay.draw(rand, "sequential.retry", size)];
+ 			
+ 			initialNode=node;
+ 			
+--- a/SearchMethod/AILSII.java
++++ b/SearchMethod/AILSII.java
+@@ -1,5 +1,6 @@
+ package SearchMethod;
+ 
++import Validation.Replay;
+ import java.lang.reflect.InvocationTargetException;
+ import java.text.DecimalFormat;
+ import java.util.HashMap;
+@@ -37,7 +38,7 @@
+ 	long first,ini;
+ 	double timeAF,totalTime,time;
+ 	
+-	Random rand=new Random();
++	Random rand=Replay.random(0);
+ 	
+ 	HashMap<String,OmegaAdjustment>omegaSetup=new HashMap<String,OmegaAdjustment>();
+ 
+@@ -122,23 +123,37 @@
+ 	public void search()
+ 	{
+ 		iterator=0;
++		Replay.iteration=iterator;
+ 		first=System.currentTimeMillis();
+ 		referenceSolution.numRoutes=instance.getMinNumberRoutes();
+ 		constructSolution.construct(referenceSolution);
++		Replay.state("construct", referenceSolution);
+ 		
++		Replay.phase("repair");
+ 		feasibilityOperator.makeFeasible(referenceSolution);
++		Replay.state("repair", referenceSolution);
++		Replay.phase("local");
+ 		localSearch.localSearch(referenceSolution,true);
++		Replay.state("local", referenceSolution);
+ 		bestSolution.clone(referenceSolution);
++		Replay.state("reference", referenceSolution);
++		Replay.state("best", bestSolution);
+ 		while(!stoppingCriterion())
+ 		{
+ 			iterator++;
++			Replay.iteration=iterator;
+ 
+ 			solution.clone(referenceSolution);
+ 			
+-			selectedPerturbation=pertubOperators[rand.nextInt(pertubOperators.length)];
++			selectedPerturbation=pertubOperators[Replay.draw(rand, "search.operator", pertubOperators.length)];
+ 			selectedPerturbation.applyPerturbation(solution);
++			Replay.state("perturb", solution);
++			Replay.phase("repair");
+ 			feasibilityOperator.makeFeasible(solution);
++			Replay.state("repair", solution);
++			Replay.phase("local");
+ 			localSearch.localSearch(solution,true);
++			Replay.state("local", solution);
+ 			distanceLS=pairwiseDistance.pairwiseSolutionDistance(solution,referenceSolution);
+ 			
+ 			evaluateSolution();
+@@ -146,8 +161,13 @@
+ 			
+ 			selectedPerturbation.getChosenOmega().setDistance(distanceLS);//update
+ 			
+-			if(acceptanceCriterion.acceptSolution(solution))
++			boolean accepted = acceptanceCriterion.acceptSolution(solution);
++			if(accepted)
+ 				referenceSolution.clone(solution);
++			Replay.adapt(distanceLS, idealDist.idealDist, selectedPerturbation.getChosenOmega().traceOmega(),
++					acceptanceCriterion.getEta(), acceptanceCriterion.getThresholdOF(), accepted);
++			Replay.state("reference", referenceSolution);
++			Replay.state("best", bestSolution);
+ 		}
+ 		
+ 		totalTime=(double)(System.currentTimeMillis()-first)/1000;
+--- a/SearchMethod/ConstructSolution.java
++++ b/SearchMethod/ConstructSolution.java
+@@ -1,5 +1,6 @@
+ package SearchMethod;
+ 
++import Validation.Replay;
+ import java.util.Random;
+ 
+ import Data.Instance;
+@@ -14,7 +15,7 @@
+ 	private double f=0;
+ 	private int numRoutes;
+ 	private Node []solution;
+-	protected Random rand=new Random();
++	protected Random rand=Replay.random(1);
+ 	protected int size;
+ 	Instance instance;
+ 	Node notInserted[];
+@@ -62,7 +63,7 @@
+ 		
+ 		for (int i = 0; i < numRoutes; i++)
+ 		{
+-			index=rand.nextInt(countNotInserted);
++			index=Replay.draw(rand, "construct.seed", countNotInserted);
+ 			f+=routes[i].addNodeEndRoute(notInserted[index]);
+ 			
+ 			node=notInserted[index];
+@@ -72,7 +73,7 @@
+ 		
+ 		while(countNotInserted>0) 
+ 		{
+-			index=rand.nextInt(countNotInserted);
++			index=Replay.draw(rand, "construct.insert", countNotInserted);
+ 			node=notInserted[index];
+ 			bestNode=getBestNoRoutes(node);
+ 			f+=bestNode.route.addAfter(node, bestNode);

@@ -1,0 +1,18 @@
+{
+  "generation": 1,
+  "operator": "modify",
+  "parent_context": [
+    {
+      "candidate_id": "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf",
+      "candidate_sha256": "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf",
+      "score": 453.1,
+      "source": "AILS-CANDIDATE 1\n# Keep the anchor pocket and favor high savings relative to depot distance.\nkind=designed\nstrategy=rank\nanchor=random\nscore=0 anchor log1p - saving 0 max 1 depot + / log1p 0.9 * + demand log1p 0.12 * +\n"
+    }
+  ],
+  "parents": [
+    "33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf"
+  ],
+  "prompt": "Design a capacitated vehicle routing ruin selector in the native AILS interface. Make a structural modification to the single recorded parent.\nReturn AILS-CANDIDATE 1, then kind=designed, strategy=rank|greedy,\nanchor=random|demand|depot and score=WHITESPACE SEPARATED REVERSE POLISH EXPRESSION.\nScores rank from high to low, tied by customer ID. Select exactly the ruin quota.\nFeatures: demand depot anchor last saving successor same_route step noise.\nOperators: + - * / min max abs log1p sqrt. Rank scores once; greedy rescores\nremaining eligible customers after each choice. All intermediate values must be finite.\n\nParent sources and checked training scores:\n[\n  {\n    \"candidate_id\": \"33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf\",\n    \"candidate_sha256\": \"33c2e1a67eac2c2572ed0cfaae7ec4f36666d731e6efb34ac4303d9501f81dcf\",\n    \"score\": 453.1,\n    \"source\": \"AILS-CANDIDATE 1\\n# Keep the anchor pocket and favor high savings relative to depot distance.\\nkind=designed\\nstrategy=rank\\nanchor=random\\nscore=0 anchor log1p - saving 0 max 1 depot + / log1p 0.9 * + demand log1p 0.12 * +\\n\"\n  }\n]",
+  "sample_seed": 61006,
+  "slot": 6
+}
