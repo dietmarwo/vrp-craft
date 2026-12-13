@@ -16,6 +16,8 @@ The crate has no third-party Rust dependencies. The repository is named `vrp-cra
 - **Checker and oracle.** An independent route checker, plus an exhaustive optimum for instances of up to eight customers.
 - **Evidence.** Java/Rust differential harnesses, public CVRPLIB runs, a held-out synthetic dispatch benchmark against OR-Tools Routing and Gurobi, and the raw records behind every number below.
 
+The [eight-worker repair study](evidence/repair8/README.md) compares a fixed candidate with the previous native independent EN release. Use the [repair benchmark guide](benchmarks/repair8/README.md) for the build switch, checks and replay commands.
+
 ## Quick start
 
 You need Rust 1.85 or later and the `sha256sum` tool on your `PATH`, which the build uses to fingerprint the compiled selector candidates. It is standard on Linux; on macOS it comes with GNU coreutils. Solving and checking need nothing else at run time.
@@ -34,6 +36,24 @@ The second command prints `verified cost=375 vehicles=4`. The solver writes the 
 
 A route file starts with `AILS-ROUTES 1 external-ids`, followed by one `route VEHICLE_ID CUSTOMER_IDS...` line per vehicle and a final `cost VALUE` line. Customer lists leave out the depot; the checker adds both depot legs.
 
+## Using eight threads for a dispatch
+
+Build the release binary as above, then run one fixed-fleet solve with eight workers. The following example uses an independent EN search per worker and a common one-second deadline.
+
+```sh
+solver=target/release/ails-rust
+model=vendor/ails-java/data/E-n22-k4.vrp
+out=$(mktemp -d)
+"$solver" solve "$model" --max-routes 4 --seed 41 --threads 8 \
+  --strategy independent --selector en --time-ms 1000 \
+  --incumbents "$out/events" --parallel-stats "$out/stats.json" > "$out/routes"
+"$solver" check "$model" "$out/routes" --max-routes 4
+```
+
+Without `--threads 8` the CLI keeps its serial defaults. With eight threads the caller searches alongside seven scoped threads, sharing the model and nearest-neighbor data. Independent and diverse searches default to EN in the CLI. Fixed iteration and restart budgets apply to each worker. A time budget applies to the entire dispatch, including loading the model. Thread scheduling can change the order of incumbent events and the outcome of timed solves.
+
+In the [eight-thread qualification](evidence/parallel8/README.md), native independent EN and eight concurrent copies of the original EN solver both returned checked routes on all 120 primary trials. The native process used 82.8% less peak sampled proportional memory. The cost difference was inconclusive. Two small warm-start groups exceeded the tail-latency allowance. See the [benchmark guide](benchmarks/parallel8/README.md) for reproduction commands.
+
 ## Command line
 
 ```text
@@ -46,6 +66,12 @@ ails-rust candidate-info | candidate-source | candidate-check [designed|tuned]
 
 | Solve option | Behavior |
 |---|---|
+| `--threads 8` | Enable native eight-worker search. Requires a fleet option. |
+| `--strategy NAME` | With eight threads choose `independent`, `diverse`, `portfolio`, `portfolio-alternate` or `cooperative`. The two portfolios choose their own selectors. |
+| `--cooperation-base NAME` | Initial strategy for experimental time-limited cooperative search. |
+| `--portfolio-rotation N` | Development only. Rotate selector assignments for workers 1–7 by 0–6 slots. |
+| `--parallel-stats FILE` | Write an exclusive JSON file with per-worker and dispatch diagnostics. |
+| `--parallel-profile` | Enable detailed phase timing. Use with `--parallel-stats`. |
 | `--selector NAME` | `baseline` (default) is the AILS-II sequential/concentric removal. `seed`, `pfd`, `ddd`, `en`, `designed` and `tuned` replace the removal rule and share the same repair, local search and acceptance engine. |
 | `--max-routes K` | At most K nonempty routes. Unused vehicles cost nothing. |
 | `--exact-routes K` | Exactly K nonempty routes. |
@@ -140,12 +166,12 @@ The complete qualification needs Linux, Rust 1.85+, JDK 21, Python 3.10+, C and 
 ```sh
 sha256sum --quiet -c SHA256SUMS      # every file matches the recorded digest
 bash scripts/qualify.sh              # stages 0–5: tests, Java differentials, public route audit
-bash scripts/qualify-final.sh        # all of the above plus design replay, freeze check and dispatch audit
+bash scripts/qualify-final.sh        # on the historical checkout pinned by the original freeze
 ```
 
 The scripts rebuild and test the project and recheck the stored routes. They do not rerun the timed benchmark campaigns; those figures come from the original frozen runs. The live OR-Tools and Gurobi adapter tests are skipped unless the packages pinned in `benchmarks/operational/comparator-requirements.txt` and a usable Gurobi license are installed. See the [qualification notes](scripts/README.md).
 
-`evidence/operational/freeze.json` pins the hashes of `Cargo.toml`, `build.rs`, every file under `src/` and the deployment binary used for the held-out runs. A change to any of them is a new solver revision: `scripts/qualify-final.sh` will report the mismatch until a new freeze is sealed. After changing any other file, run `bash scripts/update-checksums.sh`.
+`evidence/operational/freeze.json` pins the hashes of `Cargo.toml`, `build.rs`, every file under `src/` and the deployment binary used for the held-out runs. A change to any of them is a new solver revision: `scripts/qualify-final.sh` will report the mismatch until a new freeze is sealed. Keep the historical freeze intact. The earlier [eight-worker qualification](benchmarks/parallel8/README.md) also has its own frozen solver identity. Verify the repair candidate with the [repair qualification](benchmarks/repair8/README.md). After changing any other file, run `bash scripts/update-checksums.sh`.
 
 ## Repository layout
 

@@ -54,6 +54,9 @@ impl PairedStart {
             report_repaired: false,
             reference_phases: true,
             stats: SearchStats::default(),
+            instrumentation: None,
+            last_import: 0,
+            import_pending: false,
         };
         let best = search.run(self.solution.clone(), self.solution.clone());
         let mut stats = search.stats;

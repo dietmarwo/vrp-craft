@@ -10,6 +10,9 @@ use crate::{
     solution::Solution,
 };
 
+#[path = "starts.rs"]
+pub(crate) mod starts;
+
 #[derive(Clone, Debug)]
 pub struct DispatchConfig {
     pub engine: EngineConfig,
@@ -146,7 +149,7 @@ pub fn project_previous(
         .map(|projected| projected.expect("projection cannot be interrupted"))
 }
 
-fn project_previous_until(
+pub(crate) fn project_previous_until(
     instance: &Instance,
     previous_routes: &[Vec<i64>],
     stop: &mut dyn FnMut() -> bool,
@@ -218,66 +221,26 @@ pub fn solve_dispatch(
     let status = if let Some(proof) = proof {
         DispatchStatus::ProvenInfeasible(proof)
     } else {
-        let mut initial = None;
-        if let Some(projected) = &projected_start {
-            if let Some(mut candidate) = warm_solution(instance, config.fleet, projected, &mut stop)
-            {
-                let report = if warm_uses_admissible_fleet(instance, config.fleet, &candidate) {
-                    candidate.remove_empty(instance);
-                    RepairOutcome::Feasible
-                } else {
-                    repair(instance, config, &mut candidate, &mut stats, &mut stop)
-                };
-                if report == RepairOutcome::Feasible {
-                    let identical = previous_routes
-                        .is_some_and(|previous| previous == projected.routes)
-                        && projected.unassigned.is_empty()
-                        && candidate
-                            .routes
-                            .iter()
-                            .filter(|route| !route.is_empty())
-                            .map(|route| {
-                                route
-                                    .iter()
-                                    .map(|&node| instance.external_id(node).unwrap())
-                                    .collect::<Vec<_>>()
-                            })
-                            .eq(projected
-                                .routes
-                                .iter()
-                                .filter(|route| !route.is_empty())
-                                .cloned());
-                    warm_start = if identical {
-                        WarmStartStatus::Accepted
-                    } else {
-                        WarmStartStatus::Repaired
-                    };
-                    initial = Some(candidate);
-                }
-            }
-        }
-        if initial.is_none() {
-            let mut rng = ConstructionRng(config.engine.seed);
-            for attempt in 0..=config.max_restarts {
-                if stop() {
-                    break;
-                }
-                restarts = attempt;
-                let Some(mut candidate) =
-                    fresh_solution(instance, config.fleet, attempt, &mut rng, &mut stop)
-                else {
-                    break;
-                };
-                match repair(instance, config, &mut candidate, &mut stats, &mut stop) {
-                    RepairOutcome::Feasible => {
-                        initial = Some(candidate);
-                        break;
-                    }
-                    RepairOutcome::Interrupted => break,
-                    RepairOutcome::Stalled => {}
-                }
-            }
-        }
+        let mut work = StartWork::default();
+        let initial = projected_start
+            .as_ref()
+            .and_then(|projected| {
+                prepare_warm(
+                    instance,
+                    config,
+                    projected,
+                    projection_unchanged(previous_routes, projected),
+                    &mut work,
+                    &mut stop,
+                )
+            })
+            .map(|(solution, status)| {
+                warm_start = status;
+                solution
+            })
+            .or_else(|| prepare_cold(instance, config, None, &mut work, &mut stop));
+        stats = work.stats;
+        restarts = work.restarts;
         if let Some((initial, checked)) = initial
             .filter(|_| !stop())
             .map(|state| {
@@ -353,7 +316,7 @@ pub fn solve_dispatch(
     })
 }
 
-fn checked_incumbent(
+pub(crate) fn checked_incumbent(
     instance: &Instance,
     fleet: Fleet,
     iteration: u64,
@@ -376,7 +339,7 @@ fn checked_incumbent(
     })
 }
 
-fn strictly_better(current: Cost, best: Cost) -> bool {
+pub(crate) fn strictly_better(current: Cost, best: Cost) -> bool {
     match (current, best) {
         (Cost::Integer(current), Cost::Integer(best)) => current < best,
         (Cost::Floating(current), Cost::Floating(best)) => current < best,
@@ -394,7 +357,7 @@ fn expired(budget: Budget, start: Instant) -> bool {
     matches!(budget, Budget::Time(limit) if start.elapsed() >= limit)
 }
 
-fn infeasibility_proof(instance: &Instance, fleet: Fleet) -> Option<InfeasibilityProof> {
+pub(crate) fn infeasibility_proof(instance: &Instance, fleet: Fleet) -> Option<InfeasibilityProof> {
     let customers = instance.size() - 1;
     let limit = fleet_limit(fleet);
     if limit == 0 && customers > 0 {
@@ -421,6 +384,138 @@ fn infeasibility_proof(instance: &Instance, fleet: Fleet) -> Option<Infeasibilit
         demand,
         fleet_capacity,
     })
+}
+
+#[derive(Default)]
+pub(crate) struct StartWork {
+    pub(crate) stats: SearchStats,
+    pub(crate) restarts: usize,
+    pub(crate) construction_attempts: usize,
+    pub(crate) construction_time: Duration,
+    pub(crate) repair_time: Duration,
+    pub(crate) detailed: bool,
+}
+
+impl StartWork {
+    pub(crate) fn construct<T>(&mut self, construct: impl FnOnce() -> T) -> T {
+        let start = self.detailed.then(Instant::now);
+        let result = construct();
+        self.construction_time += start.map_or(Duration::ZERO, |start| start.elapsed());
+        result
+    }
+
+    pub(crate) fn repair(
+        &mut self,
+        instance: &Instance,
+        config: &DispatchConfig,
+        candidate: &mut Solution,
+        stop: &mut dyn FnMut() -> bool,
+    ) -> RepairOutcome {
+        let start = self.detailed.then(Instant::now);
+        let status = repair(instance, config, candidate, &mut self.stats, stop);
+        self.repair_time += start.map_or(Duration::ZERO, |start| start.elapsed());
+        status
+    }
+}
+
+pub(crate) fn projection_unchanged(
+    previous_routes: Option<&[Vec<i64>]>,
+    projected: &ProjectedStart,
+) -> bool {
+    projected.unassigned.is_empty() && previous_routes == Some(projected.routes.as_slice())
+}
+
+pub(crate) fn prepare_warm(
+    instance: &Instance,
+    config: &DispatchConfig,
+    projected: &ProjectedStart,
+    unchanged: bool,
+    work: &mut StartWork,
+    stop: &mut dyn FnMut() -> bool,
+) -> Option<(Solution, WarmStartStatus)> {
+    let mut candidate =
+        work.construct(|| warm_solution(instance, config.fleet, projected, stop))?;
+    if warm_uses_admissible_fleet(instance, config.fleet, &candidate) {
+        #[cfg(feature = "repair-profile")]
+        crate::repair_profile::warm_bypass();
+        candidate.remove_empty(instance);
+    } else {
+        #[cfg(feature = "repair-profile")]
+        crate::repair_profile::site(crate::repair_profile::Site::Warm);
+        if work.repair(instance, config, &mut candidate, stop) != RepairOutcome::Feasible {
+            return None;
+        }
+    }
+    let identical = unchanged
+        && candidate
+            .routes
+            .iter()
+            .filter(|route| !route.is_empty())
+            .map(|route| {
+                route
+                    .iter()
+                    .map(|&node| instance.external_id(node).unwrap())
+            })
+            .zip(projected.routes.iter().filter(|route| !route.is_empty()))
+            .all(|(candidate, projected)| candidate.eq(projected.iter().copied()))
+        && candidate
+            .routes
+            .iter()
+            .filter(|route| !route.is_empty())
+            .count()
+            == projected
+                .routes
+                .iter()
+                .filter(|route| !route.is_empty())
+                .count();
+    let status = if identical {
+        WarmStartStatus::Accepted
+    } else {
+        WarmStartStatus::Repaired
+    };
+    Some((candidate, status))
+}
+
+pub(crate) fn prepare_cold(
+    instance: &Instance,
+    config: &DispatchConfig,
+    first: Option<starts::StartPolicy>,
+    work: &mut StartWork,
+    stop: &mut dyn FnMut() -> bool,
+) -> Option<Solution> {
+    cold_from(instance, config, first, work, stop, 0)
+}
+
+// Cold attempt zero sorts customers deterministically and never advances ConstructionRng.
+// A shared stall therefore resumes at attempt one with the original per-worker seed.
+pub(crate) fn cold_from(
+    instance: &Instance,
+    config: &DispatchConfig,
+    first: Option<starts::StartPolicy>,
+    work: &mut StartWork,
+    stop: &mut dyn FnMut() -> bool,
+    start_attempt: usize,
+) -> Option<Solution> {
+    let mut rng = ConstructionRng(config.engine.seed);
+    for attempt in start_attempt..=config.max_restarts {
+        if stop() {
+            break;
+        }
+        work.restarts = attempt;
+        work.construction_attempts = work.construction_attempts.saturating_add(1);
+        let mut candidate = work.construct(|| match first.filter(|_| attempt == 0) {
+            Some(policy) => policy.cold(instance, config.fleet, config.engine.seed, stop),
+            None => fresh_solution(instance, config.fleet, attempt, &mut rng, stop),
+        })?;
+        #[cfg(feature = "repair-profile")]
+        crate::repair_profile::site(crate::repair_profile::Site::Cold(attempt as u64));
+        match work.repair(instance, config, &mut candidate, stop) {
+            RepairOutcome::Feasible => return Some(candidate),
+            RepairOutcome::Interrupted => break,
+            RepairOutcome::Stalled => {}
+        }
+    }
+    None
 }
 
 fn repair(

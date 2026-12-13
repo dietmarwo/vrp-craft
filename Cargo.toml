@@ -7,6 +7,14 @@ default-run = "ails-rust"
 
 [features]
 move-replay = []
+repair-candidate = []
+repair-experiments = []
+repair-profile = ["repair-experiments"]
+
+[[bin]]
+name = "repair_replay"
+path = "src/bin/repair_replay.rs"
+required-features = ["repair-profile"]
 
 [lib]
 name = "ails_rust"

@@ -15,6 +15,7 @@ pub(super) struct SelectorRun {
     method: Selector,
     parameters: Option<SelectorParameters>,
     rng: SelectorRandom,
+    timed: bool,
     pub(super) calls: u64,
     pub(super) fallbacks: u64,
     pub(super) failure: Option<SelectionError>,
@@ -27,6 +28,7 @@ impl SelectorRun {
         parameters: Option<SelectorParameters>,
         seed: u64,
         traced: bool,
+        timed: bool,
     ) -> Self {
         let mut rng = SelectorRandom::new(seed);
         rng.set_record_draws(traced);
@@ -34,6 +36,7 @@ impl SelectorRun {
             method,
             parameters,
             rng,
+            timed,
             calls: 0,
             fallbacks: 0,
             failure: None,
@@ -52,7 +55,7 @@ impl SelectorRun {
         if stop() {
             return None;
         }
-        let start = Instant::now();
+        let start = self.timed.then(Instant::now);
         self.calls += 1;
         let result = select_for_perturbation_until(
             self.method,
@@ -63,7 +66,9 @@ impl SelectorRun {
             self.parameters,
             stop,
         );
-        self.elapsed += start.elapsed();
+        if let Some(start) = start {
+            self.elapsed += start.elapsed();
+        }
         if trace.write.is_some() {
             for draw in self.rng.take_draws() {
                 trace.emit(TraceEvent::SelectorRng {

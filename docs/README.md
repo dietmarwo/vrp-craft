@@ -28,6 +28,8 @@ Start with the [project README](../README.md) for building, the command line and
 | [Evidence guide](../evidence/README.md) | Where each result lives and the command that reproduces it |
 | [Public benchmarks](../benchmarks/public/README.md) | CVRPLIB X and AGS runs, Java and HGS baselines, clock conventions |
 | [Dispatch contract](../benchmarks/dispatch-contract.md) | The fixed-fleet protocol frozen before any tuning |
+| [Eight-worker results](../evidence/parallel8/README.md) | Selection, qualification, memory, latency and limitations |
+| [Eight-worker benchmark](../benchmarks/parallel8/README.md) | Eight-process reference, native dispatch strategies, frozen comparison and audit |
 | [Operational benchmark](../benchmarks/operational/README.md) | The held-out dispatch runner, [comparators](../benchmarks/operational/comparators.md) and [preregistration](../benchmarks/operational/preregistration.md) |
 | [Held-out results](../evidence/operational/analysis/results.md) | Paired cost and feasibility tables for the synthetic dispatch days |
 | [Heuristic design](../evolution/README.md) | The offline design campaign, replay and [parameter tuning](../evolution/tuning/README.md) |

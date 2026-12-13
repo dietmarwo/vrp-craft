@@ -150,3 +150,118 @@ fn two_opt_preserves_node_flags_and_reverses_the_cyclic_segment() {
     assert!(!s.node_modified.iter().any(|&flag| flag));
     assert_eq!(s.next(depot), 4);
 }
+
+#[cfg(feature = "repair-experiments")]
+fn assert_same_state(i: &Instance, actual: &Solution, expected: &Solution) {
+    actual.assert_positions();
+    assert_eq!(actual.routes, expected.routes);
+    assert_eq!(actual.modified, expected.modified);
+    assert_eq!(actual.node_modified, expected.node_modified);
+    assert_eq!(actual.f.to_bits(), expected.f.to_bits());
+    for r in 0..actual.routes.len() {
+        assert_eq!(actual.load(r), expected.load(r));
+        assert_eq!(
+            actual.route_cost(r).to_bits(),
+            expected.route_cost(r).to_bits()
+        );
+    }
+    for node in 0..i.size() + actual.routes.len() {
+        assert_eq!(actual.next(node), expected.next(node), "next of {node}");
+        assert_eq!(actual.prev(node), expected.prev(node), "prev of {node}");
+        assert_eq!(
+            actual.route_of(node),
+            expected.route_of(node),
+            "owner of {node}"
+        );
+        assert_eq!(
+            actual.accumulated_demand(node),
+            expected.accumulated_demand(node),
+            "prefix of {node}"
+        );
+    }
+}
+
+#[cfg(feature = "repair-experiments")]
+#[test]
+fn repair_cross_blocks_replay_intermediate_flags_and_costs() {
+    let (i, mut s) = fixture();
+    let _repair = repair_flags::Scope::enter();
+    s.modified.fill(false);
+    s.node_modified.fill(false);
+    s.node_modified[2] = true;
+    for ra in 0..s.routes.len() {
+        for rb in 0..s.routes.len() {
+            if ra == rb {
+                continue;
+            }
+            for a in anchors(&s, ra) {
+                for b in anchors(&s, rb) {
+                    let movement = Move::Cross { a, b };
+                    let inverted = Move::CrossInverted { a, b };
+                    for step in [movement, inverted] {
+                        let mut expected = s.clone();
+                        repair_flags::set_mask(0);
+                        let delta = step.apply(&mut expected, &i);
+                        for mask in [1 << 15, (1 << 14) | (1 << 15) | (1 << 16)] {
+                            let mut actual = s.clone();
+                            repair_flags::set_mask(mask);
+                            assert_eq!(step.apply(&mut actual, &i).to_bits(), delta.to_bits());
+                            assert_same_state(&i, &actual, &expected);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    repair_flags::set_mask(0);
+}
+
+#[cfg(feature = "repair-experiments")]
+#[test]
+fn repair_suffix_and_position_tracking_survive_slot_and_depot_edits() {
+    let (i, before) = fixture();
+    let _repair = repair_flags::Scope::enter();
+    fn edit(i: &Instance, s: &mut Solution, mask: u32) -> Vec<Solution> {
+        repair_flags::set_mask(mask);
+        let mut observed = Vec::new();
+        s.remove(4, i);
+        observed.push(s.clone());
+        let destination = s.depot(3);
+        s.insert_after(4, destination, i);
+        observed.push(s.clone());
+        s.remove(4, i);
+        observed.push(s.clone());
+        s.insert_after(4, 2, i);
+        observed.push(s.clone());
+        let depot = s.depot(0);
+        Move::Shift { a: depot, b: 4 }.apply(s, i);
+        Move::Cross { a: 4, b: 5 }.apply(s, i);
+        s.invert_route(1, i);
+        observed.push(s.clone());
+        s.remove(8, i);
+        s.insert_after(8, 2, i);
+        let depot = s.depot(3);
+        s.remove(7, i);
+        s.insert_after(7, depot, i);
+        s.remove_empty(i);
+        observed.push(s.clone());
+        s.remove(7, i);
+        observed.push(s.clone());
+        let new_route = s.add_route();
+        s.insert_after(7, s.depot(new_route), i);
+        observed.push(s.clone());
+        s.rebuild(i);
+        Move::Shift { a: 7, b: 8 }.apply(s, i);
+        observed.push(s.clone());
+        observed
+    }
+
+    let expected = edit(&i, &mut before.clone(), 0);
+    for mask in [1 << 14, 1 << 16, (1 << 14) | (1 << 15) | (1 << 16)] {
+        let actual = edit(&i, &mut before.clone(), mask);
+        for (actual, expected) in actual.iter().zip(&expected) {
+            assert_same_state(&i, actual, expected);
+        }
+    }
+    repair_flags::set_mask(0);
+}

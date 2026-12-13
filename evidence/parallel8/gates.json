@@ -1,0 +1,89 @@
+{
+  "I8_vs_P8": {
+    "15pct_latency_improvement_in_every_small_recurring_cell": "fail",
+    "additional_gain": "fail",
+    "cost_support": "pass",
+    "coverage": "pass",
+    "latency": [
+      {
+        "allowed_increase_ms": 2,
+        "candidate_ms": 12.220659899999994,
+        "deadline_ms": 250,
+        "fleet": "at-most",
+        "gate": "pass",
+        "reference_ms": 12.099488749999995,
+        "start": "cold"
+      },
+      {
+        "allowed_increase_ms": 2,
+        "candidate_ms": 10.572058249999998,
+        "deadline_ms": 1000,
+        "fleet": "at-most",
+        "gate": "pass",
+        "reference_ms": 11.75892055,
+        "start": "cold"
+      },
+      {
+        "allowed_increase_ms": 2,
+        "candidate_ms": 12.420280999999996,
+        "deadline_ms": 250,
+        "fleet": "at-most",
+        "gate": "fail",
+        "reference_ms": 10.28019355,
+        "start": "warm"
+      },
+      {
+        "allowed_increase_ms": 2,
+        "candidate_ms": 13.137624449999999,
+        "deadline_ms": 1000,
+        "fleet": "at-most",
+        "gate": "fail",
+        "reference_ms": 10.5932526,
+        "start": "warm"
+      },
+      {
+        "allowed_increase_ms": 2,
+        "candidate_ms": 10.603873649999999,
+        "deadline_ms": 250,
+        "fleet": "exact",
+        "gate": "pass",
+        "reference_ms": 10.66479025,
+        "start": "cold"
+      },
+      {
+        "allowed_increase_ms": 2,
+        "candidate_ms": 9.7642291,
+        "deadline_ms": 1000,
+        "fleet": "exact",
+        "gate": "pass",
+        "reference_ms": 10.924763,
+        "start": "cold"
+      },
+      {
+        "allowed_increase_ms": 2,
+        "candidate_ms": 9.73215355,
+        "deadline_ms": 250,
+        "fleet": "exact",
+        "gate": "pass",
+        "reference_ms": 11.518940849999998,
+        "start": "warm"
+      },
+      {
+        "allowed_increase_ms": 2,
+        "candidate_ms": 13.2371342,
+        "deadline_ms": 1000,
+        "fleet": "exact",
+        "gate": "pass",
+        "reference_ms": 11.4089745,
+        "start": "warm"
+      }
+    ],
+    "primary_memory_metric": "peak_pss_kb_max",
+    "primary_peak_memory_change_pct": -82.83605139609587,
+    "qualifies": true
+  },
+  "campaign_complete": "pass",
+  "correctness": "pass",
+  "finalist": "I8",
+  "recommendation": "I8"
+}

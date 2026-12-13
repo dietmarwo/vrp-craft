@@ -1,4 +1,4 @@
-use crate::{instance::Instance, solution::Solution};
+use crate::{instance::Instance, repair_flags, solution::Solution};
 
 #[cfg(feature = "move-replay")]
 pub mod replay;
@@ -36,6 +36,7 @@ pub enum Move {
 
 impl Move {
     pub fn cost(self, solution: &Solution, instance: &Instance) -> f64 {
+        crate::repair_count!(cost_evaluations);
         let d = |a, b| instance.dist(solution.id(a), solution.id(b));
         let next = |node| solution.next(node);
         let prev = |node| solution.prev(node);
@@ -120,6 +121,8 @@ impl Move {
 
     pub fn apply(self, solution: &mut Solution, instance: &Instance) -> f64 {
         let delta = self.cost(solution, instance);
+        #[cfg(feature = "repair-profile")]
+        crate::repair_profile::applied_cost(delta);
         #[cfg(feature = "move-replay")]
         let pending = replay::before(self, solution, delta, delta, 0, "intra");
         self.execute(solution, instance, delta);
@@ -137,6 +140,8 @@ impl Move {
         gain: i64,
     ) {
         let delta = self.cost(solution, instance);
+        #[cfg(feature = "repair-profile")]
+        crate::repair_profile::applied_cost(delta);
         let pending = replay::before(self, solution, delta, evaluation, gain, "inter");
         self.execute(solution, instance, delta);
         replay::after(pending, solution);
@@ -161,7 +166,15 @@ impl Move {
                 solution.insert_after(a, pb, instance);
                 solution.insert_after(b, pa, instance);
             }
-            Self::Cross { a, b } => cross(solution, instance, a, b),
+            Self::Cross { a, b } => {
+                if !(repair_flags::enabled(16)
+                    && repair_flags::in_repair()
+                    && instance.has_integer_costs()
+                    && solution.cross_tails(a, b, instance))
+                {
+                    cross(solution, instance, a, b);
+                }
+            }
             Self::CrossInverted { a, b } => {
                 solution.invert_route(solution.route_of(b), instance);
                 cross(solution, instance, a, solution.prev(b));
@@ -203,6 +216,7 @@ fn cross(s: &mut Solution, i: &Instance, a: usize, b: usize) {
 }
 
 fn ring(s: &Solution, route: usize, start: usize) -> Vec<usize> {
+    crate::repair_count!(observed_allocations);
     let mut nodes = Vec::with_capacity(s.routes[route].len() + 1);
     nodes.push(start);
     let mut node = s.next(start);

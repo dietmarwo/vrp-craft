@@ -1,6 +1,6 @@
 //! Route-ordered storage plus indexed links. Each active route has a unique
 //! depot handle; all such handles map to instance index zero.
-use crate::instance::Instance;
+use crate::{instance::Instance, repair_flags};
 
 const DETACHED: usize = usize::MAX;
 
@@ -15,6 +15,7 @@ pub struct Solution {
     prev_node: Vec<usize>,
     owner: Vec<usize>,
     prefix: Vec<i64>,
+    positions: Option<Vec<usize>>,
     loads: Vec<i64>,
     costs: Vec<f64>,
 }
@@ -31,6 +32,7 @@ impl Solution {
             prev_node: vec![DETACHED; dimension],
             owner: vec![DETACHED; dimension],
             prefix: vec![0; dimension],
+            positions: None,
             loads: Vec::new(),
             costs: Vec::new(),
         };
@@ -72,6 +74,11 @@ impl Solution {
     pub fn route_cost(&self, route: usize) -> f64 {
         self.costs[route]
     }
+    #[cfg(feature = "repair-profile")]
+    pub(crate) fn restore_costs(&mut self, objective: f64, costs: Vec<f64>) {
+        self.f = objective;
+        self.costs = costs;
+    }
     pub fn accumulated_demand(&self, node: usize) -> i64 {
         self.prefix[node]
     }
@@ -92,6 +99,8 @@ impl Solution {
     }
 
     fn set_links(&mut self, r: usize, i: &Instance) {
+        crate::repair_count!(link_rebuilds);
+        crate::repair_count!(nodes_relinked, self.routes[r].len() + 1);
         let depot = self.depot(r);
         let mut prev = depot;
         let mut load = 0;
@@ -109,6 +118,95 @@ impl Solution {
         self.prev_node[depot] = prev;
         self.next_node[prev] = depot;
         self.loads[r] = load;
+        self.update_positions(r, 0);
+    }
+
+    fn update_positions(&mut self, route: usize, start: usize) {
+        if let Some(positions) = &mut self.positions {
+            for (offset, &node) in self.routes[route][start..].iter().enumerate() {
+                positions[node] = start + offset;
+            }
+        }
+    }
+
+    #[cfg(all(test, feature = "repair-experiments"))]
+    pub(crate) fn assert_positions(&self) {
+        if let Some(index) = &self.positions {
+            for (node, &position) in index.iter().enumerate() {
+                let owner = self.route_of(node);
+                if owner == DETACHED {
+                    assert_eq!(position, DETACHED);
+                } else {
+                    assert_eq!(self.routes[owner][position], node);
+                }
+            }
+        }
+    }
+
+    fn customer_position(&mut self, route: usize, node: usize) -> usize {
+        if repair_flags::enabled(15) && repair_flags::in_repair() {
+            let positions = self.positions.get_or_insert_with(|| {
+                crate::repair_count!(observed_allocations);
+                let mut positions = vec![DETACHED; self.dimension];
+                for nodes in &self.routes {
+                    for (offset, &customer) in nodes.iter().enumerate() {
+                        positions[customer] = offset;
+                    }
+                }
+                positions
+            });
+            let position = positions[node];
+            debug_assert_eq!(self.routes[route].get(position), Some(&node));
+            position
+        } else {
+            self.routes[route]
+                .iter()
+                .position(|&customer| customer == node)
+                .expect("attached customer")
+        }
+    }
+
+    fn after_position(&mut self, route: usize, after: usize) -> usize {
+        if after == self.depot(route) {
+            0
+        } else {
+            self.customer_position(route, after) + 1
+        }
+    }
+
+    fn set_links_after_edit(&mut self, route: usize, position: usize, i: &Instance, suffix: bool) {
+        if suffix {
+            self.set_links_suffix(route, position, i);
+        } else {
+            self.set_links(route, i);
+        }
+    }
+
+    fn set_links_suffix(&mut self, route: usize, position: usize, i: &Instance) {
+        crate::repair_count!(link_rebuilds);
+        crate::repair_count!(
+            nodes_relinked,
+            self.routes[route].len() - position + 1 + usize::from(position != 0)
+        );
+        let depot = self.depot(route);
+        let mut prev = if position == 0 {
+            depot
+        } else {
+            self.routes[route][position - 1]
+        };
+        let mut load = self.prefix[prev];
+        for &node in &self.routes[route][position..] {
+            self.owner[node] = route;
+            self.prev_node[node] = prev;
+            self.next_node[prev] = node;
+            load += i.demand[node];
+            self.prefix[node] = load;
+            prev = node;
+        }
+        self.prev_node[depot] = prev;
+        self.next_node[prev] = depot;
+        self.loads[route] = load;
+        self.update_positions(route, position);
     }
 
     pub fn rebuild(&mut self, i: &Instance) {
@@ -116,6 +214,9 @@ impl Solution {
         self.prev_node.fill(DETACHED);
         self.next_node.fill(DETACHED);
         self.prefix.fill(0);
+        if let Some(positions) = &mut self.positions {
+            positions.fill(DETACHED);
+        }
         self.f = 0.0;
         for r in 0..self.routes.len() {
             self.set_links(r, i);
@@ -139,11 +240,13 @@ impl Solution {
         let delta = i.dist(self.id(prev), self.id(next))
             - i.dist(node, self.id(prev))
             - i.dist(node, self.id(next));
-        let pos = self.routes[r]
-            .iter()
-            .position(|&x| x == node)
-            .expect("attached customer");
-        self.routes[r].remove(pos);
+        let pos = self.customer_position(r, node);
+        let suffix = repair_flags::enabled(17) && repair_flags::in_repair();
+        if suffix && pos + 1 == self.routes[r].len() {
+            self.routes[r].pop();
+        } else {
+            self.routes[r].remove(pos);
+        }
         self.modified[r] = true;
         for handle in [node, prev, next] {
             self.node_modified[handle] = true;
@@ -152,7 +255,10 @@ impl Solution {
         self.prev_node[node] = DETACHED;
         self.next_node[node] = DETACHED;
         self.prefix[node] = 0;
-        self.set_links(r, i);
+        if let Some(positions) = &mut self.positions {
+            positions[node] = DETACHED;
+        }
+        self.set_links_after_edit(r, pos, i, suffix);
         self.costs[r] += delta;
         self.f += delta;
         delta
@@ -166,25 +272,105 @@ impl Solution {
         let delta = -i.dist(self.id(after), self.id(next))
             + i.dist(node, self.id(after))
             + i.dist(node, self.id(next));
-        let pos = if after == self.depot(r) {
-            0
+        let pos = self.after_position(r, after);
+        let suffix = repair_flags::enabled(17) && repair_flags::in_repair();
+        if suffix && pos == self.routes[r].len() {
+            self.routes[r].push(node);
         } else {
-            self.routes[r]
-                .iter()
-                .position(|&x| x == after)
-                .expect("attached predecessor")
-                + 1
-        };
-        self.routes[r].insert(pos, node);
+            self.routes[r].insert(pos, node);
+        }
+        crate::repair_count!(shifted_customers);
         self.modified[r] = true;
         // Match the three flags touched by Route.addAfter in the Java reference.
         for handle in [node, next, prev] {
             self.node_modified[handle] = true;
         }
-        self.set_links(r, i);
+        self.set_links_after_edit(r, pos, i, suffix);
         self.costs[r] += delta;
         self.f += delta;
         delta
+    }
+
+    /// Apply a bounded ordinary Cross without relinking either route between shifts.
+    pub(crate) fn cross_tails(&mut self, a: usize, b: usize, i: &Instance) -> bool {
+        let ra = self.route_of(a);
+        let rb = self.route_of(b);
+        // A move is atomic with respect to repair's stop checks. Leave larger transfers
+        // on the reference path and bound the work of this experimental implementation.
+        if ra == rb || self.routes[ra].len() + self.routes[rb].len() > 256 {
+            return false;
+        }
+        let cut_a = self.after_position(ra, a);
+        let cut_b = self.after_position(rb, b);
+        let tail_a = &self.routes[ra][cut_a..];
+        let tail_b = &self.routes[rb][cut_b..];
+        let moved = tail_a.len() + tail_b.len();
+        if !(2..=128).contains(&moved) {
+            return false;
+        }
+
+        let depot_a = self.depot(ra);
+        let depot_b = self.depot(rb);
+        let b_next = self.next(b);
+        let b_prev = self.prev(b);
+        let a_prev_after_removal = if a == depot_a { depot_a } else { self.prev(a) };
+        let last_a = tail_a.last().copied().unwrap_or(b);
+        let dimension = self.dimension;
+        let id = |node| if node < dimension { node } else { 0 };
+        let dist = |x, y| i.dist(id(x), id(y));
+
+        // The reference removes each outgoing node from just after the cut, then inserts
+        // it after the previous transfer. Reproduce those exact per-shift FP operations
+        // and the flags of intermediate neighbors before modifying either route vector.
+        for (source, destination, source_anchor, source_depot, tail, mut after, mut prev, next) in [
+            (ra, rb, a, depot_a, tail_a, b, b_prev, b_next),
+            (
+                rb,
+                ra,
+                last_a,
+                depot_b,
+                tail_b,
+                a,
+                a_prev_after_removal,
+                depot_a,
+            ),
+        ] {
+            for (offset, &node) in tail.iter().enumerate() {
+                let successor = tail.get(offset + 1).copied().unwrap_or(source_depot);
+                let remove = dist(source_anchor, successor)
+                    - dist(node, source_anchor)
+                    - dist(node, successor);
+                let insert = -dist(after, next) + dist(node, after) + dist(node, next);
+                self.costs[source] += remove;
+                self.f += remove;
+                self.costs[destination] += insert;
+                self.f += insert;
+                for handle in [node, source_anchor, successor, next, prev] {
+                    self.node_modified[handle] = true;
+                }
+                prev = after;
+                after = node;
+            }
+        }
+
+        let (left, right) = self.routes.split_at_mut(ra.max(rb));
+        let (route_a, route_b) = if ra < rb {
+            (&mut left[ra], &mut right[0])
+        } else {
+            (&mut right[0], &mut left[rb])
+        };
+        if cut_a < route_a.len() {
+            crate::repair_count!(observed_allocations);
+        }
+        let outgoing = route_a.split_off(cut_a);
+        route_a.extend(route_b.drain(cut_b..));
+        route_b.extend(outgoing);
+        self.modified[ra] = true;
+        self.modified[rb] = true;
+        self.set_links(ra, i);
+        self.set_links(rb, i);
+        crate::repair_count!(shifted_customers, moved);
+        true
     }
 
     pub(crate) fn update_route_order(

@@ -2,6 +2,7 @@
 
 | Script | Purpose |
 |---|---|
+| `qualify-parallel8.sh PATH-TO-REFERENCE` | Rust and Java regression suite plus deterministic replay against the pinned executable. See [eight-worker qualification](../benchmarks/parallel8/README.md). |
 | `qualify.sh` | Stages 0–5: tests, release build, round trips, Java differentials and the public route audit |
 | `qualify-final.sh` | Runs `qualify.sh`, then the stage 6–7 checks described at the end of this page |
 | `cli-roundtrip.sh`, `dispatch-roundtrip.sh`, `public-roundtrip.sh` | Individual solve/check round trips used by the two scripts above |

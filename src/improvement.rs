@@ -1,8 +1,8 @@
-use std::collections::HashMap;
-
 use crate::{checker::Fleet, instance::Instance, moves::Move, solution::Solution};
 
+mod candidates;
 mod intra;
+mod repair_scan;
 pub use intra::intra_search;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,8 +49,27 @@ pub fn make_feasible_until(
     epsilon: f64,
     stop: &mut dyn FnMut() -> bool,
 ) -> RepairReport {
-    InterSearch::new(instance, limit_adj, Phase::Repair, epsilon, stop)
-        .repair(solution, fleet, false)
+    let scoped_moves = (15..=18).any(crate::repair_flags::enabled);
+    let _scope = scoped_moves.then(crate::repair_flags::Scope::enter);
+    #[cfg(feature = "repair-profile")]
+    let _profile = crate::repair_profile::begin(solution, instance, limit_adj, fleet, epsilon);
+    let mut guarded;
+    let stop: &mut dyn FnMut() -> bool = if scoped_moves {
+        guarded = || {
+            let _pause = crate::repair_flags::Scope::pause();
+            stop()
+        };
+        &mut guarded
+    } else {
+        stop
+    };
+    let report = InterSearch::new(instance, limit_adj, Phase::Repair, epsilon, stop)
+        .repair(solution, fleet, false);
+    #[cfg(feature = "repair-profile")]
+    crate::repair_profile::remaining_excess(solution, instance.capacity);
+    #[cfg(feature = "repair-profile")]
+    crate::repair_profile::finish(&report, solution);
+    report
 }
 
 pub(crate) fn make_feasible_reference_until(
@@ -136,6 +155,13 @@ struct Candidate {
 }
 
 impl Candidate {
+    fn pair(self) -> (usize, usize) {
+        (
+            self.route_a.min(self.route_b),
+            self.route_a.max(self.route_b),
+        )
+    }
+
     fn touches(self, route: usize) -> bool {
         self.route_a == route || self.route_b == route
     }
@@ -148,15 +174,13 @@ enum Neighborhood {
     Cross,
 }
 
-type RoutePair = (usize, usize);
-
 struct InterSearch<'a> {
     instance: &'a Instance,
     limit_adj: usize,
     phase: Phase,
     epsilon: f64,
-    candidates: HashMap<RoutePair, Candidate>,
-    order: Vec<RoutePair>,
+    candidates: candidates::Candidates,
+    repair_scan: Option<repair_scan::RepairScan>,
     keep_nonempty: bool,
     stop_on_feasible: bool,
     stop: &'a mut dyn FnMut() -> bool,
@@ -176,8 +200,8 @@ impl<'a> InterSearch<'a> {
             limit_adj,
             phase,
             epsilon,
-            candidates: HashMap::new(),
-            order: Vec::new(),
+            candidates: candidates::Candidates::default(),
+            repair_scan: None,
             keep_nonempty: false,
             stop_on_feasible: false,
             stop,
@@ -186,6 +210,16 @@ impl<'a> InterSearch<'a> {
     }
 
     fn repair(&mut self, solution: &mut Solution, fleet: Fleet, reference: bool) -> RepairReport {
+        if !reference {
+            self.candidates.configure(candidates::Options::repair());
+            self.repair_scan = repair_scan::RepairScan::new();
+            if !self.initialize_repair_routes(solution) {
+                return RepairReport {
+                    outcome: RepairOutcome::Interrupted,
+                    moves: self.moves,
+                };
+            }
+        }
         let max_routes = match fleet {
             Fleet::AtMost(limit) | Fleet::Exactly(limit) => limit,
         };
@@ -205,6 +239,8 @@ impl<'a> InterSearch<'a> {
                 break RepairOutcome::Interrupted;
             }
             if !reference && self.capacity_feasible(solution) {
+                #[cfg(feature = "repair-profile")]
+                let _cleanup = crate::repair_profile::time(crate::repair_profile::Region::Cleanup);
                 solution.remove_empty(self.instance);
                 break RepairOutcome::Feasible;
             }
@@ -215,6 +251,8 @@ impl<'a> InterSearch<'a> {
                 if reference && !self.run_intra_routes(solution) {
                     break RepairOutcome::Interrupted;
                 }
+                #[cfg(feature = "repair-profile")]
+                let _cleanup = crate::repair_profile::time(crate::repair_profile::Region::Cleanup);
                 solution.remove_empty(self.instance);
                 break RepairOutcome::Feasible;
             }
@@ -222,6 +260,8 @@ impl<'a> InterSearch<'a> {
                 break RepairOutcome::Stalled;
             }
             solution.add_route();
+            self.track_added_repair_route();
+            crate::repair_count!(new_routes);
             #[cfg(feature = "move-replay")]
             crate::moves::replay::opened(solution.routes.len());
         };
@@ -232,10 +272,19 @@ impl<'a> InterSearch<'a> {
     }
 
     fn capacity_feasible(&self, solution: &Solution) -> bool {
+        if let Some(scan) = self
+            .repair_scan
+            .as_ref()
+            .filter(|scan| scan.counted_overload)
+        {
+            return scan.capacity_feasible();
+        }
         (0..solution.routes.len()).all(|route| solution.load(route) <= self.instance.capacity)
     }
 
     fn restore_nonempty(&mut self, solution: &mut Solution, routes: usize) -> RepairOutcome {
+        #[cfg(feature = "repair-profile")]
+        let _timer = crate::repair_profile::time(crate::repair_profile::Region::Occupancy);
         if solution.routes.len() > routes {
             return RepairOutcome::Stalled;
         }
@@ -244,6 +293,8 @@ impl<'a> InterSearch<'a> {
                 return RepairOutcome::Interrupted;
             }
             solution.add_route();
+            self.track_added_repair_route();
+            crate::repair_count!(new_routes);
         }
         for route in 0..routes {
             if !solution.routes[route].is_empty() {
@@ -264,6 +315,7 @@ impl<'a> InterSearch<'a> {
                         continue;
                     }
                     let movement = Move::Shift { a: node, b: depot };
+                    crate::repair_count!(move_calls[movement]);
                     let delta = movement.cost(solution, self.instance);
                     if delta < best_delta {
                         best = Some(movement);
@@ -274,7 +326,24 @@ impl<'a> InterSearch<'a> {
             let Some(movement) = best else {
                 return RepairOutcome::Stalled;
             };
+            crate::repair_count!(restored_slots);
+            #[cfg(feature = "repair-profile")]
+            crate::repair_profile::applied(
+                movement,
+                best_delta,
+                0,
+                crate::repair_profile::MovePhase::Occupancy,
+            );
+            let donor = self.repair_scan.as_ref().map(|_| {
+                let Move::Shift { a, .. } = movement else {
+                    unreachable!("occupancy shift")
+                };
+                solution.route_of(a)
+            });
             movement.apply(solution, self.instance);
+            if let Some(donor) = donor {
+                self.track_repair_move(solution, donor, route);
+            }
             self.moves += 1;
         }
         RepairOutcome::Feasible
@@ -290,6 +359,8 @@ impl<'a> InterSearch<'a> {
     }
 
     fn run_intra(&mut self, solution: &mut Solution, route: usize) -> bool {
+        #[cfg(feature = "repair-profile")]
+        let _timer = crate::repair_profile::time(crate::repair_profile::Region::Intra);
         intra::intra_search_until(
             solution,
             self.instance,
@@ -301,31 +372,55 @@ impl<'a> InterSearch<'a> {
     }
 
     fn run(&mut self, solution: &mut Solution) -> bool {
+        #[cfg(feature = "repair-profile")]
+        let browse = crate::repair_profile::time(crate::repair_profile::Region::Browse);
+        self.candidates.ensure_routes(solution.routes.len());
         for route in 0..solution.routes.len() {
             if (self.stop)() || (solution.modified[route] && !self.browse(solution, route)) {
                 return false;
             }
         }
+        #[cfg(feature = "repair-profile")]
+        drop(browse);
 
-        while !self.order.is_empty() {
+        while !self.candidates.is_empty() {
             if (self.stop)() {
                 return false;
             }
             // Java's stable sort preserves the previous order of equally ranked pairs.
-            self.order.sort_by(|left, right| {
-                let left = self.candidates[left];
-                let right = self.candidates[right];
-                left.evaluation
-                    .partial_cmp(&right.evaluation)
-                    .expect("candidate evaluation is finite")
-                    .then_with(|| right.gain.cmp(&left.gain))
-            });
-            let best = self.candidates[&self.order[0]];
+            #[cfg(feature = "repair-profile")]
+            let ranking = crate::repair_profile::time(crate::repair_profile::Region::Ranking);
+            let Some(best) = self.candidates.rank_best(self.stop) else {
+                return false;
+            };
+            #[cfg(feature = "repair-profile")]
+            drop(ranking);
+            #[cfg(feature = "repair-profile")]
+            let application =
+                crate::repair_profile::time(crate::repair_profile::Region::Application);
+            #[cfg(feature = "repair-profile")]
+            crate::repair_profile::applied(
+                best.movement,
+                best.evaluation,
+                best.gain,
+                crate::repair_profile::MovePhase::Inter,
+            );
+            #[cfg(feature = "repair-profile")]
+            let mut before = 0;
+            #[cfg(feature = "repair-profile")]
+            crate::repair_profile::count(|c| before = c.shifted_customers);
             #[cfg(not(feature = "move-replay"))]
             best.movement.apply(solution, self.instance);
             #[cfg(feature = "move-replay")]
             best.movement
                 .apply_ranked(solution, self.instance, best.evaluation, best.gain);
+            #[cfg(feature = "repair-profile")]
+            crate::repair_profile::count(|c| c.inter_transfers += c.shifted_customers - before);
+            if self.phase == Phase::Repair {
+                self.track_repair_move(solution, best.route_a, best.route_b);
+            }
+            #[cfg(feature = "repair-profile")]
+            drop(application);
             self.moves += 1;
             if self.phase == Phase::Repair
                 && self.stop_on_feasible
@@ -337,18 +432,27 @@ impl<'a> InterSearch<'a> {
                 return false;
             }
 
-            self.order.retain(|pair| {
-                let candidate = self.candidates[pair];
-                if candidate.touches(best.route_a) || candidate.touches(best.route_b) {
-                    self.candidates.remove(pair);
-                    false
-                } else {
-                    true
-                }
-            });
-            if !self.browse(solution, best.route_a) || !self.browse(solution, best.route_b) {
+            #[cfg(feature = "repair-profile")]
+            let invalidation =
+                crate::repair_profile::time(crate::repair_profile::Region::Invalidation);
+            if !self
+                .candidates
+                .invalidate(best.route_a, best.route_b, self.stop)
+            {
                 return false;
             }
+            #[cfg(feature = "repair-profile")]
+            drop(invalidation);
+            #[cfg(feature = "repair-profile")]
+            let rebrowse = crate::repair_profile::time(crate::repair_profile::Region::Rebrowse);
+            for route in [best.route_a, best.route_b] {
+                crate::repair_count!(rescans);
+                if !self.browse(solution, route) {
+                    return false;
+                }
+            }
+            #[cfg(feature = "repair-profile")]
+            drop(rebrowse);
         }
         !(self.stop)()
     }
@@ -356,6 +460,13 @@ impl<'a> InterSearch<'a> {
     fn browse(&mut self, solution: &Solution, route: usize) -> bool {
         if solution.routes[route].is_empty() {
             return true;
+        }
+        if self
+            .repair_scan
+            .as_ref()
+            .is_some_and(repair_scan::RepairScan::optimized_browse)
+        {
+            return self.browse_repair(solution, route);
         }
         for neighborhood in [
             Neighborhood::Shift,
@@ -391,6 +502,7 @@ impl<'a> InterSearch<'a> {
         }
         let neighbors = &self.instance.knn[solution.id(a)];
         for &b in neighbors.iter().take(self.limit_adj) {
+            crate::repair_count!(knn_visits);
             if b == 0 {
                 if self.phase == Phase::Local && !matches!(neighborhood, Neighborhood::SwapStar) {
                     self.browse_depots(solution, route, a, neighborhood);
@@ -399,12 +511,18 @@ impl<'a> InterSearch<'a> {
             }
 
             let other = solution.route_of(b);
-            if other == route || other == usize::MAX {
+            if other == route {
+                crate::repair_count!(same_route_skips);
+                continue;
+            }
+            if other == usize::MAX {
+                crate::repair_count!(detached_skips);
                 continue;
             }
             let feasible_a = solution.load(route) <= self.instance.capacity;
             let feasible_b = solution.load(other) <= self.instance.capacity;
             if self.phase == Phase::Repair && feasible_a == feasible_b {
+                crate::repair_count!(feasibility_skips);
                 continue;
             }
 
@@ -435,7 +553,9 @@ impl<'a> InterSearch<'a> {
             if (self.stop)() {
                 return;
             }
+            crate::repair_count!(depot_probes);
             if other == route {
+                crate::repair_count!(same_route_skips);
                 continue;
             }
             let feasible_b = solution.load(other) <= self.instance.capacity;
@@ -444,11 +564,15 @@ impl<'a> InterSearch<'a> {
                 Neighborhood::Shift => {
                     if self.phase == Phase::Local || (!feasible_a && feasible_b) {
                         self.consider(solution, Move::Shift { a, b }, route, other);
+                    } else {
+                        crate::repair_count!(feasibility_skips);
                     }
                 }
                 Neighborhood::Cross => {
                     if self.phase == Phase::Local || feasible_a != feasible_b {
                         self.consider_cross(solution, a, b, route, other);
+                    } else {
+                        crate::repair_count!(feasibility_skips);
                     }
                 }
                 Neighborhood::SwapStar => unreachable!("SwapStar excludes depot neighbors"),
@@ -464,6 +588,14 @@ impl<'a> InterSearch<'a> {
         route_a: usize,
         route_b: usize,
     ) {
+        if self
+            .repair_scan
+            .as_ref()
+            .is_some_and(|scan| scan.paired_cross)
+        {
+            self.consider_cross_pair(solution, a, b, route_a, route_b);
+            return;
+        }
         self.consider(solution, Move::Cross { a, b }, route_a, route_b);
         self.consider(solution, Move::CrossInverted { a, b }, route_a, route_b);
     }
@@ -476,17 +608,36 @@ impl<'a> InterSearch<'a> {
         route_a: usize,
         route_b: usize,
     ) {
-        let gain = Move::Swap { a, b }.gain(solution, self.instance);
+        crate::repair_count!(swap_star_calls);
+        let gain = self.candidate_gain(solution, Move::Swap { a, b }, route_a, route_b);
         if self.eligible_gain(gain) {
-            let prev_a = self.best_insertion(solution, a, b, route_b);
-            let prev_b = self.best_insertion(solution, b, a, route_a);
+            let (prev_a, prev_b) = if self
+                .repair_scan
+                .as_ref()
+                .is_some_and(repair_scan::RepairScan::optimized_insertion)
+            {
+                let Some(prev_a) = self.repair_best_insertion(solution, a, b, route_b) else {
+                    return;
+                };
+                let Some(prev_b) = self.repair_best_insertion(solution, b, a, route_a) else {
+                    return;
+                };
+                (prev_a, prev_b)
+            } else {
+                (
+                    self.best_insertion(solution, a, b, route_b),
+                    self.best_insertion(solution, b, a, route_a),
+                )
+            };
             let movement = Move::SwapStar {
                 a,
                 b,
                 prev_a,
                 prev_b,
             };
-            self.record(solution, movement, route_a, route_b, gain);
+            self.record_candidate(solution, movement, route_a, route_b, gain);
+        } else {
+            crate::repair_count!(rejected_gains);
         }
     }
 
@@ -501,6 +652,7 @@ impl<'a> InterSearch<'a> {
         let mut best = depot;
         let mut best_cost = f64::MAX;
         let mut consider = |after| {
+            crate::repair_count!(insertion_probes);
             let a = solution.id(after);
             let b = solution.id(solution.next(after));
             let cost = self.instance.dist(a, node) + self.instance.dist(node, b)
@@ -539,11 +691,53 @@ impl<'a> InterSearch<'a> {
     }
 
     fn consider(&mut self, solution: &Solution, movement: Move, route_a: usize, route_b: usize) {
+        crate::repair_count!(move_calls[movement]);
         if self.keep_nonempty && empties_route(solution, movement, route_a, route_b) {
+            crate::repair_count!(occupancy_rejections);
             return;
         }
-        let gain = movement.gain(solution, self.instance);
+        let gain = self.candidate_gain(solution, movement, route_a, route_b);
         if self.eligible_gain(gain) {
+            self.record_candidate(solution, movement, route_a, route_b, gain);
+        } else {
+            crate::repair_count!(rejected_gains);
+        }
+    }
+
+    fn candidate_gain(
+        &self,
+        solution: &Solution,
+        movement: Move,
+        route_a: usize,
+        route_b: usize,
+    ) -> i64 {
+        if self
+            .repair_scan
+            .as_ref()
+            .is_some_and(|scan| scan.exact_gain)
+        {
+            self.opposite_move_gain(solution, movement, route_a, route_b)
+        } else {
+            movement.gain(solution, self.instance)
+        }
+    }
+
+    fn record_candidate(
+        &mut self,
+        solution: &Solution,
+        movement: Move,
+        route_a: usize,
+        route_b: usize,
+        gain: i64,
+    ) {
+        if self
+            .repair_scan
+            .as_ref()
+            .is_some_and(repair_scan::RepairScan::caches_arcs)
+        {
+            let cost = self.cached_move_cost(solution, movement);
+            self.record_cost(movement, route_a, route_b, gain, cost);
+        } else {
             self.record(solution, movement, route_a, route_b, gain);
         }
     }
@@ -557,36 +751,35 @@ impl<'a> InterSearch<'a> {
         gain: i64,
     ) {
         let cost = movement.cost(solution, self.instance);
-        let pair = (route_a.min(route_b), route_a.max(route_b));
-        let existing = self.candidates.get(&pair);
-        let previous = existing.map_or(f64::from(i32::MAX), |candidate| candidate.evaluation);
-        let (evaluation, rank_gain, replace) = match self.phase {
-            Phase::Local => (
-                cost,
-                0,
-                cost - previous < -self.epsilon && cost < -self.epsilon,
-            ),
+        self.record_cost(movement, route_a, route_b, gain, cost);
+    }
+
+    fn record_cost(
+        &mut self,
+        movement: Move,
+        route_a: usize,
+        route_b: usize,
+        gain: i64,
+        cost: f64,
+    ) {
+        let (evaluation, rank_gain) = match self.phase {
+            Phase::Local => (cost, 0),
             Phase::Repair => {
                 let numerator = if cost >= 0.0 { cost + 1.0 } else { cost };
-                let evaluation = numerator / (gain as f64);
-                (evaluation, gain, evaluation < previous)
+                (numerator / (gain as f64), gain)
             }
         };
-        if replace {
-            if existing.is_none() {
-                self.order.push(pair);
-            }
-            self.candidates.insert(
-                pair,
-                Candidate {
-                    movement,
-                    route_a,
-                    route_b,
-                    evaluation,
-                    gain: rank_gain,
-                },
-            );
-        }
+        self.candidates.record(
+            Candidate {
+                movement,
+                route_a,
+                route_b,
+                evaluation,
+                gain: rank_gain,
+            },
+            self.phase,
+            self.epsilon,
+        );
     }
 }
 

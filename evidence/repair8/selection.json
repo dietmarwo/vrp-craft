@@ -1,0 +1,59 @@
+{
+ "calibration_sha256": "f01461ee6d8d0adee4176e59b17f3e494092cda70788ad19da7a9a176a6b96ba",
+ "experiments": [
+  2,
+  5,
+  8,
+  9,
+  20
+ ],
+ "mask": 524690,
+ "reason": "Ordered capacity lists subsume the feasible Shift skip. Preserve stable slot ranking with bounded triangular indexing. Share the tracked capacity states with neighbor masks up to 64 entries. The joint filter reduces public selection time and repair time, with a small recurring dispatch penalty under review. Insertion caching produced no reliable elapsed benefit in seven repeats.",
+ "selection_evidence": {
+  "compare/combined/result.json": "d114d16457d41cea311b996976a657c6fed7539e1a56128459fd91405c1afbd8",
+  "extra/13/result.json": "83da34a1f39684d597e09aefbbee05827526aa7971c57cddccb6d0d4fdb5461f",
+  "integration/full/result.json": "59940b23b1d7ee23905d196250d9eed134f1936bcc5a00e9ab149b724cb3422e",
+  "integration/without-2/result.json": "c1d826a3d8bdfd6d6114c4ef89b85810e4ac2ef7dfebf5a51d43f63805f6b10b",
+  "integration/without-20/result.json": "dd231bdc0c8ac15063fcf9d2bd69bd8c77675e54f0a99161fd5bacbb00e2667d",
+  "integration/without-5/result.json": "7ee636f17674fcb538483c7b8fff748141c77cb7fd18005e99f09ce0949c782c",
+  "integration/without-8/result.json": "333b0dbf5d2d6d8ff00758e5f125abdd7dc797de0319219c481f10bffba81786",
+  "integration/without-9/result.json": "acb4ccaf00ec56af8062dbe3e15bc8a89d00fe2a0e6a631e985a08ab67da953e",
+  "screen/1/result.json": "839a1267cde3699debd6da3d3c11ef5545403f4af8dc755fda546efdcb678cf9",
+  "screen/10/result.json": "c5e32fd436b25cd6a8f2673071b9d428bbb8ce0ca247ba2d954742aa5f8b59ae",
+  "screen/11/result.json": "8f78ed5210ba4b229b1a28a9e0d6b4bcbf8ee96cde0f81685e22083f91980a11",
+  "screen/12/result.json": "c7381a0e4e38a084be4e56faad315555c1e7fa708fcf50a00a4aecdad6bd6bc7",
+  "screen/13/result.json": "b462a2c8330709fe09d37a7a04c782a9a765daf2e0a92be05cdd8d9357c5410d",
+  "screen/14/result.json": "1a69984b779efb000fd98c5842b89a2c54617bfc9b6b26e4d5783c15550caf1d",
+  "screen/15/result.json": "d7c530baa473e0dd2f88a8a9aeddc454b027012b6e87a7399f8fc8922be9e305",
+  "screen/16/result.json": "58b3f0b2e0886c4b28aa27cdc429fd96f98fa1307db016e6587560b5d246467d",
+  "screen/17/result.json": "b7088cb834e98c5de450626bfcd7320949fdd1cec0ba74204015183ed829a0e9",
+  "screen/18/result.json": "d7b0ed31e0accc0d073e3c27bc906ba4913882eb919dc1ab249f337d25a5cf92",
+  "screen/19-recurring/result.json": "9c80a660ada42138025e85e51e2ccb5a793bfb2a58fb099bef1fca6e97814c78",
+  "screen/19/result.json": "42a1405b63838ac95ee95f3c90d072554f00bc9139812b0eeabbe8551454ecb0",
+  "screen/2/result.json": "01e2f0f54793c72cb32c1e69300eeff234954753e0a4eafc5ccf62850dad9a8f",
+  "screen/20/result.json": "f1058f775ca190ebf211fc653199e8253e7c375aea5b456a9b7a8ac2213f7706",
+  "screen/3/result.json": "62d88716ea94bd1c9a32ebae6f53eecc73e568c59cd29bc159a473bd6ff8b496",
+  "screen/4/result.json": "78a9fc1c8a6a4f5b152f585d0b15d9aaf994f0cf22faf377e274a23d1a8cc576",
+  "screen/5/result.json": "2c8eb55325568c176189d1f9e5e88255efd8cc74f0fef7bae4d2d409e9f3f445",
+  "screen/6/result.json": "932c3c6bfc014af63e826b9fd265fcf4852782e60eb03e1ef1af2a210bf58100",
+  "screen/7/result.json": "057e6e849e19dac6ca0fbe16a174b4c9eb5a2d301054f39edc57dc4ccda97fdc",
+  "screen/8/result.json": "c24ded00a5f0cc48b9801c97b94f7fb514658f60f92dca6bf009f23195f77f97",
+  "screen/9/result.json": "68c425c25f740ade6b8011a049a26fdd3eea607025157b80ac6308a11ac88983"
+ },
+ "selector": "en",
+ "strategy": "independent",
+ "threads": 8,
+ "thresholds": {
+  "elapsed_ratio": 0.9,
+  "latency_max_ms_or_pct": [
+   2,
+   10
+  ],
+  "lower_saving": -0.5,
+  "mean_saving": -0.25,
+  "peak_pss_ratio": 1.1,
+  "repair_ratio": 0.8,
+  "support": 15,
+  "upper_elapsed_ratio": 1.0
+ }
+}

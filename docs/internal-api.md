@@ -53,3 +53,52 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `SearchStats` records iterations, accepted local/repair moves, repair calls and failed repairs, selector calls and fallbacks, selector time and incumbent timing. The production selector requires exactly the requested number of distinct eligible customers before mutating live routes. If raw selection fails, a counted deterministic fallback fills the complete quota. The separate raw replay preserves the appendix order, mask writes, draws and failure behavior.
 
 Within `Solution`, each active route has its own physical depot handle. Use `depot(route)` to obtain it and `id(handle)` to map it to an instance node. Ordered customer vectors and indexed links allow trace comparison and constant-time successor/predecessor access. Use route mutation methods to keep route lists, loads, costs, links and dirty flags consistent.
+
+## Eight workers on one fixed-fleet problem
+
+Pass the same instance, dispatch configuration and optional previous routes used by `solve_dispatch`. The new function borrows all of them. Its fallible callback runs on the calling thread, so it can write one incumbent stream without an extra thread. Keep the callback short. A slow callback takes time from worker 0 and can delay publication of other workers' improvements.
+
+```rust
+use ails_rust::checker::Fleet;
+use ails_rust::dispatch::DispatchConfig;
+use ails_rust::engine::{Budget, EngineConfig};
+use ails_rust::instance::Instance;
+use ails_rust::parallel::{solve_dispatch_parallel, ParallelOptions};
+use ails_rust::selectors::Selector;
+use std::time::{Duration, Instant};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let start = Instant::now();
+    let instance = Instance::read("vendor/ails-java/data/E-n22-k4.vrp", true, 100)?;
+    let config = DispatchConfig {
+        engine: EngineConfig {
+            selector: Some(Selector::En),
+            seed: 41,
+            budget: Budget::Time(Duration::from_secs(1)),
+            ..Default::default()
+        },
+        fleet: Fleet::Exactly(4),
+        max_restarts: 8,
+    };
+    let options = ParallelOptions {
+        started_at: Some(start),
+        ..Default::default()
+    };
+    let result = solve_dispatch_parallel(&instance, &config, None, &options, |event| {
+        eprintln!("worker {} checked cost {}", event.worker_id, event.incumbent.cost);
+        Ok(())
+    })?;
+    if let Some(best) = result.best {
+        println!("cost {} from worker {}", best.incumbent.cost, best.worker_id);
+    } else {
+        println!("{:?}", result.status);
+    }
+    Ok(())
+}
+```
+
+Use `started_at` to charge earlier work, including input loading. Omitting it starts the clock at function entry. Iteration and restart limits apply separately to all eight workers. With `ParallelStrategy::Independent` and `Diverse`, the Rust API uses the supplied selector, including `None` for baseline. The CLI selects EN when the parallel selector is omitted. Leave both selector fields empty for either predefined portfolio.
+
+Each worker owns a search and keeps a private checked best. Publication buffers can replace an intermediate improvement with a newer one. The global sink sees strictly lower costs and may see a different sequence across runs. Final ties prefer smaller worker ID, local iteration and emission index in that order. A fixed-work winner may therefore have different route bytes from the last event at the same cost. Use `result.best` for the final answer. A sink failure, invalid incumbent, fatal selector error or worker failure invalidates the whole attempt.
+
+The optional time-only cooperative strategy lets workers 4–7 import a checked plan after a stall. Imported routes are rebuilt and checked within the same fleet. Workers 0–3 remain independent. Use `profile: true` to examine initial-route duplication, search phases, stall counts and import overhead. Search time and independent verification time use different clocks in the external benchmark. See the [runner guide](../benchmarks/parallel8/README.md).
