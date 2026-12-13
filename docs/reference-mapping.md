@@ -25,6 +25,7 @@ Each row below carries the evidence class required by the plan: observed in the 
 | Independent qualification | Eight-thread process against eight serial processes on the same CPUs | benchmarks/parallel8, evidence/parallel8, scripts/qualify-parallel8.sh |
 | Production adaptation, optional | Faster capacity repair behind the `repair-candidate` feature: ordered capacity lists, cached neighbor positions, stable slot ranking | src/improvement/repair_scan.rs, src/improvement/candidates.rs, src/repair_flags.rs, tests/repair_equivalence.rs, tests/repair_regression.rs |
 | Independent qualification | Repair candidate against the previous eight-thread build at equal work and at equal deadlines | benchmarks/repair8, evidence/repair8, src/repair_profile.rs, src/bin/repair_replay.rs |
+| Production adaptation | Python bindings over the public library API, with no solver logic of their own | bindings/python, python/vrp_craft, python/tests, pyproject.toml |
 
 ## Known differences and their treatment
 

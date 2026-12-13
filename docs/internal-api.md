@@ -104,6 +104,10 @@ Each worker owns a search and keeps a private checked best. Publication buffers 
 
 The optional time-only cooperative strategy lets workers 4–7 import a checked plan after a stall. Imported routes are rebuilt and checked within the same fleet. Workers 0–3 remain independent. Use `profile: true` to examine initial-route duplication, search phases, stall counts and import overhead. Search time and independent verification time use different clocks in the external benchmark. See the [runner guide](../benchmarks/parallel8/README.md).
 
+## Python
+
+The `vrp_craft` package wraps `solve`, `solve_dispatch`, `solve_dispatch_parallel`, the checker and the oracle. It lives in `bindings/python/` as a crate of its own and uses only the public items described on this page. See the [Python API](python-api.md).
+
 ## Build features
 
 The default build has no optional features. It contains the serial solver and eight-worker dispatch with the original repair scan.

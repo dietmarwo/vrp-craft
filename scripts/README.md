@@ -5,6 +5,7 @@
 | `qualify.sh` | Stages 0–5: tests, release build, round trips, Java differentials and the public route audit |
 | `qualify-final.sh` | Runs `qualify.sh`, then the stage 6–7 checks described below. Complete only in a checkout of the stage 0–7 revision |
 | `qualify-parallel8.sh PATH-TO-REFERENCE` | Runs `qualify.sh`, the all-features tests, the eight-thread runner tests and a deterministic replay of every worker against the pinned serial executable. See [eight-thread checks](#eight-thread-and-repair-checks) |
+| `qualify-python.sh` | Lints the bindings crate, builds the `vrp_craft` package into a fresh virtual environment and runs its tests normally and under `python -O`. See [Python package](#python-package) |
 | `cli-roundtrip.sh`, `dispatch-roundtrip.sh`, `public-roundtrip.sh` | Individual solve/check round trips used by the two scripts above |
 | `update-checksums.sh` | Regenerates the root `SHA256SUMS` after a change |
 | `audit-evolution.py`, `archive-operational-run.py` | Recheck stored design-campaign routes and package an operational run |
@@ -83,6 +84,21 @@ PY
 ```
 
 The baseline of the repair study is the first eight-thread revision. It was delivered as a patch and is not a commit of this repository. A default build of the current tree takes the same repair control path, but it is a different executable from the archived baseline. The timed campaigns and their raw records are described in the [eight-thread guide](../benchmarks/parallel8/README.md) and the [repair guide](../benchmarks/repair8/README.md).
+
+## Python package
+
+```sh
+bash scripts/qualify-python.sh
+```
+
+The script needs Python 3.10 or later and network access: pip downloads maturin, and Cargo downloads PyO3 for the bindings crate. The other qualification scripts stay offline.
+
+- **Bindings crate.** `bindings/python/` is a crate of its own with its own `Cargo.lock`. The script runs `cargo fmt --check` and Clippy with `-D warnings` on it.
+- **Tests.** `python/tests/` holds 48 tests. They cover instances from files and arrays, every solve option, statuses and proofs, warm starts, callbacks, eight threads, the checker, the oracle and route files.
+- **Parity.** The tests run `target/release/ails-rust`, or the tool named by `VRP_CRAFT_CLI`, and require byte-identical plans for equal seeds and iteration budgets.
+- **Documentation.** Two tests compare the type stubs and the [Python API](../docs/python-api.md) with the installed package: every public name, argument, attribute and result key must be declared and described.
+
+The bindings do not touch `Cargo.toml`, `Cargo.lock`, `build.rs` or `src/`, so the frozen records above are unaffected.
 
 ## Checksums
 

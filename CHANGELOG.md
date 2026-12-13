@@ -16,17 +16,19 @@ First release.
 - **Command line and library.** The `ails-rust` tool with `solve`, `check` and the candidate commands, and the `ails_rust` library with `solve_dispatch`.
 - **Eight-thread dispatch.** `--threads 8` and `solve_dispatch_parallel` run eight searches in one process on a shared instance, with one deadline and one checked result. `independent` is the qualified strategy; `diverse`, `portfolio`, `portfolio-alternate` and `cooperative` are experimental. Serial solves are the default.
 - **Faster repair, opt-in.** The `repair-candidate` Cargo feature selects a faster capacity-repair scan that returns byte-identical plans at equal work. `repair-experiments` and `repair-profile` are research builds.
+- **Python package.** `vrp_craft`, built with PyO3 from a separate bindings crate. It solves from CVRPLIB files, cost matrices or coordinates and returns the same plans as the command line. It covers fixed and flexible fleets, warm starts, deadlines, eight threads, incumbent callbacks, the checker, the oracle and route files, and ships type stubs. The [Python API](docs/python-api.md) is the reference.
 - **Benchmarks and evidence.**
   - Java/Rust differential harnesses and public CVRPLIB runs.
   - A held-out synthetic dispatch benchmark against OR-Tools Routing and Gurobi.
   - The eight-thread qualification against eight serial processes.
   - The repair study at equal work and at equal deadlines.
   - A comparison with OR-Tools Routing and HiGHS at one and eight threads, with a recheck of two of its cases.
-- **Documentation.** README, library guide, selector reference, reference map, evidence guide, qualification notes, plans and logs.
+- **Documentation.** README, Python API reference, library guide, selector reference, reference map, evidence guide, qualification notes, plans and logs.
 
 ### Notes
 
 - The package and the command-line tool are named `ails-rust`. The package is not published on crates.io; use it as a Git dependency.
+- The Python package is not published on PyPI. Install it from the repository; the build needs Rust.
 - Three records pin the solver sources of the timed studies. `evidence/repair8/build.json` matches this release. The two earlier records describe earlier revisions; see "Reproducing the evidence" in the README.
 - Timed results apply to the hosts, budgets and instances named in each log.
 

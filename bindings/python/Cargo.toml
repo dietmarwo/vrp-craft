@@ -1,0 +1,24 @@
+[package]
+name = "vrp-craft-python"
+version = "0.1.0"
+edition = "2021"
+description = "Python bindings for the vrp-craft fixed-fleet CVRP solver"
+license = "MIT"
+repository = "https://github.com/dietmarwo/vrp-craft"
+publish = false
+
+# A workspace of its own, so that the solver's Cargo.toml and Cargo.lock stay unchanged.
+[workspace]
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[features]
+# Compile the solver with its faster capacity-repair scan. Plans at equal work are identical.
+repair-candidate = ["ails-rust/repair-candidate"]
+
+[dependencies]
+ails-rust = { path = "../.." }
+pyo3 = { version = "0.30.1", features = ["abi3-py310"] }

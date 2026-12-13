@@ -8,7 +8,7 @@
 
 vrp-craft is a Rust port of the AILS-II metaheuristic for the capacitated vehicle routing problem (CVRP), together with the four removal heuristics published for AILS-AHD (seed, PFD, DDD and EN). The port is verified move by move against the Java reference. On top of it sits what a recurring dispatch operation needs: a hard vehicle limit, reoptimization from yesterday's routes, a wall-clock deadline, and a separate checker that recomputes cost, load, coverage and fleet use for each plan.
 
-The crate has no third-party Rust dependencies. The repository is named `vrp-craft`; the Cargo package and command-line tool keep their tested name, `ails-rust`.
+The crate has no third-party Rust dependencies. The repository is named `vrp-craft`; the Cargo package and command-line tool keep their tested name, `ails-rust`. The Python package is `vrp_craft`; its bindings are a separate crate that adds PyO3.
 
 - **Solver.** AILS-II with the baseline removal rule, the four published selectors, and two frozen finalists from this project's own experiments (`designed` and `tuned`).
 - **Fixed fleet.** At most K or exactly K nonempty routes, enforced in construction, repair, local search and incumbent acceptance.
@@ -16,6 +16,7 @@ The crate has no third-party Rust dependencies. The repository is named `vrp-cra
 - **Checker and oracle.** An independent route checker, plus an exhaustive optimum for instances of up to eight customers.
 - **Eight threads.** With `--threads 8`, one process runs eight searches on a shared instance under one deadline and returns one checked plan.
 - **Faster repair, opt-in.** The `repair-candidate` build feature speeds up capacity repair. At equal work it returns byte-identical plans.
+- **Python.** The `vrp_craft` package calls the solver in-process, from a file or from arrays, and returns the same plans as the command line.
 - **Evidence.** Java/Rust differential harnesses, public CVRPLIB runs, a held-out synthetic dispatch benchmark against OR-Tools Routing and Gurobi, two eight-thread studies, and a [comparison with OR-Tools and HiGHS](evidence/open-source-comparison/README.md) at one and eight threads. The raw records for stages 0–7 are in the repository. The later studies include their logs and summaries; their raw trial archives are kept separately.
 
 ## Quick start
@@ -152,6 +153,34 @@ The previous plan uses the same external customer IDs as today's instance. Proje
 
 With `--time-ms`, reading the instance and setup count against the deadline. The solver keeps the last incumbent that was found and checked in time. Deadline checks happen at cooperative points in the search, and instance setup itself is not interruptible, so setup on a very large instance can outlast a short budget.
 
+## Using it from Python
+
+The `vrp_craft` package is built from source with [PyO3](https://pyo3.rs). It needs Python 3.10 or later, Rust 1.85 or later and `sha256sum`.
+
+```sh
+python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.1.0"
+```
+
+From a checkout, `python -m pip install .` does the same.
+
+```python
+import vrp_craft
+
+instance = vrp_craft.Instance.from_file("vendor/ails-java/data/E-n22-k4.vrp")
+result = vrp_craft.solve(instance, exact_routes=4, selector="en", seed=41, iterations=30)
+print(result.status, result.cost, result.vehicles)    # feasible 375 4
+
+report = vrp_craft.check(instance, result.routes, exact_routes=4, cost=result.cost)
+print(report.loads)                                   # [5600, 5900, 5400, 5600]
+```
+
+- **Arrays.** `Instance.from_matrix` and `Instance.from_coordinates` build a problem from Python data, with stable customer IDs if you pass `ids`.
+- **Same plans.** At equal seeds and iteration budgets, `solve` returns exactly the plan that `ails-rust solve` writes. The package tests compare the two.
+- **Same features.** Fixed and flexible fleets, warm starts with `previous`, deadlines with `time_limit`, eight threads with `threads=8`, progress through `on_incumbent`, the checker and the exact oracle.
+- **Statuses, not exit codes.** `result.status` is `feasible`, `no_feasible_found` or `proven_infeasible`, the last with its proof.
+
+The [Python API reference](docs/python-api.md) describes every function, argument and result field. The [package page](python/README.md) has more examples.
+
 ## Using the library
 
 ```toml
@@ -233,6 +262,7 @@ sha256sum --quiet -c SHA256SUMS      # every file matches the recorded digest
 bash scripts/qualify.sh              # stages 0–5: tests, Java differentials, public route audit
 cargo test --locked --all-features --all-targets -- --test-threads=1   # adds the eight-thread and repair tests
 python3 -m unittest discover -s benchmarks/repair8 -p 'test_*.py'
+bash scripts/qualify-python.sh        # the Python package; needs network access for pip and Cargo
 ```
 
 The scripts rebuild and test the project and recheck the stored routes. They do not rerun the timed benchmark campaigns; those figures come from the original frozen runs. See the [qualification notes](scripts/README.md).
@@ -247,13 +277,14 @@ Each timed study pinned the solver source it measured, and the three records ref
 
 `bash scripts/qualify-final.sh` runs the stage 6–7 checks and then verifies the first record, so on this tree it stops at the freeze check. To repeat the complete stage 0–7 qualification, run it in a checkout of `be55b6b`, for example `git worktree add --detach ../vrp-original be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92`. Its live OR-Tools and Gurobi adapter tests are skipped unless the packages pinned in `benchmarks/operational/comparator-requirements.txt` and a usable Gurobi license are installed.
 
-The three records are historical and stay as they are. A change to `Cargo.toml`, `build.rs` or `src/` is a new solver revision that needs its own timed study before any of the recorded figures apply to it. The [eight-thread guide](benchmarks/parallel8/README.md) and the [repair guide](benchmarks/repair8/README.md) describe how to run one. After changing any file, run `bash scripts/update-checksums.sh`.
+The three records are historical and stay as they are. A change to `Cargo.toml`, `build.rs` or `src/` is a new solver revision that needs its own timed study before any of the recorded figures apply to it. The [eight-thread guide](benchmarks/parallel8/README.md) and the [repair guide](benchmarks/repair8/README.md) describe how to run one. The Python bindings are a separate crate under `bindings/python/` with its own lockfile, so they leave the pinned files unchanged. After changing any file, run `bash scripts/update-checksums.sh`.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `src/`, `build.rs`, `tests/`, `fixtures/` | Solver library, command-line tool, checker, oracle and tests |
+| `bindings/python/`, `python/`, `pyproject.toml` | The PyO3 bindings crate, the `vrp_craft` package with its type stubs and tests, and the package build configuration |
 | `candidates/` | The two frozen selector specifications compiled into the default build |
 | `vendor/ails-java/`, `reference-binaries/`, `validation/` | Pinned Java AILS-II source, reference JARs, reconstructed selector reference and parity harnesses |
 | `benchmarks/` | Public CVRPLIB inputs and runners, the HGS adapter, the synthetic dispatch generator, the operational benchmark, and the eight-thread (`parallel8`) and repair (`repair8`) runners |
@@ -265,6 +296,7 @@ The three records are historical and stay as they are. A change to `Cargo.toml`,
 ## Documentation
 
 - [Documentation index](docs/README.md)
+- [Python API](docs/python-api.md) · [Python package page](python/README.md)
 - [Library guide](docs/internal-api.md) · [Selector reference](docs/selector-reference.md) · [Reference map and known differences from Java](docs/reference-mapping.md)
 - [Candidate language](candidates/README.md) · [Heuristic design and replay](evolution/README.md) · [Parameter tuning with fcmaes](evolution/tuning/README.md)
 - [Public benchmarks](benchmarks/public/README.md) · [Dispatch benchmark](benchmarks/operational/README.md) · [Evidence guide](evidence/README.md)
