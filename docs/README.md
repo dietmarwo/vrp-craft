@@ -35,6 +35,8 @@ Start with the [project README](../README.md) for building, the command line and
 | [Eight-thread results](../evidence/parallel8/README.md) | Selection, qualification, memory, latency and limits, with the [gates](../evidence/parallel8/gates.json), [paired costs](../evidence/parallel8/paired.csv) and [summary](../evidence/parallel8/summary.csv) |
 | [Repair benchmark](../benchmarks/repair8/README.md) | The `repair-candidate` build, the 20 research switches, state capture and replay, and the campaign commands |
 | [Repair results](../evidence/repair8/README.md) | The 20 screened changes, the fixed-work and deadline comparisons and the merge gates, with the [gates](../evidence/repair8/gates.json), [fixed-work summary](../evidence/repair8/fixed-summary.json), [paired costs](../evidence/repair8/paired-costs.csv) and [cost losses](../evidence/repair8/cost-losses.csv) |
+| [Comparison with OR-Tools and HiGHS](../evidence/open-source-comparison/README.md) | vrp-craft, OR-Tools Routing and a HiGHS arc model at one and eight threads: plans before the deadline, costs on shared successes, proofs, timing and solver exits |
+| [Recheck of two cases](../evidence/open-source-comparison/recheck.md) | A rerun of X-n101-k25 and X-n573-k30 with vrp-craft alone, and which figures of the comparison it puts in question |
 
 ## Project record
 
@@ -47,5 +49,7 @@ Start with the [project README](../README.md) for building, the command line and
 | [Eight-thread selection rule](../benchmarks/parallel8/selection.md) | The tie-breaking and grouping choices the plan left open |
 | [Eight-thread log](../evidence/parallel8/README.md) | What stages A–G did and found, and the decision for independent EN workers |
 | [Repair log](../evidence/repair8/README.md) | The repair optimization on eight threads: experiments, holdout results, gates and the recommendation to merge |
+| [Comparison log](../evidence/open-source-comparison/README.md) | The comparison with OR-Tools and HiGHS as written, including its measurement rules and execution log |
+| [Changelog](../CHANGELOG.md) and [release steps](../RELEASING.md) | What each release contains, and how a release is made |
 
-The plans and the logs are records. They keep their original wording, including earlier archive names such as `AILS-AHD-Rust-stages-0-7.tar.gz` and the directory name `ails-rust`. The two eight-thread logs also refer to the patch files and evidence archives in which the work was delivered. The patches are merged here. The raw evidence archives are not part of the repository; the summaries under `evidence/parallel8/` and `evidence/repair8/` are. To recover the original stage 0–7 history, run `git clone docs/history/solver-history.bundle`.
+The plans and the logs are records. They keep their original wording, including earlier archive names such as `AILS-AHD-Rust-stages-0-7.tar.gz` and the directory name `ails-rust`. The two eight-thread logs also refer to the patch files and evidence archives in which the work was delivered. The patches are merged here. The raw evidence archives are not part of the repository; the summaries under `evidence/parallel8/` and `evidence/repair8/` are. The comparison log refers to a companion archive with its harness, C++ adapters and trial records. That archive is not part of the repository either. To recover the original stage 0–7 history, run `git clone docs/history/solver-history.bundle`.

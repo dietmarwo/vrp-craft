@@ -16,7 +16,7 @@ The crate has no third-party Rust dependencies. The repository is named `vrp-cra
 - **Checker and oracle.** An independent route checker, plus an exhaustive optimum for instances of up to eight customers.
 - **Eight threads.** With `--threads 8`, one process runs eight searches on a shared instance under one deadline and returns one checked plan.
 - **Faster repair, opt-in.** The `repair-candidate` build feature speeds up capacity repair. At equal work it returns byte-identical plans.
-- **Evidence.** Java/Rust differential harnesses, public CVRPLIB runs, a held-out synthetic dispatch benchmark against OR-Tools Routing and Gurobi, and two eight-thread studies. The raw records for stages 0–7 are in the repository. The eight-thread studies include their summary tables, gates and build records; their raw trial archives are kept separately.
+- **Evidence.** Java/Rust differential harnesses, public CVRPLIB runs, a held-out synthetic dispatch benchmark against OR-Tools Routing and Gurobi, two eight-thread studies, and a [comparison with OR-Tools and HiGHS](evidence/open-source-comparison/README.md) at one and eight threads. The raw records for stages 0–7 are in the repository. The later studies include their logs and summaries; their raw trial archives are kept separately.
 
 ## Quick start
 
@@ -65,6 +65,12 @@ The [eight-thread qualification](evidence/parallel8/README.md) compared eight in
 - Two of the eight small-day latency checks exceeded the 2 ms tail allowance. Both were warm starts with an at-most fleet.
 
 The comparison does not measure speedup over a single thread. The [benchmark guide](benchmarks/parallel8/README.md) has the reproduction commands, and the [plan](benchmarks/parallel8/protocol.md) has the questions and gates that were fixed in advance.
+
+**When to use eight threads.** For short dispatches, one thread is the better default. The [comparison at one and eight threads](evidence/open-source-comparison/README.md) found:
+
+- **Small days:** the same cost at both settings on all 120 feasible trials at one second. The first checked plan arrived after a median 4.7 ms with one thread and 16.6 ms with eight.
+- **Tight fleets:** eight workers can find a start where one runs out of restarts. On X-n101-k25 with 25 vehicles, one thread found no plan on any of three seeds and eight workers found one on two.
+- **Larger days:** on 100 and 250 customers, eight threads cost 8.3% more on average, with a median of 0.43%. Two runs that never improved their first plan account for most of the mean. They are among the results [marked for a recheck](evidence/open-source-comparison/recheck.md).
 
 ### Faster repair for eight-thread runs
 
@@ -184,7 +190,7 @@ The [library guide](docs/internal-api.md) describes the entry points, result fie
 
 ## What the experiments established
 
-The first five rows come from the [complete implementation and verification log](docs/complete-log.md) for stages 0–7. The last two come from the [eight-thread log](evidence/parallel8/README.md) and the [repair log](evidence/repair8/README.md). Each log also records how its figures were measured.
+The first five rows come from the [complete implementation and verification log](docs/complete-log.md) for stages 0–7. The next two come from the [eight-thread log](evidence/parallel8/README.md) and the [repair log](evidence/repair8/README.md), and the last from the [comparison with OR-Tools and HiGHS](evidence/open-source-comparison/README.md). Each log also records how its figures were measured.
 
 | Question | Recorded result |
 |---|---|
@@ -195,8 +201,26 @@ The first five rows come from the [complete implementation and verification log]
 | How soon is a checked plan available? | Median time to the first independently verified plan, including process start, was 5.89 ms cold, against 61.43 ms for Gurobi and 95.64 ms for OR-Tools Routing. |
 | Is one eight-thread process as good as eight solver processes? | On 24 reserved X instances at one second, both returned checked plans in all 120 trials. The single process used 82.8% less peak memory. Its mean cost was 0.088% lower (95% interval −0.011 to +0.240), which does not establish a quality gain. Two of eight small-day latency checks exceeded the allowance. |
 | Does the faster repair pay off with eight threads? | On 20 reserved X instances, the `repair-candidate` build returned identical plans in all 400 fixed-work pairs and cut elapsed time by 41.5% (33.3 to 48.9). At a one-second deadline its mean cost was 0.53% lower (0.28 to 0.81). All 14 merge gates passed. |
+| How does it compare with open-source solvers at one and eight threads? | Against OR-Tools Routing and a HiGHS arc model, vrp-craft most often had a checked plan by the deadline; the counts are in the table below. On the small days it tied OR-Tools in cost on 109 of 114 shared trials at one thread and on 108 of 114 at eight. Only HiGHS proved the infeasible days infeasible. |
 
 The dispatch results come from four small synthetic series and a size-limited Gurobi license. They show that the routing search works at a short deadline. They do not show that changing the selector code helps, and they are no basis for replacing a production solver. The two eight-thread studies ran on eight logical CPUs of one Linux host, with public X instances and synthetic dispatch days. They compare eight-thread configurations with each other, not with a single thread, OR-Tools or Gurobi.
+
+### Against OR-Tools and HiGHS
+
+The [comparison](evidence/open-source-comparison/README.md) ran vrp-craft with the `repair-candidate` build, OR-Tools Routing 9.15 and a compact arc model in HiGHS 1.16.1, each at one and at eight threads, in 1,368 timed trials. Every plan was checked independently, and only plans checked before the deadline count. The table gives the number of trials with such a plan.
+
+| Workload | Trials | vrp-craft 1 | vrp-craft 8 | OR-Tools 1 | OR-Tools 8 | HiGHS 1 | HiGHS 8 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Small feasible days, 1 s | 120 | 120 | 120 | 114 | 114 | 72 | 70 |
+| Larger recurring days, 1 s | 36 | 36 | 36 | 12 | 12 | 6 | 6 |
+| Public E and X, 1 s | 24 | 21 | 23 | 15 | 12 | 3 | 3 |
+| Public E and X, 5 s | 24 | 21 | 23 | 15 | 15 | 5 | 4 |
+
+- **Cost on shared successes.** On the small days vrp-craft and OR-Tools were within 0.1% on average. On the larger recurring days vrp-craft was cheaper in all 12 shared trials at each setting. On the six X cases at five seconds, serial vrp-craft was cheaper than OR-Tools in all nine shared trials, by 4.7% on average.
+- **Proofs.** HiGHS proved all 24 infeasible control trials per setting, and the optimum of E-n13-k4 in all six five-second runs. The route heuristics prove nothing.
+- **Setup of the comparison.** The eight-thread OR-Tools runs are eight independent Routing models in one process. HiGHS solves one mixed-integer model with one or eight threads. A different formulation or a longer budget could change the HiGHS results.
+- **Scope.** Three seeds, one virtual machine and a selected set of cases. This is too little for a general ranking. The harness and the C++ adapters are not in the repository.
+- **Open point.** A [recheck](evidence/open-source-comparison/recheck.md) of vrp-craft alone on another host confirmed the X-n101-k25 result. On X-n573-k30 at one second it found about 51,500 where the comparison reports 77,915, so the X cost averages that include this case need a repeat.
 
 **Not yet measured:** real historical dispatch days with an agreed deadline and minimum worthwhile saving, the full paper-duration public benchmark, and the 1,000-proposal design campaign. The importer and runner for real days are included; see the [historical input contract](benchmarks/operational/operator-input.md).
 
@@ -234,7 +258,7 @@ The three records are historical and stay as they are. A change to `Cargo.toml`,
 | `vendor/ails-java/`, `reference-binaries/`, `validation/` | Pinned Java AILS-II source, reference JARs, reconstructed selector reference and parity harnesses |
 | `benchmarks/` | Public CVRPLIB inputs and runners, the HGS adapter, the synthetic dispatch generator, the operational benchmark, and the eight-thread (`parallel8`) and repair (`repair8`) runners |
 | `evolution/` | Offline heuristic-design campaign, recorded proposals, replay and parameter tuning |
-| `evidence/` | Raw trial records, checked routes, paired analyses and the frozen deployment binary for stages 0–7; logs, gates and summary tables for the two eight-thread studies |
+| `evidence/` | Raw trial records, checked routes, paired analyses and the frozen deployment binary for stages 0–7; logs, gates and summary tables for the two eight-thread studies; the comparison with OR-Tools and HiGHS |
 | `scripts/` | Qualification, round-trip and checksum scripts |
 | `docs/` | Guides, the implementation plan and the logs |
 
@@ -247,13 +271,16 @@ The three records are historical and stay as they are. A change to `Cargo.toml`,
 - [Eight-thread benchmark](benchmarks/parallel8/README.md) · [Repair benchmark](benchmarks/repair8/README.md)
 - [Implementation plan](docs/implementation-plan.md) · [Complete log](docs/complete-log.md) for stages 0–7
 - [Eight-thread plan](benchmarks/parallel8/protocol.md) · [Eight-thread log](evidence/parallel8/README.md) · [Repair log](evidence/repair8/README.md)
+- [Comparison with OR-Tools and HiGHS](evidence/open-source-comparison/README.md) · [Recheck of two cases](evidence/open-source-comparison/recheck.md)
+- [Changelog](CHANGELOG.md) · [Releasing](RELEASING.md)
 
 ## Limits
 
 - One depot, homogeneous capacity, mandatory single-visit customers and one trip per vehicle. Time windows, split deliveries and heterogeneous fleets are not supported.
 - The search needs symmetric costs within the reference objective range. The checker also accepts directed explicit costs.
 - A heuristic search that finds no plan proves nothing; only exit code 4 is a proof of infeasibility.
-- Timing figures describe fresh-process runs on one host, an AMD EPYC 9V45 under Linux. They are not hardware-independent ratios.
+- Timing figures describe fresh-process runs on one host per study, an AMD EPYC 9V45 or 9V74 under Linux. They are not hardware-independent ratios.
+- On a tightly packed instance, construction can run out of restarts. With 25 vehicles on X-n101-k25, one thread with the EN selector returns no plan (exit 3) for seeds 31001 to 31003 within the default eight restarts.
 - Eight-thread dispatch accepts exactly eight threads and needs a fixed fleet. It was measured on eight logical CPUs of one Linux host. Speedup over a single thread was not measured.
 
 ## References and licenses
@@ -264,4 +291,4 @@ vrp-craft is released under the [MIT License](LICENSE).
 - **AILS-AHD.** Xie et al., [arXiv:2602.23092v2](https://arxiv.org/abs/2602.23092v2). The seed, PFD, DDD and EN selectors follow the listings in that paper. The Java version used for comparison here is a reconstruction from those listings, not an author release.
 - **HGS-CVRP.** T. Vidal, [v1.0.0](https://github.com/vidalt/HGS-CVRP/tree/35b32d8e9552074f52444d51ea1fe8aec9055467), included under `benchmarks/public/hgs/upstream/` with its license as a public baseline.
 - **Benchmark instances.** The X and AGS sets are distributed by [CVRPLIB](https://galgos.inf.puc-rio.br/cvrplib/).
-- **Comparators.** OR-Tools Routing and Gurobi are optional, are not redistributed, and are needed only to rerun the live comparisons.
+- **Comparators.** OR-Tools Routing and Gurobi are optional, are not redistributed, and are needed only to rerun the live comparisons of stages 6–7. [OR-Tools 9.15](https://github.com/google/or-tools/releases/tag/v9.15) and [HiGHS 1.16.1](https://github.com/ERGO-Code/HiGHS/releases/tag/v1.16.1) were used through C++ adapters for the open-source comparison.
