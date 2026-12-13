@@ -1,0 +1,21 @@
+{
+  "decisions": {
+    "D8": {
+      "lost_instances": 0,
+      "paired_feasible": 33,
+      "public_feasible_delta": 0,
+      "public_saving_pct": -0.0901937402147146,
+      "qualified_for_confirmation": false,
+      "synthetic_feasible_delta": 0
+    },
+    "H8": {
+      "lost_instances": 0,
+      "paired_feasible": 33,
+      "public_feasible_delta": 0,
+      "public_saving_pct": -0.16762391355114853,
+      "qualified_for_confirmation": false,
+      "synthetic_feasible_delta": 0
+    }
+  },
+  "finalist": "I8"
+}

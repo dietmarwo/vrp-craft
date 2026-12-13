@@ -14,7 +14,9 @@ The crate has no third-party Rust dependencies. The repository is named `vrp-cra
 - **Fixed fleet.** At most K or exactly K nonempty routes, enforced in construction, repair, local search and incumbent acceptance.
 - **Warm starts.** Yesterday's plan is projected onto today's customers by stable ID, then accepted, repaired or rejected.
 - **Checker and oracle.** An independent route checker, plus an exhaustive optimum for instances of up to eight customers.
-- **Evidence.** Java/Rust differential harnesses, public CVRPLIB runs, a held-out synthetic dispatch benchmark against OR-Tools Routing and Gurobi, and the raw records behind every number below.
+- **Eight threads.** With `--threads 8`, one process runs eight searches on a shared instance under one deadline and returns one checked plan.
+- **Faster repair, opt-in.** The `repair-candidate` build feature speeds up capacity repair. At equal work it returns byte-identical plans.
+- **Evidence.** Java/Rust differential harnesses, public CVRPLIB runs, a held-out synthetic dispatch benchmark against OR-Tools Routing and Gurobi, and two eight-thread studies. The raw records for stages 0–7 are in the repository. The eight-thread studies include their summary tables, gates and build records; their raw trial archives are kept separately.
 
 ## Quick start
 
@@ -33,6 +35,53 @@ target/release/ails-rust check "$model" routes.txt --exact-routes 4
 The second command prints `verified cost=375 vehicles=4`. The solver writes the plan to standard output and one line of diagnostics to standard error.
 
 A route file starts with `AILS-ROUTES 1 external-ids`, followed by one `route VEHICLE_ID CUSTOMER_IDS...` line per vehicle and a final `cost VALUE` line. Customer lists leave out the depot; the checker adds both depot legs.
+
+## Using eight threads for a dispatch
+
+One fixed-fleet solve can run eight searches in a single process. Build the release binary as above. The example gives each worker an independent EN search and the whole dispatch a one-second deadline.
+
+```sh
+solver=target/release/ails-rust
+model=vendor/ails-java/data/E-n22-k4.vrp
+out=$(mktemp -d)
+"$solver" solve "$model" --max-routes 4 --seed 41 --threads 8 \
+  --strategy independent --selector en --time-ms 1000 \
+  --incumbents "$out/events" --parallel-stats "$out/stats.json" > "$out/routes"
+"$solver" check "$model" "$out/routes" --max-routes 4
+```
+
+- **Serial stays the default.** Without `--threads 8`, the CLI and the library behave as before.
+- **Shared data, private searches.** The calling thread searches alongside seven scoped threads. All eight share the instance, the costs and the neighbor lists. Routes, random streams and adaptation are private to each worker.
+- **Budgets.** `--iterations` and `--restarts` apply to each worker. `--time-ms` is one deadline for the whole dispatch, including loading the model.
+- **Reproducibility.** With `independent` and an iteration budget, the final plan is the same on every run. With a time budget, thread scheduling can change the result and the order of incumbent events.
+- **Requirements.** The only accepted thread count is eight, and a fleet option is required.
+- **Strategies.** `independent` is the default and the one that was qualified. The others are experimental. `diverse` and `portfolio` cost slightly more than `independent` in selection. `portfolio-alternate` and `cooperative` were only screened during development.
+
+The [eight-thread qualification](evidence/parallel8/README.md) compared eight independent EN workers in one process with eight concurrent copies of the serial EN solver on the same eight CPUs:
+
+- Both returned checked routes on all 120 primary one-second trials.
+- The single process needed 82.8% less peak memory (21.7 against 126.5 MiB of sampled proportional set size).
+- Its mean cost was 0.088% lower, with a 95% interval that includes zero.
+- Two of the eight small-day latency checks exceeded the 2 ms tail allowance. Both were warm starts with an at-most fleet.
+
+The comparison does not measure speedup over a single thread. The [benchmark guide](benchmarks/parallel8/README.md) has the reproduction commands, and the [plan](benchmarks/parallel8/protocol.md) has the questions and gates that were fixed in advance.
+
+### Faster repair for eight-thread runs
+
+On the two largest routine instances, repair during search took about 62% of worker time. The `repair-candidate` build feature replaces that scan with a faster one. It keeps ordered lists of overloaded and under-capacity routes, computes the eligible neighbor positions once per changed route, and ranks candidate moves through stable slots. The algorithm, fleet policy, seeds and checker are unchanged.
+
+```sh
+cargo build --locked --release --features repair-candidate --bin ails-rust
+```
+
+The command line stays the same. The [repair study](evidence/repair8/README.md) compared this build with the previous eight-thread build on 20 reserved X instances:
+
+- **Same plans at equal work.** All 400 matched fixed-work pairs produced identical route bytes and identical work counters for all eight workers.
+- **Less time.** End-to-end elapsed time fell by 41.5% (95% interval 33.3 to 48.9). Repair time fell by 51.7% (45.4 to 57.6).
+- **Slightly cheaper plans at a deadline.** At one second, both builds returned checked plans in all 100 pairs. Mean cost was 0.53% lower with the feature (0.28 to 0.81), because the workers complete more iterations. In 11 of the 100 pairs the cost was higher, by at most 0.26%.
+- **Memory and latency.** Peak memory rose by at most 4.7%. All eight small-day latency checks passed.
+
+The feature is off by default, so that deploying it is an explicit choice. The study used one eight-CPU Linux host and Rust 1.90.0, and it measured eight-thread runs only. The [repair benchmark guide](benchmarks/repair8/README.md) describes the checks, the research switches and the replay commands.
 
 ## Command line
 
@@ -58,8 +107,14 @@ ails-rust candidate-info | candidate-source | candidate-check [designed|tuned]
 | `--incumbents FILE` | Write each checked incumbent as it is found. Requires a fleet option. |
 | `--write-projection FILE` | Write the projected start derived from `--previous`. |
 | `--selector-params NAME=VALUE,...` | Override the constants of a published selector. See the [candidate guide](candidates/README.md). |
+| `--threads 8` | Run eight workers in one process. Requires a fleet option. The selector defaults to `en` in this mode. |
+| `--strategy NAME` | With eight threads: `independent` (default), `diverse`, `portfolio`, `portfolio-alternate` or `cooperative`. The two portfolios choose their own selectors and reject `--selector`. |
+| `--cooperation-base NAME` | Starting strategy for the experimental `cooperative` search, which requires `--time-ms`. |
+| `--portfolio-rotation N` | Development only. Rotate the selector assignment of workers 1–7 by 0 to 6 slots. |
+| `--parallel-stats FILE` | Write per-worker and dispatch diagnostics as JSON. |
+| `--parallel-profile` | Add detailed phase timing to the diagnostics. Use with `--parallel-stats`. |
 
-`--incumbents` and `--write-projection` refuse to overwrite an existing file, so that a rerun cannot destroy earlier results.
+`--incumbents`, `--write-projection` and `--parallel-stats` refuse to overwrite an existing file, so that a rerun cannot destroy earlier results.
 
 | Exit code | Meaning |
 |---:|---|
@@ -68,6 +123,16 @@ ails-rust candidate-info | candidate-source | candidate-check [designed|tuned]
 | 3 | No feasible plan was found within the budget. This is not a proof of infeasibility. |
 | 4 | Infeasibility was proved directly, for example a demand above capacity or total demand above fleet capacity. |
 | 5 | A compiled `designed` selector violated its contract. The run has no result. |
+
+### Build features
+
+| Cargo feature | Effect |
+|---|---|
+| None (default) | The serial solver and eight-thread dispatch with the original repair scan. |
+| `repair-candidate` | The selected repair changes, fixed at compile time. Same plans at equal work, in less time. |
+| `repair-experiments` | Research build. The `REPAIR_MASK` environment variable switches each of the 20 repair experiments on or off for a process. |
+| `repair-profile` | Adds repair counters, timers and state capture to eight-thread solves, and builds the `repair_replay` binary. Includes `repair-experiments`. The diagnostics add overhead, so do not use this build for timing. |
+| `move-replay` | Records applied moves in the `replay` binary for the Java parity harness. |
 
 ## Reoptimizing yesterday's routes
 
@@ -119,7 +184,7 @@ The [library guide](docs/internal-api.md) describes the entry points, result fie
 
 ## What the experiments established
 
-All figures come from the [complete implementation and verification log](docs/complete-log.md), which also records how each was measured.
+The first five rows come from the [complete implementation and verification log](docs/complete-log.md) for stages 0–7. The last two come from the [eight-thread log](evidence/parallel8/README.md) and the [repair log](evidence/repair8/README.md). Each log also records how its figures were measured.
 
 | Question | Recorded result |
 |---|---|
@@ -128,8 +193,10 @@ All figures come from the [complete implementation and verification log](docs/co
 | Did a newly designed selector beat parameter tuning? | No. On the synthetic held-out fixed-fleet workload, the designed and the parameter-tuned selector returned identical checked costs on all 400 mutually feasible one-second trials. On the ordinary recurring days, the published selectors and the AILS-II baseline matched those costs as well. |
 | How does it compare with general solvers at a one-second deadline? | On 12 ordinary synthetic days with 14 to 24 customers, mean route cost was 4.07% lower than Gurobi from a cold start (95% interval 1.25 to 7.11) and 3.60% lower from a warm start (0.78 to 7.18). Against OR-Tools Routing the differences were −0.12% cold and +0.45% warm, with intervals that include zero. At 10 and 60 seconds on the prespecified case, all four solvers returned the same cost and Gurobi proved it optimal. |
 | How soon is a checked plan available? | Median time to the first independently verified plan, including process start, was 5.89 ms cold, against 61.43 ms for Gurobi and 95.64 ms for OR-Tools Routing. |
+| Is one eight-thread process as good as eight solver processes? | On 24 reserved X instances at one second, both returned checked plans in all 120 trials. The single process used 82.8% less peak memory. Its mean cost was 0.088% lower (95% interval −0.011 to +0.240), which does not establish a quality gain. Two of eight small-day latency checks exceeded the allowance. |
+| Does the faster repair pay off with eight threads? | On 20 reserved X instances, the `repair-candidate` build returned identical plans in all 400 fixed-work pairs and cut elapsed time by 41.5% (33.3 to 48.9). At a one-second deadline its mean cost was 0.53% lower (0.28 to 0.81). All 14 merge gates passed. |
 
-The dispatch results come from four small synthetic series and a size-limited Gurobi license. They show that the routing search works at a short deadline. They do not show that changing the selector code helps, and they are no basis for replacing a production solver.
+The dispatch results come from four small synthetic series and a size-limited Gurobi license. They show that the routing search works at a short deadline. They do not show that changing the selector code helps, and they are no basis for replacing a production solver. The two eight-thread studies ran on eight logical CPUs of one Linux host, with public X instances and synthetic dispatch days. They compare eight-thread configurations with each other, not with a single thread, OR-Tools or Gurobi.
 
 **Not yet measured:** real historical dispatch days with an agreed deadline and minimum worthwhile saving, the full paper-duration public benchmark, and the 1,000-proposal design campaign. The importer and runner for real days are included; see the [historical input contract](benchmarks/operational/operator-input.md).
 
@@ -140,12 +207,23 @@ The complete qualification needs Linux, Rust 1.85+, JDK 21, Python 3.10+, C and 
 ```sh
 sha256sum --quiet -c SHA256SUMS      # every file matches the recorded digest
 bash scripts/qualify.sh              # stages 0–5: tests, Java differentials, public route audit
-bash scripts/qualify-final.sh        # all of the above plus design replay, freeze check and dispatch audit
+cargo test --locked --all-features --all-targets -- --test-threads=1   # adds the eight-thread and repair tests
+python3 -m unittest discover -s benchmarks/repair8 -p 'test_*.py'
 ```
 
-The scripts rebuild and test the project and recheck the stored routes. They do not rerun the timed benchmark campaigns; those figures come from the original frozen runs. The live OR-Tools and Gurobi adapter tests are skipped unless the packages pinned in `benchmarks/operational/comparator-requirements.txt` and a usable Gurobi license are installed. See the [qualification notes](scripts/README.md).
+The scripts rebuild and test the project and recheck the stored routes. They do not rerun the timed benchmark campaigns; those figures come from the original frozen runs. See the [qualification notes](scripts/README.md).
 
-`evidence/operational/freeze.json` pins the hashes of `Cargo.toml`, `build.rs`, every file under `src/` and the deployment binary used for the held-out runs. A change to any of them is a new solver revision: `scripts/qualify-final.sh` will report the mismatch until a new freeze is sealed. After changing any other file, run `bash scripts/update-checksums.sh`.
+Each timed study pinned the solver source it measured, and the three records refer to three different revisions:
+
+| Record | Pins | Status on this tree |
+|---|---|---|
+| `evidence/operational/freeze.json` | The serial solver of stages 0–7, commit [`be55b6b`](https://github.com/dietmarwo/vrp-craft/tree/be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92), and its deployment binary | Does not match, because the eight-thread work changed `Cargo.toml` and `src/`. |
+| `evidence/parallel8/freeze.json` | The first eight-thread revision, before the repair work | Does not match, because the repair work changed 13 of its 61 files. |
+| `evidence/repair8/build.json` | The baseline and candidate sources of the repair study | The 46 candidate files match. |
+
+`bash scripts/qualify-final.sh` runs the stage 6–7 checks and then verifies the first record, so on this tree it stops at the freeze check. To repeat the complete stage 0–7 qualification, run it in a checkout of `be55b6b`, for example `git worktree add --detach ../vrp-original be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92`. Its live OR-Tools and Gurobi adapter tests are skipped unless the packages pinned in `benchmarks/operational/comparator-requirements.txt` and a usable Gurobi license are installed.
+
+The three records are historical and stay as they are. A change to `Cargo.toml`, `build.rs` or `src/` is a new solver revision that needs its own timed study before any of the recorded figures apply to it. The [eight-thread guide](benchmarks/parallel8/README.md) and the [repair guide](benchmarks/repair8/README.md) describe how to run one. After changing any file, run `bash scripts/update-checksums.sh`.
 
 ## Repository layout
 
@@ -154,9 +232,9 @@ The scripts rebuild and test the project and recheck the stored routes. They do 
 | `src/`, `build.rs`, `tests/`, `fixtures/` | Solver library, command-line tool, checker, oracle and tests |
 | `candidates/` | The two frozen selector specifications compiled into the default build |
 | `vendor/ails-java/`, `reference-binaries/`, `validation/` | Pinned Java AILS-II source, reference JARs, reconstructed selector reference and parity harnesses |
-| `benchmarks/` | Public CVRPLIB inputs and runners, the HGS adapter, the synthetic dispatch generator and the operational benchmark |
+| `benchmarks/` | Public CVRPLIB inputs and runners, the HGS adapter, the synthetic dispatch generator, the operational benchmark, and the eight-thread (`parallel8`) and repair (`repair8`) runners |
 | `evolution/` | Offline heuristic-design campaign, recorded proposals, replay and parameter tuning |
-| `evidence/` | Raw trial records, checked routes, paired analyses and the frozen deployment binary |
+| `evidence/` | Raw trial records, checked routes, paired analyses and the frozen deployment binary for stages 0–7; logs, gates and summary tables for the two eight-thread studies |
 | `scripts/` | Qualification, round-trip and checksum scripts |
 | `docs/` | Guides, the implementation plan and the logs |
 
@@ -166,7 +244,9 @@ The scripts rebuild and test the project and recheck the stored routes. They do 
 - [Library guide](docs/internal-api.md) · [Selector reference](docs/selector-reference.md) · [Reference map and known differences from Java](docs/reference-mapping.md)
 - [Candidate language](candidates/README.md) · [Heuristic design and replay](evolution/README.md) · [Parameter tuning with fcmaes](evolution/tuning/README.md)
 - [Public benchmarks](benchmarks/public/README.md) · [Dispatch benchmark](benchmarks/operational/README.md) · [Evidence guide](evidence/README.md)
-- [Implementation plan](docs/implementation-plan.md) · [Complete log](docs/complete-log.md)
+- [Eight-thread benchmark](benchmarks/parallel8/README.md) · [Repair benchmark](benchmarks/repair8/README.md)
+- [Implementation plan](docs/implementation-plan.md) · [Complete log](docs/complete-log.md) for stages 0–7
+- [Eight-thread plan](benchmarks/parallel8/protocol.md) · [Eight-thread log](evidence/parallel8/README.md) · [Repair log](evidence/repair8/README.md)
 
 ## Limits
 
@@ -174,6 +254,7 @@ The scripts rebuild and test the project and recheck the stored routes. They do 
 - The search needs symmetric costs within the reference objective range. The checker also accepts directed explicit costs.
 - A heuristic search that finds no plan proves nothing; only exit code 4 is a proof of infeasibility.
 - Timing figures describe fresh-process runs on one host, an AMD EPYC 9V45 under Linux. They are not hardware-independent ratios.
+- Eight-thread dispatch accepts exactly eight threads and needs a fixed fleet. It was measured on eight logical CPUs of one Linux host. Speedup over a single thread was not measured.
 
 ## References and licenses
 

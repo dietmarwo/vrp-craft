@@ -1,7 +1,10 @@
 use ails_rust::checker::{check_routes, Cost, Fleet};
-use ails_rust::dispatch::{solve_dispatch, DispatchConfig, DispatchStatus, WarmStartStatus};
+use ails_rust::dispatch::{
+    solve_dispatch, DispatchConfig, DispatchStatus, ProjectedStart, WarmStartStatus,
+};
 use ails_rust::engine::{solve, Budget, EngineConfig, SearchStats};
 use ails_rust::instance::Instance;
+use ails_rust::parallel::{ParallelOptions, ParallelStrategy};
 use ails_rust::selectors::{candidate, Selector, SelectorParameters};
 use std::collections::BTreeSet;
 use std::fs::File;
@@ -9,18 +12,30 @@ use std::io::{BufWriter, Write};
 use std::time::{Duration, Instant};
 use std::{env, fs, process};
 
+mod parallel_cli;
+#[cfg(feature = "repair-profile")]
+mod repair_cli;
+
+const SOLVE_KNN_LIMIT: usize = 100;
+
 const HELP: &str = "\
 ails-rust solve INSTANCE [--selector baseline|seed|pfd|ddd|en|designed|tuned] [--seed N]
     [--selector-params NAME=VALUE,...]
     [--iterations N | --time-ms N] [--unrounded]
     [--max-routes K | --exact-routes K] [--previous ROUTES] [--restarts N]
     [--incumbents FILE] [--write-projection FILE]
+    [--threads 8 [--strategy independent|diverse|portfolio|portfolio-alternate|cooperative]
+     [--cooperation-base STRATEGY] [--portfolio-rotation 0..6]
+     [--parallel-stats FILE] [--parallel-profile]]
 ails-rust check INSTANCE ROUTES [--max-routes K | --exact-routes K] [--unrounded]
 ails-rust candidate-info|candidate-source|candidate-check [designed|tuned]
 
 Route files contain the header 'AILS-ROUTES 1 external-ids', customer-only
 lines 'route VEHICLE_ID CUSTOMER_IDS...' and 'cost VALUE'. The default solver
 uses the flexible AILS-II fleet policy. Fixed-fleet options enable dispatch.
+Parallel dispatch requires a fixed fleet. It defaults to independent EN searches.
+Iteration and restart limits apply per worker. The time limit is shared.
+Cooperative search requires a time limit. A portfolio sets its own selectors.
 Exit codes: 0 feasible, 2 invalid input/error, 3 no feasible plan found,
 4 proven infeasible, 5 designed selector failure. Diagnostic timings are milliseconds.";
 
@@ -31,10 +46,26 @@ struct Options {
     fleet: Option<Fleet>,
     selector: Option<Selector>,
     selector_parameters: Option<SelectorParameters>,
+    selector_parameter_overrides: Option<String>,
     previous: Option<String>,
     incumbents: Option<String>,
     projection: Option<String>,
     restarts: usize,
+    parallel: Option<ParallelOptions>,
+    parallel_stats: Option<String>,
+    #[cfg(feature = "repair-profile")]
+    repair_output: Option<repair_cli::Request>,
+}
+
+fn parallel_strategy(name: &str) -> Result<ParallelStrategy, String> {
+    match name {
+        "independent" => Ok(ParallelStrategy::Independent),
+        "diverse" => Ok(ParallelStrategy::Diverse),
+        "portfolio" => Ok(ParallelStrategy::Portfolio),
+        "portfolio-alternate" | "finalists" => Ok(ParallelStrategy::PortfolioAlternate),
+        "cooperative" => Ok(ParallelStrategy::Cooperative),
+        _ => Err(format!("unknown parallel strategy {name}")),
+    }
 }
 
 fn options(args: &[String], checking: bool) -> Result<Options, String> {
@@ -45,14 +76,22 @@ fn options(args: &[String], checking: bool) -> Result<Options, String> {
         fleet: None,
         selector: None,
         selector_parameters: None,
+        selector_parameter_overrides: None,
         previous: None,
         incumbents: None,
         projection: None,
         restarts: 8,
+        parallel: None,
+        parallel_stats: None,
+        #[cfg(feature = "repair-profile")]
+        repair_output: None,
     };
     let mut it = args.iter();
     let mut seen = BTreeSet::new();
     let mut parameters = None;
+    let mut parallel = ParallelOptions::default();
+    #[cfg(feature = "repair-profile")]
+    let mut repair = repair_cli::Arguments::default();
     while let Some(flag) = it.next() {
         let group = match flag.as_str() {
             "--iterations" | "--time-ms" => "budget",
@@ -104,6 +143,41 @@ fn options(args: &[String], checking: bool) -> Result<Options, String> {
             "--previous" if !checking => opt.previous = Some(arg()?.clone()),
             "--incumbents" if !checking => opt.incumbents = Some(arg()?.clone()),
             "--write-projection" if !checking => opt.projection = Some(arg()?.clone()),
+            "--threads" if !checking => {
+                if arg()? != "8" {
+                    return Err("parallel dispatch requires --threads 8".into());
+                }
+            }
+            "--strategy" if !checking => parallel.strategy = parallel_strategy(arg()?)?,
+            "--cooperation-base" if !checking => {
+                parallel.cooperation_base = parallel_strategy(arg()?)?;
+            }
+            "--portfolio-rotation" if !checking => {
+                parallel.portfolio_rotation = arg()?.parse().map_err(invalid)?;
+            }
+            "--parallel-profile" if !checking => parallel.profile = true,
+            "--parallel-stats" if !checking => opt.parallel_stats = Some(arg()?.clone()),
+            #[cfg(feature = "repair-profile")]
+            "--repair-stats" if !checking => repair.stats_path = Some(arg()?.clone()),
+            #[cfg(feature = "repair-profile")]
+            "--repair-profile" if !checking => repair.mode = Some(repair_cli::mode(arg()?)?),
+            #[cfg(feature = "repair-profile")]
+            "--repair-sample-every" if !checking => {
+                repair.sample_every = Some(arg()?.parse().map_err(invalid)?);
+            }
+            #[cfg(feature = "repair-profile")]
+            "--capture-repairs" if !checking => repair.capture_path = Some(arg()?.clone()),
+            #[cfg(not(feature = "repair-profile"))]
+            "--repair-stats"
+            | "--repair-profile"
+            | "--repair-sample-every"
+            | "--capture-repairs"
+                if !checking =>
+            {
+                return Err(
+                    "repair diagnostics require a build with --features repair-profile".into(),
+                );
+            }
             _ => return Err(format!("unknown or misplaced option {flag}")),
         }
     }
@@ -120,6 +194,55 @@ fn options(args: &[String], checking: bool) -> Result<Options, String> {
     if opt.projection.is_some() && opt.previous.is_none() {
         return Err("writing a projection requires --previous".into());
     }
+    if seen.contains("--threads") {
+        if opt.fleet.is_none() {
+            return Err("parallel dispatch requires --max-routes or --exact-routes".into());
+        }
+        let cooperative = parallel.strategy == ParallelStrategy::Cooperative;
+        if cooperative {
+            if !matches!(opt.budget, Budget::Time(_)) {
+                return Err("the cooperative strategy requires --time-ms".into());
+            }
+            if parallel.cooperation_base == ParallelStrategy::Cooperative {
+                return Err("--cooperation-base requires independent, diverse, portfolio or portfolio-alternate".into());
+            }
+        } else if seen.contains("--cooperation-base") {
+            return Err("--cooperation-base requires --strategy cooperative".into());
+        }
+        let base = if cooperative {
+            parallel.cooperation_base
+        } else {
+            parallel.strategy
+        };
+        let portfolio = matches!(
+            base,
+            ParallelStrategy::Portfolio | ParallelStrategy::PortfolioAlternate
+        );
+        if seen.contains("--portfolio-rotation") && (!portfolio || parallel.portfolio_rotation > 6)
+        {
+            return Err(
+                "--portfolio-rotation requires a portfolio and a value from 0 through 6".into(),
+            );
+        }
+        if portfolio && (seen.contains("--selector") || parameters.is_some()) {
+            return Err("the portfolio sets its own selectors and parameters".into());
+        }
+        if !portfolio && !seen.contains("--selector") {
+            opt.selector = Some(Selector::En);
+        }
+        opt.parallel = Some(parallel);
+    } else if [
+        "--strategy",
+        "--cooperation-base",
+        "--portfolio-rotation",
+        "--parallel-profile",
+        "--parallel-stats",
+    ]
+    .iter()
+    .any(|flag| seen.contains(flag))
+    {
+        return Err("parallel options require --threads 8".into());
+    }
     if let Some(parameters) = parameters {
         let base = opt
             .selector
@@ -132,6 +255,11 @@ fn options(args: &[String], checking: bool) -> Result<Options, String> {
             })
             .collect::<Result<Vec<_>, _>>()?;
         opt.selector_parameters = Some(SelectorParameters::parse(base.name(), assignments)?);
+        opt.selector_parameter_overrides = Some(parameters.clone());
+    }
+    #[cfg(feature = "repair-profile")]
+    {
+        opt.repair_output = repair.validate(opt.parallel.is_some(), opt.budget)?;
     }
     Ok(opt)
 }
@@ -224,12 +352,36 @@ fn new_output(path: &str) -> Result<File, String> {
     File::create_new(path).map_err(|e| format!("{path}: {e}"))
 }
 
+fn write_projection(path: &str, p: &ProjectedStart) -> Result<(), String> {
+    fn write(w: &mut impl Write, p: &ProjectedStart) -> std::io::Result<()> {
+        writeln!(w, "AILS-PROJECTION 1 external-ids")?;
+        for (idx, route) in p.routes.iter().enumerate() {
+            write!(w, "route {}", idx + 1)?;
+            for node in route {
+                write!(w, " {node}")?;
+            }
+            writeln!(w)?;
+        }
+        write!(w, "unassigned")?;
+        for node in &p.unassigned {
+            write!(w, " {node}")?;
+        }
+        writeln!(w)?;
+        w.flush()
+    }
+
+    let mut writer = BufWriter::new(new_output(path)?);
+    write(&mut writer, p).map_err(|error| format!("{path}: {error}"))
+}
+
 fn run(args: &[String]) -> Result<i32, String> {
     if matches!(
         args.first().map(String::as_str),
         Some("--help" | "-h" | "help")
     ) {
         println!("{HELP}");
+        #[cfg(feature = "repair-profile")]
+        println!("{}", repair_cli::HELP);
         return Ok(0);
     }
     if let Some(command @ ("candidate-info" | "candidate-source" | "candidate-check")) =
@@ -280,8 +432,12 @@ fn run(args: &[String]) -> Result<i32, String> {
     let start_arg = if checking { 3 } else { 2 };
     let opt = options(args.get(start_arg..).ok_or(HELP)?, checking)?;
     let clock = Instant::now();
-    let i = Instance::read(path, opt.rounded, if checking { 0 } else { 100 })
-        .map_err(|e| e.to_string())?;
+    let i = Instance::read(
+        path,
+        opt.rounded,
+        if checking { 0 } else { SOLVE_KNN_LIMIT },
+    )
+    .map_err(|e| e.to_string())?;
     if checking {
         let (routes, claim) = read_external_routes(&args[2])?;
         let claimed = if i.has_integer_costs() {
@@ -312,6 +468,17 @@ fn run(args: &[String]) -> Result<i32, String> {
         .as_ref()
         .map(|p| new_output(p).map(BufWriter::new))
         .transpose()?;
+    if let Some(parallel) = &opt.parallel {
+        return parallel_cli::run(
+            &i,
+            &opt,
+            parallel,
+            previous.as_deref(),
+            &mut stream,
+            clock,
+            path,
+        );
+    }
     let setup = clock.elapsed();
     let budget = if let Budget::Time(total) = opt.budget {
         if total <= setup {
@@ -367,25 +534,8 @@ fn run(args: &[String]) -> Result<i32, String> {
             );
             return Ok(5);
         }
-        if let Some(path) = opt.projection {
-            if let Some(p) = &outcome.projected_start {
-                let mut w = BufWriter::new(new_output(&path)?);
-                writeln!(w, "AILS-PROJECTION 1 external-ids").map_err(|e| e.to_string())?;
-                for (idx, r) in p.routes.iter().enumerate() {
-                    write!(w, "route {}", idx + 1).map_err(|e| e.to_string())?;
-                    for n in r {
-                        write!(w, " {n}").map_err(|e| e.to_string())?;
-                    }
-                    writeln!(w).map_err(|e| e.to_string())?;
-                }
-                write!(w, "unassigned").map_err(|e| e.to_string())?;
-                for n in &p.unassigned {
-                    write!(w, " {n}").map_err(|e| e.to_string())?;
-                }
-                writeln!(w)
-                    .and_then(|_| w.flush())
-                    .map_err(|e| e.to_string())?;
-            }
+        if let (Some(path), Some(projection)) = (&opt.projection, &outcome.projected_start) {
+            write_projection(path, projection)?;
         }
         let (status, code) = match outcome.status {
             DispatchStatus::Feasible => ("feasible", 0),

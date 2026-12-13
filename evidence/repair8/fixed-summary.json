@@ -1,0 +1,237 @@
+{
+  "all_case_elapsed": {
+    "cases": 20,
+    "ratio": 0.5850782773498919,
+    "ratio_hi": 0.667111638990342,
+    "ratio_lo": 0.510980314452756,
+    "reduction_pct": 41.49217226501081,
+    "speedup": 1.7091730093441397
+  },
+  "by_size_band": {
+    "100-249": {
+      "all_case_elapsed": {
+        "cases": 6,
+        "ratio": 0.6275975858748419,
+        "ratio_hi": 0.7614511341315385,
+        "ratio_lo": 0.5218471164604527,
+        "reduction_pct": 37.24024141251581,
+        "speedup": 1.5933777033352452
+      },
+      "repair": {
+        "initial_repair_ms": {
+          "cases": 6,
+          "ratio": 0.9170813182460389,
+          "ratio_hi": 1.6247255341859572,
+          "ratio_lo": 0.34422579454688845,
+          "reduction_pct": 8.291868175396111,
+          "speedup": 1.0904158443795877
+        },
+        "repair_ms": {
+          "cases": 6,
+          "ratio": 0.5432603280662649,
+          "ratio_hi": 0.6469551136416071,
+          "ratio_lo": 0.4584829719133116,
+          "reduction_pct": 45.673967193373514,
+          "speedup": 1.840738129286009
+        },
+        "search_repair_ms": {
+          "cases": 6,
+          "ratio": 0.5434951768644608,
+          "ratio_hi": 0.647081781828191,
+          "ratio_lo": 0.45868124692568935,
+          "reduction_pct": 45.65048231355392,
+          "speedup": 1.8399427309902041
+        }
+      },
+      "search_active_elapsed": {
+        "cases": 6,
+        "ratio": 0.6275975858748419,
+        "ratio_hi": 0.7614511341315385,
+        "ratio_lo": 0.5218471164604527,
+        "reduction_pct": 37.24024141251581,
+        "speedup": 1.5933777033352452
+      }
+    },
+    "250-499": {
+      "all_case_elapsed": {
+        "cases": 6,
+        "ratio": 0.6125786860288467,
+        "ratio_hi": 0.7856160099147974,
+        "ratio_lo": 0.45675999069751994,
+        "reduction_pct": 38.74213139711533,
+        "speedup": 1.632443346148203
+      },
+      "repair": {
+        "initial_repair_ms": {
+          "cases": 6,
+          "ratio": 1.0736753511076942,
+          "ratio_hi": 1.6466791457325185,
+          "ratio_lo": 0.6725092783517445,
+          "reduction_pct": -7.367535110769419,
+          "speedup": 0.9313802342284523
+        },
+        "repair_ms": {
+          "cases": 6,
+          "ratio": 0.51092594199359,
+          "ratio_hi": 0.6109143998693811,
+          "ratio_lo": 0.434392573681248,
+          "reduction_pct": 48.907405800641,
+          "speedup": 1.9572308192026504
+        },
+        "search_repair_ms": {
+          "cases": 6,
+          "ratio": 0.5108075398182038,
+          "ratio_hi": 0.6111567374588512,
+          "ratio_lo": 0.43429478116330855,
+          "reduction_pct": 48.91924601817962,
+          "speedup": 1.9576844937643239
+        }
+      },
+      "search_active_elapsed": {
+        "cases": 6,
+        "ratio": 0.6125786860288467,
+        "ratio_hi": 0.7856160099147974,
+        "ratio_lo": 0.45675999069751994,
+        "reduction_pct": 38.74213139711533,
+        "speedup": 1.632443346148203
+      }
+    },
+    "500-749": {
+      "all_case_elapsed": {
+        "cases": 6,
+        "ratio": 0.5642067793890564,
+        "ratio_hi": 0.7269337530944537,
+        "ratio_lo": 0.4286490531400721,
+        "reduction_pct": 43.57932206109436,
+        "speedup": 1.7723998302233028
+      },
+      "repair": {
+        "initial_repair_ms": {
+          "cases": 6,
+          "ratio": 0.6635755705818629,
+          "ratio_hi": 1.4145269077624651,
+          "ratio_lo": 0.2793831649234326,
+          "reduction_pct": 33.64244294181371,
+          "speedup": 1.5069873641115812
+        },
+        "repair_ms": {
+          "cases": 6,
+          "ratio": 0.4517473623705821,
+          "ratio_hi": 0.590172804050412,
+          "ratio_lo": 0.33562474680792176,
+          "reduction_pct": 54.82526376294179,
+          "speedup": 2.213626649090802
+        },
+        "search_repair_ms": {
+          "cases": 6,
+          "ratio": 0.45730182371316813,
+          "ratio_hi": 0.5930295233573586,
+          "ratio_lo": 0.34239378639697066,
+          "reduction_pct": 54.26981762868319,
+          "speedup": 2.1867395845489273
+        }
+      },
+      "search_active_elapsed": {
+        "cases": 6,
+        "ratio": 0.5642067793890564,
+        "ratio_hi": 0.7269337530944537,
+        "ratio_lo": 0.4286490531400721,
+        "reduction_pct": 43.57932206109436,
+        "speedup": 1.7723998302233028
+      }
+    },
+    "750-1000": {
+      "all_case_elapsed": {
+        "cases": 2,
+        "ratio": 0.46056973969873644,
+        "ratio_hi": 0.48940065971127356,
+        "ratio_lo": 0.43343726845670094,
+        "reduction_pct": 53.94302603012635,
+        "speedup": 2.171223842569663
+      },
+      "repair": {
+        "initial_repair_ms": {
+          "cases": 2,
+          "ratio": 0.6360113083031774,
+          "ratio_hi": 1.3470883966435667,
+          "ratio_lo": 0.3002849592479646,
+          "reduction_pct": 36.39886916968226,
+          "speedup": 1.5722990879956404
+        },
+        "repair_ms": {
+          "cases": 2,
+          "ratio": 0.3522683425363918,
+          "ratio_hi": 0.3657137112490429,
+          "ratio_lo": 0.339317289279406,
+          "reduction_pct": 64.77316574636083,
+          "speedup": 2.838745011259969
+        },
+        "search_repair_ms": {
+          "cases": 2,
+          "ratio": 0.35458543268430903,
+          "ratio_hi": 0.36569317810152235,
+          "ratio_lo": 0.34381507941888306,
+          "reduction_pct": 64.5414567315691,
+          "speedup": 2.8201948185793353
+        }
+      },
+      "search_active_elapsed": {
+        "cases": 2,
+        "ratio": 0.46056973969873644,
+        "ratio_hi": 0.48940065971127356,
+        "ratio_lo": 0.43343726845670094,
+        "reduction_pct": 53.94302603012635,
+        "speedup": 2.171223842569663
+      }
+    }
+  },
+  "completed_pairs": 400,
+  "expected_pairs": 400,
+  "expected_search_cases": 20,
+  "mismatches": [],
+  "repair": {
+    "initial_repair_ms": {
+      "cases": 20,
+      "ratio": 0.8411972598853988,
+      "ratio_hi": 1.2248328946572233,
+      "ratio_lo": 0.5517596815509248,
+      "reduction_pct": 15.880274011460116,
+      "speedup": 1.1887818086048398
+    },
+    "repair_ms": {
+      "cases": 20,
+      "ratio": 0.48324329066905763,
+      "ratio_hi": 0.5460394458634975,
+      "ratio_lo": 0.4243584394642878,
+      "reduction_pct": 51.67567093309424,
+      "speedup": 2.0693510273375653
+    },
+    "search_repair_ms": {
+      "cases": 20,
+      "ratio": 0.4853654595021199,
+      "ratio_hi": 0.5474209492625258,
+      "ratio_lo": 0.427259016911005,
+      "reduction_pct": 51.463454049788005,
+      "speedup": 2.0603031806708785
+    }
+  },
+  "repair_zero_pairs": {
+    "initial_repair_ms": {},
+    "repair_ms": {},
+    "search_repair_ms": {}
+  },
+  "repeatable_fixed_slowdowns": [],
+  "search_active_elapsed": {
+    "cases": 20,
+    "ratio": 0.5850782773498919,
+    "ratio_hi": 0.667111638990342,
+    "ratio_lo": 0.510980314452756,
+    "reduction_pct": 41.49217226501081,
+    "speedup": 1.7091730093441397
+  },
+  "status_counts": {
+    "baseline:0": 400,
+    "candidate:0": 400
+  },
+  "supported_search_cases": 20
+}

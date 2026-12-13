@@ -111,6 +111,39 @@ impl SearchStats {
     }
 }
 
+/// Fixed-fleet search progress. Phase times are collected with detailed profiling enabled.
+#[derive(Clone, Debug, Default)]
+pub struct SearchProfile {
+    pub initial_local_time: Duration,
+    pub local_time: Duration,
+    pub repair_time: Duration,
+    pub selector_time: Duration,
+    pub completed_iterations: u64,
+    pub max_stagnant_iterations: u64,
+    pub imports: u64,
+    pub improving_imports: u64,
+}
+
+pub(crate) struct SearchBoundary<'a> {
+    pub(crate) stagnant: u64,
+    pub(crate) reference: &'a Solution,
+    pub(crate) can_import: bool,
+}
+
+pub(crate) type BoundaryHook<'a> = dyn FnMut(SearchBoundary<'_>) -> Option<Solution> + 'a;
+
+pub(crate) struct DispatchInstrumentation<'a> {
+    pub(crate) profile: &'a mut SearchProfile,
+    pub(crate) detailed: bool,
+    pub(crate) boundary: Option<&'a mut BoundaryHook<'a>>,
+    pub(crate) allow_imports: bool,
+    pub(crate) after_initial_local: Option<&'a mut dyn FnMut(&Solution)>,
+    pub(crate) initial_best: Option<&'a Solution>,
+}
+
+const STAGNANT_ITERATIONS: u64 = 100;
+const MAX_IMPORTS: u64 = 2;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SolveError {
     InvalidConfig,
@@ -271,6 +304,9 @@ fn solve_impl(
         reference_phases: true,
         report_repaired: deadline,
         stats,
+        instrumentation: None,
+        last_import: 0,
+        import_pending: false,
     };
     let best = search.run(reference, best);
     search.stats.search_time = start.elapsed().saturating_sub(feasible_time);
@@ -287,14 +323,51 @@ fn solve_impl(
 pub(crate) fn improve_dispatch(
     instance: &Instance,
     config: &EngineConfig,
-    mut initial: Solution,
+    initial: Solution,
     fleet: Fleet,
     stop: &mut dyn FnMut() -> bool,
     emit: &mut dyn FnMut(u64, &Solution),
 ) -> Result<SearchStats, SolveError> {
+    improve_dispatch_impl(instance, config, initial, fleet, stop, emit, None)
+}
+
+pub(crate) fn improve_dispatch_profiled(
+    instance: &Instance,
+    config: &EngineConfig,
+    initial: Solution,
+    fleet: Fleet,
+    stop: &mut dyn FnMut() -> bool,
+    emit: &mut dyn FnMut(u64, &Solution),
+    instrumentation: DispatchInstrumentation<'_>,
+) -> Result<SearchStats, SolveError> {
+    improve_dispatch_impl(
+        instance,
+        config,
+        initial,
+        fleet,
+        stop,
+        emit,
+        Some(instrumentation),
+    )
+}
+
+fn improve_dispatch_impl(
+    instance: &Instance,
+    config: &EngineConfig,
+    mut initial: Solution,
+    fleet: Fleet,
+    stop: &mut dyn FnMut() -> bool,
+    emit: &mut dyn FnMut(u64, &Solution),
+    instrumentation: Option<DispatchInstrumentation<'_>>,
+) -> Result<SearchStats, SolveError> {
     let start = Instant::now();
     validate_config(instance, config)?;
-    let mut best = initial.clone();
+    let mut best = instrumentation
+        .as_ref()
+        .and_then(|hooks| hooks.initial_best)
+        .filter(|retained| retained.f < initial.f)
+        .unwrap_or(&initial)
+        .clone();
     let mut search = Search {
         instance,
         config,
@@ -312,8 +385,12 @@ pub(crate) fn improve_dispatch(
             best_time: Some(Duration::ZERO),
             ..SearchStats::default()
         },
+        instrumentation,
+        last_import: 0,
+        import_pending: false,
     };
     if !(search.stop)() {
+        let phase_start = search.detailed().then(Instant::now);
         let local = local_search_until(
             &mut initial,
             instance,
@@ -322,9 +399,24 @@ pub(crate) fn improve_dispatch(
             config.epsilon,
             search.stop,
         );
+        if let Some(start) = phase_start {
+            search
+                .instrumentation
+                .as_mut()
+                .unwrap()
+                .profile
+                .initial_local_time = start.elapsed();
+        }
         search.stats.accepted_moves += local.moves;
         if local.completed && !(search.stop)() {
             search.consider_incumbent(&initial, &mut best);
+            if let Some(after_local) = search
+                .instrumentation
+                .as_mut()
+                .and_then(|hooks| hooks.after_initial_local.as_mut())
+            {
+                after_local(&initial);
+            }
             search.run(initial, best);
         }
     }
@@ -332,7 +424,7 @@ pub(crate) fn improve_dispatch(
     Ok(search.stats)
 }
 
-struct Search<'a, 'trace> {
+struct Search<'a, 'trace, 'hooks> {
     instance: &'a Instance,
     config: &'a EngineConfig,
     fleet: Fleet,
@@ -343,9 +435,12 @@ struct Search<'a, 'trace> {
     reference_phases: bool,
     report_repaired: bool,
     stats: SearchStats,
+    instrumentation: Option<DispatchInstrumentation<'hooks>>,
+    last_import: u64,
+    import_pending: bool,
 }
 
-impl Search<'_, '_> {
+impl Search<'_, '_, '_> {
     fn run(&mut self, mut reference: Solution, mut best: Solution) -> Solution {
         let instance = self.instance;
         let config = self.config;
@@ -361,6 +456,7 @@ impl Search<'_, '_> {
                 config.selector_parameters,
                 config.seed.wrapping_add(4),
                 self.trace.write.is_some(),
+                self.instrumentation.is_none() || self.detailed(),
             )
         });
         let operators = [Operator::Sequential, Operator::Concentric];
@@ -379,14 +475,7 @@ impl Search<'_, '_> {
         // Java copies the initial reference into bestSolution and leaves bestF at MAX.
         let mut java_best = self.trace.write.is_some().then(|| reference.clone());
         let mut java_best_f = f64::MAX;
-        while instance.size() > 1
-            && config.target.is_none_or(|target| best.f > target)
-            && match config.budget {
-                Budget::Iterations(limit) => self.stats.iterations < limit,
-                Budget::Time(limit) => self.start.elapsed() < limit,
-            }
-            && !(self.stop)()
-        {
+        while self.has_next_iteration(&best) && !(self.stop)() {
             self.stats.iterations += 1;
             self.trace.iteration = self.stats.iterations;
             let mut candidate = reference.clone();
@@ -412,6 +501,9 @@ impl Search<'_, '_> {
             self.trace.state("perturb", &candidate);
             move_phase(self.trace.iteration, "repair");
             self.stats.repair_calls += 1;
+            let phase_start = self.detailed().then(Instant::now);
+            #[cfg(feature = "repair-profile")]
+            crate::repair_profile::site(crate::repair_profile::Site::Search(self.trace.iteration));
             let repair = repair_until(
                 &mut candidate,
                 instance,
@@ -420,6 +512,9 @@ impl Search<'_, '_> {
                 config.epsilon,
                 self.stop,
             );
+            if let Some(start) = phase_start {
+                self.instrumentation.as_mut().unwrap().profile.repair_time += start.elapsed();
+            }
             self.stats.accepted_moves += repair.moves;
             match repair.outcome {
                 RepairOutcome::Interrupted => break,
@@ -429,6 +524,7 @@ impl Search<'_, '_> {
                     if let Some(best) = &java_best {
                         self.trace.state("best", best);
                     }
+                    self.complete_iteration(&mut reference, &best);
                     continue;
                 }
                 RepairOutcome::Feasible => {}
@@ -441,6 +537,7 @@ impl Search<'_, '_> {
                 self.consider_incumbent(&candidate, &mut best);
             }
             move_phase(self.trace.iteration, "local");
+            let phase_start = self.detailed().then(Instant::now);
             let local = local_until(
                 &mut candidate,
                 instance,
@@ -449,6 +546,9 @@ impl Search<'_, '_> {
                 config.epsilon,
                 self.stop,
             );
+            if let Some(start) = phase_start {
+                self.instrumentation.as_mut().unwrap().profile.local_time += start.elapsed();
+            }
             self.stats.accepted_moves += local.moves;
             if !local.completed || (self.stop)() {
                 break;
@@ -481,14 +581,63 @@ impl Search<'_, '_> {
             if let Some(best) = &java_best {
                 self.trace.state("best", best);
             }
+            self.complete_iteration(&mut reference, &best);
         }
         if let Some(selector) = selector {
             self.stats.selector_calls = selector.calls;
             self.stats.selector_fallbacks = selector.fallbacks;
             self.stats.selector_failure = selector.failure;
             self.stats.selector_time = selector.elapsed;
+            if let Some(hooks) = &mut self.instrumentation {
+                hooks.profile.selector_time = selector.elapsed;
+            }
         }
         best
+    }
+
+    fn detailed(&self) -> bool {
+        self.instrumentation
+            .as_ref()
+            .is_some_and(|hooks| hooks.detailed)
+    }
+
+    fn has_next_iteration(&self, best: &Solution) -> bool {
+        self.instance.size() > 1
+            && self.config.target.is_none_or(|target| best.f > target)
+            && match self.config.budget {
+                Budget::Iterations(limit) => self.stats.iterations < limit,
+                Budget::Time(limit) => self.start.elapsed() < limit,
+            }
+    }
+
+    fn complete_iteration(&mut self, reference: &mut Solution, best: &Solution) {
+        let Some(hooks) = &mut self.instrumentation else {
+            return;
+        };
+        let iteration = self.stats.iterations;
+        let stagnant = iteration - self.stats.best_iteration;
+        hooks.profile.completed_iterations += 1;
+        hooks.profile.max_stagnant_iterations = hooks.profile.max_stagnant_iterations.max(stagnant);
+        if stagnant < STAGNANT_ITERATIONS || hooks.boundary.is_none() {
+            return;
+        }
+        let eligible = hooks.allow_imports
+            && hooks.profile.imports < MAX_IMPORTS
+            && iteration - self.last_import >= STAGNANT_ITERATIONS;
+        let can_import = eligible && self.has_next_iteration(best) && !(self.stop)();
+        let hooks = self.instrumentation.as_mut().unwrap();
+        let boundary = hooks.boundary.as_mut().unwrap();
+        let candidate = boundary(SearchBoundary {
+            stagnant,
+            reference,
+            can_import,
+        });
+        if let Some(imported) = candidate.filter(|_| can_import && !(self.stop)()) {
+            *reference = imported;
+            self.last_import = iteration;
+            self.import_pending = true;
+            hooks.profile.imports += 1;
+        }
     }
 
     fn consider_incumbent(&mut self, candidate: &Solution, best: &mut Solution) {
@@ -497,6 +646,14 @@ impl Search<'_, '_> {
             *best = candidate.clone();
             self.stats.best_iteration = self.stats.iterations;
             self.stats.best_time = Some(elapsed);
+            if self.import_pending {
+                self.instrumentation
+                    .as_mut()
+                    .unwrap()
+                    .profile
+                    .improving_imports += 1;
+                self.import_pending = false;
+            }
             (self.emit)(self.stats.iterations, best);
         }
     }
@@ -725,6 +882,174 @@ mod tests {
         assert!(result.stats.first_feasible_time.is_some());
         crate::checker::check_routes(&instance, &result.best.routes, Fleet::AtMost(1), None)
             .unwrap();
+    }
+
+    #[test]
+    fn profiling_preserves_fixed_work_and_reports_initial_local_search() {
+        let instance = reference_fixture();
+        let config = EngineConfig {
+            seed: 41,
+            budget: Budget::Iterations(20),
+            selector: Some(Selector::En),
+            ..EngineConfig::default()
+        };
+        let initial = solve(
+            &instance,
+            &EngineConfig {
+                budget: Budget::Iterations(0),
+                ..config.clone()
+            },
+        )
+        .unwrap()
+        .best;
+        let fleet = Fleet::Exactly(initial.routes.len());
+        let mut expected = Vec::new();
+        let unprofiled = improve_dispatch(
+            &instance,
+            &config,
+            initial.clone(),
+            fleet,
+            &mut || false,
+            &mut |iteration, solution| {
+                expected.push((iteration, solution.f, solution.routes.clone()))
+            },
+        )
+        .unwrap();
+        for detailed in [false, true] {
+            let mut profile = SearchProfile::default();
+            let mut actual = Vec::new();
+            let mut local_reports = 0;
+            let actual_stats = improve_dispatch_profiled(
+                &instance,
+                &config,
+                initial.clone(),
+                fleet,
+                &mut || false,
+                &mut |iteration, solution| {
+                    actual.push((iteration, solution.f, solution.routes.clone()))
+                },
+                DispatchInstrumentation {
+                    profile: &mut profile,
+                    detailed,
+                    boundary: None,
+                    allow_imports: false,
+                    after_initial_local: Some(&mut |local| {
+                        local_reports += 1;
+                        crate::checker::check_routes(&instance, &local.routes, fleet, None)
+                            .unwrap();
+                    }),
+                    initial_best: None,
+                },
+            )
+            .unwrap();
+            assert_eq!(actual, expected);
+            assert_eq!(actual_stats.iterations, unprofiled.iterations);
+            assert_eq!(actual_stats.failed_repairs, unprofiled.failed_repairs);
+            assert_eq!(actual_stats.accepted_moves, unprofiled.accepted_moves);
+            assert_eq!(actual_stats.selector_calls, unprofiled.selector_calls);
+            assert_eq!(
+                actual_stats.selector_fallbacks,
+                unprofiled.selector_fallbacks
+            );
+            assert_eq!(local_reports, 1);
+            assert_eq!(profile.completed_iterations, actual_stats.iterations);
+            if !detailed {
+                assert_eq!(profile.initial_local_time, Duration::ZERO);
+                assert_eq!(profile.local_time, Duration::ZERO);
+                assert_eq!(profile.repair_time, Duration::ZERO);
+                assert_eq!(profile.selector_time, Duration::ZERO);
+            }
+        }
+    }
+
+    #[test]
+    fn replayed_imports_respect_stall_boundaries_and_preserve_own_best() {
+        use crate::{
+            checker::{check_routes, Cost},
+            dispatch::{starts::prepare_import, Incumbent},
+        };
+
+        let instance = Instance::from_matrix(
+            4,
+            vec![0, 1, 1, 1, 1],
+            (0usize..5)
+                .map(|row| (0..5).map(|col| row.abs_diff(col) as u64).collect())
+                .collect(),
+            4,
+        )
+        .unwrap();
+        let fleet = Fleet::Exactly(1);
+        let mut reference =
+            Solution::from_routes(instance.size(), vec![vec![2, 4, 1, 3]], &instance);
+        let mut best = reference.clone();
+        let replay = [(100, vec![2, 1, 3, 4], 10), (200, vec![1, 2, 3, 4], 8)].map(
+            |(iteration, route, cost)| Incumbent {
+                solution: Solution::from_routes(instance.size(), vec![route], &instance),
+                cost: Cost::Integer(cost),
+                iteration,
+            },
+        );
+        let mut offered = Vec::new();
+        let mut boundary = |state: SearchBoundary<'_>| {
+            if !state.can_import {
+                return None;
+            }
+            let donor = replay
+                .iter()
+                .find(|item| item.iteration == state.stagnant)
+                .unwrap();
+            offered.push(state.stagnant);
+            prepare_import(&instance, fleet, state.reference, donor).unwrap()
+        };
+        let config = EngineConfig {
+            budget: Budget::Iterations(320),
+            ..EngineConfig::default()
+        };
+        let mut profile = SearchProfile::default();
+        let mut search = Search {
+            instance: &instance,
+            config: &config,
+            fleet,
+            start: Instant::now(),
+            trace: Trace {
+                iteration: 0,
+                write: None,
+            },
+            stop: &mut || false,
+            emit: &mut |_, _| {},
+            reference_phases: false,
+            report_repaired: true,
+            stats: SearchStats::default(),
+            instrumentation: Some(DispatchInstrumentation {
+                profile: &mut profile,
+                detailed: false,
+                boundary: Some(&mut boundary),
+                allow_imports: true,
+                after_initial_local: None,
+                initial_best: None,
+            }),
+            last_import: 0,
+            import_pending: false,
+        };
+        for iteration in 1..310 {
+            search.stats.iterations = iteration;
+            search.complete_iteration(&mut reference, &best);
+        }
+        assert_eq!(best.routes, [vec![2, 4, 1, 3]]);
+        assert_eq!(
+            check_routes(&instance, &reference.routes, fleet, None)
+                .unwrap()
+                .cost,
+            Cost::Integer(8)
+        );
+        search.stats.iterations = 310;
+        search.consider_incumbent(&reference, &mut best);
+        search.complete_iteration(&mut reference, &best);
+        assert_eq!(offered, [100, 200]);
+        assert_eq!(profile.completed_iterations, 310);
+        assert_eq!(profile.max_stagnant_iterations, 309);
+        assert_eq!(profile.imports, 2);
+        assert_eq!(profile.improving_imports, 1);
     }
 }
 
