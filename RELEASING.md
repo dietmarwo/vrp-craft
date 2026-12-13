@@ -1,10 +1,11 @@
 # Releasing
 
-A release of vrp-craft is a tag on `main` with a GitHub release. Nothing is uploaded to a package registry. The Cargo package `ails-rust` is used as a Git dependency.
+A release of vrp-craft is a tag on `main` with a GitHub release. Nothing is uploaded to a package registry. The Cargo package `ails-rust` is used as a Git dependency, and the Python package `vrp_craft` is installed from the repository.
 
 ## Version and tag
 
 - The tag is `v` followed by the `version` in `Cargo.toml`, for example `v0.1.0`.
+- The Python package takes its version from `bindings/python/Cargo.toml`. Keep it equal to the solver's version, and update `bindings/python/Cargo.lock` with it. The install commands in the README, `python/README.md` and `docs/python-api.md` name the tag; a test checks the one in `docs/python-api.md`.
 - A release that changes no solver source keeps the version only if no tag for it exists yet. Otherwise raise the version.
 - **Raising the version changes `Cargo.toml` and `Cargo.lock`.** `evidence/repair8/build.json` pins both, together with `build.rs`, `src/` and the frozen candidates. After a version change that record no longer matches the tree. Update the table of frozen records in the README and in `scripts/README.md` in the same change. If the solver source changed as well, the recorded timings describe the previous revision and a new timed study is needed before they are quoted for the new one.
 
@@ -18,7 +19,10 @@ A release of vrp-craft is a tag on `main` with a GitHub release. Nothing is uplo
    cargo test --locked --features repair-candidate --all-targets -- --test-threads=1
    bash scripts/qualify.sh
    python3 -m unittest discover -s benchmarks/repair8 -p 'test_*.py'
+   bash scripts/qualify-python.sh
    ```
+
+   The last script needs network access for pip and Cargo.
 
    With a serial reference built from the stage 0–7 revision, also run `bash scripts/qualify-parallel8.sh PATH-TO-REFERENCE`. See the [qualification notes](scripts/README.md).
 
@@ -47,7 +51,15 @@ A release of vrp-craft is a tag on `main` with a GitHub release. Nothing is uplo
    target/release/ails-rust check vendor/ails-java/data/E-n22-k4.vrp routes.txt --exact-routes 4
    ```
 
-   The last command prints `verified cost=375 vehicles=4`.
+   The last command prints `verified cost=375 vehicles=4`. Then install the Python package from the tag into a fresh virtual environment and solve the same instance:
+
+   ```sh
+   python3 -m venv /tmp/vrp-craft-release && /tmp/vrp-craft-release/bin/python -m pip install \
+     "git+https://github.com/dietmarwo/vrp-craft@vX.Y.Z"
+   /tmp/vrp-craft-release/bin/python -c "import vrp_craft as v; i = v.Instance.from_file('vendor/ails-java/data/E-n22-k4.vrp'); print(v.__version__, v.solve(i, exact_routes=4, selector='en', seed=41, iterations=30).cost)"
+   ```
+
+   It prints the version and `375`.
 
 ## Using a release
 
@@ -58,8 +70,13 @@ ails-rust = { git = "https://github.com/dietmarwo/vrp-craft", tag = "v0.1.0" }
 
 Add `features = ["repair-candidate"]` for the faster repair scan.
 
+```sh
+python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.1.0"
+```
+
 ## Not covered
 
 - **crates.io.** The package is not published. Publishing would need a license and a repository field in `Cargo.toml`, and a decision about the package name. Both change a pinned file.
+- **PyPI.** The Python package is not published and no wheels are built. A source distribution would bundle the solver crate, whose `Cargo.toml` has no include list, so it would contain the whole repository. Publishing needs that list, which changes a pinned file, and a wheel build for each platform.
 - **Binaries.** No prebuilt executables are attached. `evidence/operational/deployment/` holds the binary of the stage 0–7 study only.
 - **Continuous integration.** The repository has none. The checks in step 1 are run by hand.

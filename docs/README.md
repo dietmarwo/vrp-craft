@@ -6,6 +6,7 @@ Start with the [project README](../README.md) for building, the command line and
 
 | Page | Read it for |
 |---|---|
+| [Python API](python-api.md) | The `vrp_craft` package: installation, node IDs, every function, argument, result field and exception, and how it maps to the command line |
 | [Library guide](internal-api.md) | Rust entry points, result fields, budgets and timing rules, the eight-worker entry point and the build features |
 | [Candidate language](../candidates/README.md) | The selector specification format, tunable constants and the `candidate-*` commands |
 | [Historical input contract](../benchmarks/operational/operator-input.md) | How to supply real dispatch days and previous routes |
@@ -19,7 +20,7 @@ Start with the [project README](../README.md) for building, the command line and
 | [Java reference build](../validation/java/README.md) | The seeded, instrumented Java AILS-II used for replay |
 | [Java selector integration](../validation/java-ahd/README.md) | The reconstructed Java AILS-AHD reference |
 | [Parity harness](../validation/parity/README.md) | Move-by-move Java/Rust comparison |
-| [Qualification notes](../scripts/README.md) | What `scripts/qualify.sh`, `scripts/qualify-final.sh` and `scripts/qualify-parallel8.sh` run, and which frozen record matches which revision |
+| [Qualification notes](../scripts/README.md) | What `scripts/qualify.sh`, `scripts/qualify-final.sh`, `scripts/qualify-parallel8.sh` and `scripts/qualify-python.sh` run, and which frozen record matches which revision |
 
 ## Benchmarks and evidence
 
