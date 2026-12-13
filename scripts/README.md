@@ -2,9 +2,9 @@
 
 | Script | Purpose |
 |---|---|
-| `qualify-parallel8.sh PATH-TO-REFERENCE` | Rust and Java regression suite plus deterministic replay against the pinned executable. See [eight-worker qualification](../benchmarks/parallel8/README.md). |
 | `qualify.sh` | Stages 0–5: tests, release build, round trips, Java differentials and the public route audit |
-| `qualify-final.sh` | Runs `qualify.sh`, then the stage 6–7 checks described at the end of this page |
+| `qualify-final.sh` | Runs `qualify.sh`, then the stage 6–7 checks described below. Complete only in a checkout of the stage 0–7 revision |
+| `qualify-parallel8.sh PATH-TO-REFERENCE` | Runs `qualify.sh`, the all-features tests, the eight-thread runner tests and a deterministic replay of every worker against the pinned serial executable. See [eight-thread checks](#eight-thread-and-repair-checks) |
 | `cli-roundtrip.sh`, `dispatch-roundtrip.sh`, `public-roundtrip.sh` | Individual solve/check round trips used by the two scripts above |
 | `update-checksums.sh` | Regenerates the root `SHA256SUMS` after a change |
 | `audit-evolution.py`, `archive-operational-run.py` | Recheck stored design-campaign routes and package an operational run |
@@ -39,7 +39,50 @@ Finally, the archive audit recomputes 1,772 public-corpus route sets from the pi
 
 The live OR-Tools and Gurobi adapter tests are skipped when those packages are not installed. To run them, install `benchmarks/operational/comparator-requirements.txt` in a Python environment with a usable Gurobi license and pass its interpreter as `PYTHON=path/to/python bash scripts/qualify-final.sh`.
 
-The freeze check compares `Cargo.toml`, `build.rs`, every file under `src/` and the deployment binary with the hashes in `evidence/operational/freeze.json`. It fails after any change to those files until a new freeze is sealed with `benchmarks/operational/freeze.py`.
+The freeze check compares `Cargo.toml`, `build.rs`, every file under `src/` and the deployment binary with the hashes in `evidence/operational/freeze.json`. That record describes the serial solver of stages 0–7, commit `be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92`. The eight-thread and repair work changed `Cargo.toml` and `src/`, so on the current tree the script stops at this check with `frozen artifact hash mismatch`. The mismatch is the intended signal that the held-out timings belong to the earlier revision. To run the complete final qualification, use a separate checkout of that commit:
+
+```sh
+git worktree add --detach ../vrp-original be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92
+(cd ../vrp-original && bash scripts/qualify-final.sh)
+```
+
+A shallow clone may first need `git fetch --depth 1 origin be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92`.
+
+## Eight-thread and repair checks
+
+These checks need the same tools as `qualify.sh`. They run no timed campaign.
+
+```sh
+git worktree add --detach ../vrp-original be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92   # once
+(cd ../vrp-original && cargo build --release --locked --bin ails-rust)
+bash scripts/qualify-parallel8.sh ../vrp-original/target/release/ails-rust
+python3 -m unittest discover -s benchmarks/repair8 -p 'test_*.py'
+REPAIR_TEST_MASK=262143 cargo test --locked --release --features repair-profile \
+  --test repair_equivalence -- --test-threads=1
+```
+
+`qualify-parallel8.sh` takes the serial solver built from the stage 0–7 revision as its reference. Its replay step runs each of the eight workers' seeds through that reference and requires the same checked route bytes from the eight-thread build. The last two commands cover the repair analysis tools and compare the repair switches with the control path on generated states.
+
+Three records pin solver sources, each for a different revision:
+
+| Record | Revision it describes | Matches the current tree |
+|---|---|---|
+| `evidence/operational/freeze.json` | Stages 0–7, commit `be55b6b` | No |
+| `evidence/parallel8/freeze.json` | The first eight-thread revision, before the repair work | No: 13 of its 61 files changed |
+| `evidence/repair8/build.json` | The repair study's baseline and candidate | The 46 candidate files match |
+
+To confirm the last row:
+
+```sh
+python3 - <<'PY'
+import hashlib, json
+sources = json.load(open("evidence/repair8/build.json"))["builds"]["candidate"]["sources"]
+changed = [p for p, h in sources.items() if hashlib.sha256(open(p, "rb").read()).hexdigest() != h]
+print(len(sources), "files pinned,", len(changed), "changed", changed)
+PY
+```
+
+The baseline of the repair study is the first eight-thread revision. It was delivered as a patch and is not a commit of this repository. A default build of the current tree takes the same repair control path, but it is a different executable from the archived baseline. The timed campaigns and their raw records are described in the [eight-thread guide](../benchmarks/parallel8/README.md) and the [repair guide](../benchmarks/repair8/README.md).
 
 ## Checksums
 

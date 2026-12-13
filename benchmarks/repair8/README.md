@@ -2,6 +2,8 @@
 
 This directory compares two native independent EN dispatches. The starting revision is the eight-thread patch with SHA-256 `71a9d14c47e38e58f71978a98aa759ab2c5d61278b15b23fb5128e42480c3016` applied to `be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92`. Its archived release binary has SHA-256 `edf7b8c8fbfbe2788d836e902da68ab2923f10b3e1a81341aebb87e8c0b27ac0`. Keep this tree separate for the comparison.
 
+That starting revision is not a commit of this repository, because the eight-thread and repair changes were merged together. To rebuild the baseline, apply the eight-thread patch to a checkout of `be55b6b`. Without the patch, a default build of the current tree takes the same control path through repair, but it is not the archived baseline binary. The [repair log](../../evidence/repair8/README.md) has the decision and the results.
+
 ## Run the candidate
 
 The study used Rust 1.90.0. Rust embeds some absolute source paths. A clean rebuild under a different path can produce a different executable hash. Use the archived binaries for a byte-identical audit and record a separate freeze for fresh builds. The ordinary solver accepts its existing options. The `repair-candidate` feature fixes the selected experiments in the binary. `repair-experiments` allows per-process overrides for research. `repair-profile` adds counters, timers and capture with additional overhead. Use a fresh release binary without diagnostics for timed confirmation.

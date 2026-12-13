@@ -6,7 +6,7 @@ Start with the [project README](../README.md) for building, the command line and
 
 | Page | Read it for |
 |---|---|
-| [Library guide](internal-api.md) | Rust entry points, result fields, budgets and timing rules |
+| [Library guide](internal-api.md) | Rust entry points, result fields, budgets and timing rules, the eight-worker entry point and the build features |
 | [Candidate language](../candidates/README.md) | The selector specification format, tunable constants and the `candidate-*` commands |
 | [Historical input contract](../benchmarks/operational/operator-input.md) | How to supply real dispatch days and previous routes |
 
@@ -19,7 +19,7 @@ Start with the [project README](../README.md) for building, the command line and
 | [Java reference build](../validation/java/README.md) | The seeded, instrumented Java AILS-II used for replay |
 | [Java selector integration](../validation/java-ahd/README.md) | The reconstructed Java AILS-AHD reference |
 | [Parity harness](../validation/parity/README.md) | Move-by-move Java/Rust comparison |
-| [Qualification notes](../scripts/README.md) | What `scripts/qualify.sh` and `scripts/qualify-final.sh` run |
+| [Qualification notes](../scripts/README.md) | What `scripts/qualify.sh`, `scripts/qualify-final.sh` and `scripts/qualify-parallel8.sh` run, and which frozen record matches which revision |
 
 ## Benchmarks and evidence
 
@@ -28,11 +28,13 @@ Start with the [project README](../README.md) for building, the command line and
 | [Evidence guide](../evidence/README.md) | Where each result lives and the command that reproduces it |
 | [Public benchmarks](../benchmarks/public/README.md) | CVRPLIB X and AGS runs, Java and HGS baselines, clock conventions |
 | [Dispatch contract](../benchmarks/dispatch-contract.md) | The fixed-fleet protocol frozen before any tuning |
-| [Eight-worker results](../evidence/parallel8/README.md) | Selection, qualification, memory, latency and limitations |
-| [Eight-worker benchmark](../benchmarks/parallel8/README.md) | Eight-process reference, native dispatch strategies, frozen comparison and audit |
 | [Operational benchmark](../benchmarks/operational/README.md) | The held-out dispatch runner, [comparators](../benchmarks/operational/comparators.md) and [preregistration](../benchmarks/operational/preregistration.md) |
 | [Held-out results](../evidence/operational/analysis/results.md) | Paired cost and feasibility tables for the synthetic dispatch days |
 | [Heuristic design](../evolution/README.md) | The offline design campaign, replay and [parameter tuning](../evolution/tuning/README.md) |
+| [Eight-thread benchmark](../benchmarks/parallel8/README.md) | The eight-process reference, the native strategies, the frozen comparison and its audit |
+| [Eight-thread results](../evidence/parallel8/README.md) | Selection, qualification, memory, latency and limits, with the [gates](../evidence/parallel8/gates.json), [paired costs](../evidence/parallel8/paired.csv) and [summary](../evidence/parallel8/summary.csv) |
+| [Repair benchmark](../benchmarks/repair8/README.md) | The `repair-candidate` build, the 20 research switches, state capture and replay, and the campaign commands |
+| [Repair results](../evidence/repair8/README.md) | The 20 screened changes, the fixed-work and deadline comparisons and the merge gates, with the [gates](../evidence/repair8/gates.json), [fixed-work summary](../evidence/repair8/fixed-summary.json), [paired costs](../evidence/repair8/paired-costs.csv) and [cost losses](../evidence/repair8/cost-losses.csv) |
 
 ## Project record
 
@@ -41,5 +43,9 @@ Start with the [project README](../README.md) for building, the command line and
 | [Implementation plan](implementation-plan.md) | The original eight-stage plan and its decision rules |
 | [Complete log](complete-log.md) | The consolidated record of stages 0–7, with every measured result and its limits |
 | [Stage logs](history/) | The three delivery logs as written, the qualification transcript and a Git bundle of the original seven-commit history |
+| [Eight-thread plan](../benchmarks/parallel8/protocol.md) | The implementation and evaluation plan for eight-thread dispatch: stages A–G, workloads and promotion gates, written before any measurement |
+| [Eight-thread selection rule](../benchmarks/parallel8/selection.md) | The tie-breaking and grouping choices the plan left open |
+| [Eight-thread log](../evidence/parallel8/README.md) | What stages A–G did and found, and the decision for independent EN workers |
+| [Repair log](../evidence/repair8/README.md) | The repair optimization on eight threads: experiments, holdout results, gates and the recommendation to merge |
 
-The plan and the logs are records. They keep their original wording, including earlier archive names such as `AILS-AHD-Rust-stages-0-7.tar.gz` and the directory name `ails-rust`. To recover the original history, run `git clone docs/history/solver-history.bundle`.
+The plans and the logs are records. They keep their original wording, including earlier archive names such as `AILS-AHD-Rust-stages-0-7.tar.gz` and the directory name `ails-rust`. The two eight-thread logs also refer to the patch files and evidence archives in which the work was delivered. The patches are merged here. The raw evidence archives are not part of the repository; the summaries under `evidence/parallel8/` and `evidence/repair8/` are. To recover the original stage 0–7 history, run `git clone docs/history/solver-history.bundle`.
