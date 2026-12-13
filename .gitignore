@@ -26,3 +26,9 @@ rustc-ice-*.txt
 # Python caches written by the validation and benchmark scripts
 __pycache__/
 *.pyc
+
+# Python package builds
+*.so
+*.egg-info/
+dist/
+.venv*/
