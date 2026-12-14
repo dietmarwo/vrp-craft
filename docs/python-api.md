@@ -1,5 +1,9 @@
 # Python API
 
+For divisible delivery and pickup routing, see the [VRPDDP API and examples](vrpddp.md). Use `python -m pip install .` in the patched checkout. The candidate source identifier is `vrp-craft@v0.3.0-rc.1` once tagged. The v0.2.0 installation below is for the existing CVRP API.
+
+## CVRP
+
 The `vrp_craft` package calls the Rust solver in-process through [PyO3](https://pyo3.rs). It covers everything the `ails-rust` command-line tool does: solving with a flexible or fixed fleet, warm starts, deadlines, eight threads, the independent checker, the exact oracle and the route file format.
 
 At equal seeds and iteration budgets, `solve` returns exactly the plan that the command-line tool writes. The package tests compare the two byte for byte.

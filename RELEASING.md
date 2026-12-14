@@ -1,6 +1,6 @@
 # Releasing
 
-A release of vrp-craft is a tag on `main` with a GitHub release. Nothing is uploaded to a package registry. The Cargo package `ails-rust` is used as a Git dependency, and the Python package `vrp_craft` is installed from the repository.
+Past releases use Git tags. For the VRPDDP candidate, build the Python distribution separately. The runtime includes the compiled Rust library. There is no need to publish the solver on crates.io. Building a distribution does not publish it. See the [wheel checks](docs/vrpddp.md#building-the-python-distribution).
 
 ## Version and tag
 
@@ -78,6 +78,6 @@ python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.2.0"
 ## Not covered
 
 - **crates.io.** The package is not published. Publishing would need a license and a repository field in `Cargo.toml`, and a decision about the package name. Both change a pinned file.
-- **PyPI.** The Python package is not published and no wheels are built. A source distribution would bundle the solver crate, whose `Cargo.toml` has no include list, so it would contain the whole repository. Publishing needs that list, which changes a pinned file, and a wheel build for each platform.
+- **PyPI publication.** The solver now has a scoped Cargo include list. Verify project ownership, wheel coverage, source distribution contents and clean installation on the target before publishing. Keep credentials out of the repository.
 - **Binaries.** No prebuilt executables are attached. `evidence/operational/deployment/` holds the binary of the stage 0–7 study only.
 - **Continuous integration.** The repository has none. The checks in step 1 are run by hand.

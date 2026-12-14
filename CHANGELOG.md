@@ -2,6 +2,12 @@
 
 Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are those of the Cargo package `ails-rust`, and a release tag is `v` followed by that version.
 
+## 0.3.0-rc.1 (unreleased)
+
+- Added the separate VRPDDP Rust API and CLI, cooperative search, warm starts, verified route pools and an optional HiGHS recombination step in Python.
+- Extended the existing PyO3 package with `vrp_craft.vrpddp` and a `vrpddp` console entry point. The candidate wheel version is `0.3.0rc1`.
+- Added independent tiny oracle tests, a matrix generator and a [comparison harness](benchmarks/vrpddp/README.md). See the [usage guide](docs/vrpddp.md).
+
 ## [0.2.0] - 2026-12-14
 
 Two opt-in options for fixed fleets. With neither option set, a solve takes the same path as in 0.1.0.

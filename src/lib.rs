@@ -8,6 +8,7 @@ pub mod moves;
 pub mod parallel;
 pub mod selectors;
 pub mod solution;
+pub mod vrpddp;
 
 pub use parallel::solve_dispatch_parallel;
 

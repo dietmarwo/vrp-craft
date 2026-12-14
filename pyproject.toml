@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "vrp-craft"
-description = "Fixed-fleet capacitated vehicle routing: a Rust AILS-II solver with an independent plan checker"
+description = "Native Rust solvers for capacitated vehicle routing and routing with divisible deliveries and pickups"
 readme = "python/README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -21,6 +21,12 @@ classifiers = [
     "Typing :: Typed",
 ]
 dynamic = ["version"]
+
+[project.optional-dependencies]
+master = ["highspy"]
+
+[project.scripts]
+vrpddp = "vrp_craft.vrpddp:main"
 
 [project.urls]
 Repository = "https://github.com/dietmarwo/vrp-craft"

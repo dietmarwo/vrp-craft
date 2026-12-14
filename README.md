@@ -4,7 +4,11 @@
 
 # vrp-craft
 
-**Fixed-fleet capacitated vehicle routing in native Rust, with every reported plan independently checked.**
+**Capacitated vehicle routing and routing with divisible deliveries and pickups in Rust.**
+
+The [VRPDDP guide](docs/vrpddp.md) covers the new `vrpddp` executable, `ails_rust::vrpddp` and `vrp_craft.vrpddp`. For these problems a customer can receive goods on one route and return goods on another. Build from this checkout to try the release candidate. The existing v0.2.0 tag covers CVRP.
+
+## Fixed-fleet CVRP
 
 vrp-craft is a Rust port of the AILS-II metaheuristic for the capacitated vehicle routing problem (CVRP), together with the four removal heuristics published for AILS-AHD (seed, PFD, DDD and EN). The port is verified move by move against the Java reference. On top of it sits what a recurring dispatch operation needs: a hard vehicle limit, reoptimization from yesterday's routes, a wall-clock deadline, and a separate checker that recomputes cost, load, coverage and fleet use for each plan.
 
@@ -306,8 +310,8 @@ Each timed study pinned the solver it measured, and the four records refer to fo
 |---|---|---|
 | `evidence/operational/freeze.json` | The serial solver of stages 0–7, commit [`be55b6b`](https://github.com/dietmarwo/vrp-craft/tree/be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92), and its deployment binary | Does not match, because the eight-thread work changed `Cargo.toml` and `src/`. |
 | `evidence/parallel8/freeze.json` | The first eight-thread revision, before the repair work | Does not match, because the repair work changed 13 of its 61 files. |
-| `evidence/repair8/build.json` | The baseline and candidate sources of the repair study, which are those of release 0.1.0 | Does not match: the packing work changed 7 of the 46 candidate files, and the version change to 0.2.0 touched `Cargo.toml` and `Cargo.lock`. |
-| `evidence/packing/qualification/freeze.json` | The SHA-256 of the timed executable, built with Rust 1.90.0 from release 0.1.0 plus the packing changes, and of the runner, the input manifest and the schedule | The record pins an executable, not sources. Apart from the version in `Cargo.toml` and `Cargo.lock`, this tree has the sources it was built from. |
+| `evidence/repair8/build.json` | The baseline and candidate sources of the repair study, which are those of release 0.1.0 | The packing work, version metadata and VRPDDP module registration changed the source tree. Rebenchmark before quoting timings for this build. |
+| `evidence/packing/qualification/freeze.json` | The SHA-256 of the timed executable, built with Rust 1.90.0 from release 0.1.0 plus the packing changes, and of the runner, the input manifest and the schedule | The recorded executable predates the VRPDDP module and the release candidate metadata. |
 
 `bash scripts/qualify-final.sh` runs the stage 6–7 checks and then verifies the first record, so on this tree it stops at the freeze check. To repeat the complete stage 0–7 qualification, run it in a checkout of `be55b6b`, for example `git worktree add --detach ../vrp-original be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92`. Its live OR-Tools and Gurobi adapter tests are skipped unless the packages pinned in `benchmarks/operational/comparator-requirements.txt` and a usable Gurobi license are installed.
 
