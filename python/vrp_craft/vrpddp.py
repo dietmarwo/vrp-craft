@@ -14,9 +14,9 @@ import tempfile
 import time
 
 try:
-    from ._native import solve_vrpddp as _native_solve
+    from ._native import price_vrpddp as _native_price, solve_vrpddp as _native_solve
 except ImportError:
-    _native_solve = None
+    _native_price = _native_solve = None
 
 _I64_MAX = (1 << 63) - 1
 _U64_MAX = (1 << 64) - 1
@@ -24,6 +24,13 @@ _MASTER_POOL_LIMIT = 16_000
 _MASTER_MIN_SECONDS = 0.16
 _MASTER_RESTRICT_AT = 5000
 _MASTER_RESTRICT_TO = 4000
+_PRICING_SEARCH_SHARE = 0.12
+_PRICING_SEARCH_SECONDS = 6.0
+_PRICING_GENERATION_SHARE = 0.55
+_PRICING_COLUMNS = 4000
+_PRICING_FIRST_MASTER = 2500
+# Pricing stops when no route has a reduced cost below this tolerance.
+_PRICING_TOLERANCE = 1e-4
 
 
 def _integer(value, label, low=0, high=_I64_MAX):
@@ -345,6 +352,241 @@ def _recombine(instance, incumbent, pool, deadline, stats=None):
         return None, "rejected"
 
 
+def _pricing_supported(instance):
+    """True when the native extension can price this instance exactly."""
+    if _native_price is None:
+        return False
+    probe = _native_price(
+        instance.capacity, instance.delivery, instance.pickup, instance.distance,
+        [0.0] * (2 * instance.n), limit=0, node_limit=0, time_limit=0.0,
+    )
+    return probe is not None
+
+
+def _generate(instance, incumbent, pool, deadline, workers, stats):
+    """Column generation with exact pricing, then an integer master, in a bounded child."""
+    available = deadline - time.monotonic()
+    if available < 4 * _MASTER_MIN_SECONDS:
+        return None, "skipped"
+    columns = {}
+    incumbent_routes = [route[1:-1] for route in incumbent["routes"]]
+    try:
+        for route in incumbent_routes + list(pool):
+            cost = _route_cost(instance, route)
+            key = tuple(sorted(route))
+            if key not in columns or cost < columns[key][0]:
+                columns[key] = (cost, route)
+    except (TypeError, ValueError):
+        return None, "rejected"
+    request = json.dumps({
+        "capacity": instance.capacity, "delivery": instance.delivery, "pickup": instance.pickup,
+        "distance": instance.distance, "columns": list(columns.values()),
+        "start": incumbent_routes, "workers": workers,
+    }, separators=(",", ":"))
+    env = dict(os.environ)
+    for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        env[name] = "1"
+    available = deadline - time.monotonic()
+    try:
+        process = subprocess.run(
+            [sys.executable, __file__, "_pricing_worker", str(deadline)],
+            input=request, capture_output=True, text=True, env=env,
+            timeout=max(0.0, available), check=False,
+        )
+        if process.returncode:
+            return None, "rejected"
+        response = json.loads(process.stdout)
+        stats.update(response.get("stats", {}))
+        status = response["status"]
+        if status not in {"unavailable", "rejected", "optimal", "time_limit", "feasible"}:
+            return None, "rejected"
+        if "routes" not in response:
+            return None, status
+        return _encode_solution(instance, response["routes"]), status
+    except subprocess.TimeoutExpired:
+        return None, "time_limit"
+    except (OSError, TypeError, KeyError, ValueError):
+        return None, "rejected"
+
+
+def _pricing_worker(deadline):
+    """Solve the route linear program over all routes, then integer masters of growing size."""
+    try:
+        import highspy
+    except ImportError:
+        return {"status": "unavailable"}
+    # This file runs as a script here, so import the extension through its package.
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    try:
+        from vrp_craft._native import price_vrpddp as price
+    except ImportError:
+        return {"status": "unavailable"}
+    started = time.monotonic()
+    request = json.load(sys.stdin)
+    data = (request["capacity"], request["delivery"], request["pickup"], request["distance"])
+    rows = 2 * len(request["delivery"])
+    workers = request["workers"]
+    ok = highspy.HighsStatus.kOk
+    columns = {tuple(sorted(route)): (cost, route) for cost, route in request["columns"]}
+    order = list(columns)
+    index = {key: position for position, key in enumerate(order)}
+    start = [tuple(sorted(route)) for route in request["start"]]
+    best = [columns[key][1] for key in start]
+    upper = sum(columns[key][0] for key in start)
+    stats = {"pricing_iterations": 0, "pricing_status": "time_limit", "lower_bound": None}
+
+    def model(keys, binary):
+        solver = highspy.Highs()
+        limit = 1.0 if binary else highspy.kHighsInf
+        for name, value in (("output_flag", False), ("threads", 1), ("mip_rel_gap", 0.0), ("mip_abs_gap", 0.5)):
+            if solver.setOptionValue(name, value) != ok:
+                raise RuntimeError(f"cannot set HiGHS option {name}")
+        if solver.addRows(rows, [1.0] * rows, [1.0] * rows, 0, [], [], []) != ok:
+            raise RuntimeError("cannot create HiGHS coverage rows")
+        add(solver, keys, limit)
+        return solver
+
+    def add(solver, keys, limit=highspy.kHighsInf):
+        starts, indices, costs = [], [], []
+        for key in keys:
+            starts.append(len(indices))
+            costs.append(columns[key][0])
+            indices.extend(node - 1 for node in key)
+        count = len(keys)
+        if count and solver.addCols(
+            count, costs, [0.0] * count, [limit] * count, len(indices), starts, indices, [1.0] * len(indices)
+        ) != ok:
+            raise RuntimeError("cannot create HiGHS route columns")
+
+    def merge(routes, costs, solver=None):
+        """Add new routes and cheaper orderings. Returns how many changed the model."""
+        fresh, cheaper = [], 0
+        for route, cost in zip(routes, costs):
+            key = tuple(sorted(route))
+            if key not in columns:
+                columns[key] = (cost, route)
+                index[key] = len(order)
+                order.append(key)
+                fresh.append(key)
+            elif cost < columns[key][0]:
+                columns[key] = (cost, route)
+                cheaper += 1
+                if solver is not None and solver.changeColCost(index[key], float(cost)) != ok:
+                    raise RuntimeError("cannot update a HiGHS route cost")
+        if solver is not None:
+            add(solver, fresh)
+        return len(fresh) + cheaper
+
+    # Column generation. Pricing is exact, so when it finds no route below zero
+    # the linear program is solved over every feasible route.
+    generation_end = started + _PRICING_GENERATION_SHARE * (deadline - started)
+    relaxation = model(order, False)
+    value, prices, converged = None, None, False
+    while True:
+        remaining = generation_end - time.monotonic()
+        if remaining <= 0.05 or relaxation.setOptionValue("time_limit", remaining) != ok:
+            break
+        if relaxation.run() == highspy.HighsStatus.kError:
+            return {"status": "rejected", "stats": stats}
+        if relaxation.getModelStatus() != highspy.HighsModelStatus.kOptimal:
+            break
+        solution = relaxation.getSolution()
+        if not solution.dual_valid or not all(math.isfinite(price_) for price_ in solution.row_dual):
+            break
+        value, prices = relaxation.getInfo().objective_function_value, list(solution.row_dual)
+        remaining = generation_end - time.monotonic()
+        if remaining <= 0.05:
+            break
+        priced = price(
+            *data, prices, threshold=-_PRICING_TOLERANCE, limit=_PRICING_COLUMNS,
+            workers=workers, time_limit=remaining,
+        )
+        if priced is None:
+            return {"status": "unavailable", "stats": stats}
+        stats["pricing_iterations"] += 1
+        routes, costs, _, _, _, complete = priced
+        if not merge(routes, costs, relaxation):
+            # Nothing new below the tolerance: the remaining negative reduced
+            # costs, if any, are the linear solver's rounding.
+            converged = complete
+            break
+    stats["pricing_columns"] = len(order)
+    stats["pricing_elapsed_seconds"] = time.monotonic() - started
+    if value is not None:
+        stats["lp_value"] = value
+    # No solution has more routes than services. With every reduced cost at
+    # least -tolerance, a solution costs at least the linear value minus that
+    # many tolerances. The same allowance widens the gap for exact masters.
+    allowance = rows * _PRICING_TOLERANCE + 1e-6
+    if converged:
+        # Costs are integers, so the bound rounds up.
+        stats["pricing_status"] = "converged"
+        stats["lower_bound"] = math.ceil(value - allowance)
+        if stats["lower_bound"] >= upper:
+            return {"status": "optimal", "routes": best, "stats": stats}
+
+    # Integer masters. A route can be part of a better solution only if its
+    # reduced cost is at most the gap, so a master that holds every such route
+    # is exact. Smaller masters are tried first because they solve faster.
+    label, size = "feasible", _PRICING_FIRST_MASTER
+    while prices is not None:
+        remaining = deadline - time.monotonic() - 0.15
+        if remaining <= 0.2:
+            label = "time_limit"
+            break
+        exact = False
+        if converged:
+            gap = upper - 1 - value + allowance
+            priced = price(*data, prices, threshold=gap, limit=size, workers=workers, time_limit=remaining / 2)
+            if priced is None:
+                break
+            routes, costs, _, _, truncated, complete = priced
+            merge(routes, costs)
+            exact = complete and not truncated
+        reduced = {key: columns[key][0] - sum(prices[node - 1] for node in key) for key in order}
+        active = set(sorted(order, key=reduced.__getitem__)[:size])
+        active.update(tuple(sorted(route)) for route in best)
+        active = list(active)
+        master = model(active, True)
+        count = len(active)
+        if master.changeColsIntegrality(count, list(range(count)), [1] * count) != ok:
+            return {"status": "rejected", "stats": stats}
+        position = {key: offset for offset, key in enumerate(active)}
+        warm = highspy.HighsSolution()
+        values = [0.0] * count
+        for route in best:
+            values[position[tuple(sorted(route))]] = 1.0
+        warm.col_value = values
+        warm.value_valid = True
+        remaining = deadline - time.monotonic() - 0.15
+        if remaining <= 0.1 or master.setSolution(warm) != ok or master.setOptionValue("time_limit", remaining) != ok:
+            label = "time_limit"
+            break
+        if master.run() == highspy.HighsStatus.kError:
+            return {"status": "rejected", "stats": stats}
+        stats["master_active_columns"] = count
+        solved = master.getModelStatus() == highspy.HighsModelStatus.kOptimal
+        solution = master.getSolution()
+        if solution.value_valid:
+            values = solution.col_value
+            if len(values) != count or any(min(abs(x), abs(x - 1)) > 1e-6 or not math.isfinite(x) for x in values):
+                return {"status": "rejected", "stats": stats}
+            chosen = [key for key, x in zip(active, values) if x > 0.5]
+            total = sum(columns[key][0] for key in chosen)
+            if total < upper:
+                upper, best = total, [columns[key][1] for key in chosen]
+        if not solved:
+            label = "time_limit"
+            break
+        if exact:
+            label = "optimal"
+            break
+        if count >= len(order) and not converged:
+            break
+        size *= 2
+    return {"status": label, "routes": best, "stats": stats}
+
+
 def _highs_model(highspy, columns, rows):
     solver = highspy.Highs()
     ok = highspy.HighsStatus.kOk
@@ -474,6 +716,7 @@ def _time_limit(value):
 def solve(
     instance, *, time_limit=1.0, workers=1, seed=0, binary=None, warm_start=None,
     master=False, iterations=None, cooperate=True, pool_limit=None, stats=None,
+    pricing=False,
 ):
     """Return a verified solution dict for an instance loaded from matrix JSON.
 
@@ -481,6 +724,14 @@ def solve(
     iterations to use a fixed budget per worker. Enable master to recombine
     feasible routes with optional highspy. Supply a dict as stats to receive
     the native search counts, the master status and the final objective.
+
+    Enable pricing, together with master, on instances whose routes hold few
+    services. The master then generates routes with exact pricing until the
+    linear program over all routes is solved, reports its value as
+    lower_bound in stats, and solves integer masters over the routes of
+    lowest reduced cost. A master status of "optimal" then certifies the
+    answer. Pricing needs a time limit, the native extension and highspy.
+    Where it does not apply, the plain master runs.
     """
     started = time.monotonic()
     time_limit = _time_limit(time_limit)
@@ -492,6 +743,8 @@ def solve(
     seed = _integer(seed, "seed", high=_U64_MAX)
     if pool_limit is not None:
         pool_limit = _integer(pool_limit, "pool_limit", high=sys.maxsize)
+    if pricing and (not master or deadline is None):
+        raise ValueError("pricing requires master=True and a time limit")
     data = _instance(instance)
     fallback = _encode_solution(data, [(i, data.n + i) for i in range(1, data.n + 1)])
     warm = None if warm_start is None else _check_solution(data, warm_start, warm=True)
@@ -500,12 +753,19 @@ def solve(
     margin = 0.0 if deadline is None else min(0.20, time_limit * 0.035)
     reserve = 0.0 if not master or time_limit is None else min(8.0, time_limit * 0.22)
     use_master = master and (deadline is None or reserve >= _MASTER_MIN_SECONDS)
+    # Exact pricing builds its own routes, so the native search only has to
+    # supply a start. Most of the time goes to the linear and integer masters.
+    use_pricing = bool(pricing) and use_master and binary is None and _pricing_supported(data)
+    if use_pricing:
+        search = min(_PRICING_SEARCH_SECONDS, max(0.25, _PRICING_SEARCH_SHARE * time_limit))
+        reserve = max(reserve, time_limit - margin - search)
     if pool_limit is None:
         pool_limit = _MASTER_POOL_LIMIT if use_master else 0
     info = {
         "iterations": 0, "accepted": 0, "improvements": 0, "pool_size": len(best["routes"]),
         "rust_status": "skipped", "master_cost": None, "master_elapsed_seconds": 0.0,
         "master_status": "skipped" if master else "disabled",
+        "pricing_status": ("skipped" if use_pricing else "unsupported") if pricing else "disabled",
     }
     pool = []
     if iterations != 0 and best["objective_value"] > 0:
@@ -532,7 +792,14 @@ def solve(
     if use_master and pool and best["objective_value"] > 0:
         master_started = time.monotonic()
         master_deadline = master_started + 1.0 if deadline is None else deadline - margin
-        candidate, info["master_status"] = _recombine(data, best, pool, master_deadline, stats=info)
+        candidate = None
+        if use_pricing:
+            candidate, info["master_status"] = _generate(data, best, pool, master_deadline, workers, info)
+            if info["master_status"] == "unavailable":
+                # No highspy or no extension in the child. The plain master reports the same.
+                use_pricing, info["pricing_status"] = False, "unavailable"
+        if not use_pricing:
+            candidate, info["master_status"] = _recombine(data, best, pool, master_deadline, stats=info)
         info["master_elapsed_seconds"] = time.monotonic() - master_started
         if candidate is not None:
             info["master_cost"] = candidate["objective_value"]
@@ -580,6 +847,7 @@ def main(argv=None):
     parser.add_argument("--warm-start")
     parser.add_argument("--stats")
     parser.add_argument("--master", action="store_true")
+    parser.add_argument("--pricing", action="store_true")
     parser.add_argument("--pool-limit", type=int)
     args = parser.parse_args(argv)
     if args.instance == args.warm_start == "-":
@@ -595,6 +863,7 @@ def main(argv=None):
             instance, time_limit=limit, workers=args.workers, seed=args.seed, binary=args.binary,
             warm_start=warm, master=args.master, iterations=args.iterations,
             cooperate=not args.no_cooperate, pool_limit=args.pool_limit, stats=stats,
+            pricing=args.pricing,
         )
         _write_json(args.output, result)
         if args.stats is not None:
@@ -609,5 +878,7 @@ def main(argv=None):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "_master_worker":
         print(json.dumps(_master_worker(float(sys.argv[2]))))
+    elif len(sys.argv) == 3 and sys.argv[1] == "_pricing_worker":
+        print(json.dumps(_pricing_worker(float(sys.argv[2]))))
     else:
         raise SystemExit(main())

@@ -1747,6 +1747,9 @@ mod _native {
     use pyo3::prelude::*;
 
     #[pymodule_export]
+    use super::vrpddp::price_vrpddp;
+
+    #[pymodule_export]
     use super::vrpddp::solve_vrpddp;
 
     #[pymodule_export]
