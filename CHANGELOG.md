@@ -2,11 +2,27 @@
 
 Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are those of the Cargo package `ails-rust`, and a release tag is `v` followed by that version.
 
-## 0.3.0-rc.1 (unreleased)
+## [0.3.0] - 2026-12-14
 
-- Added the separate VRPDDP Rust API and CLI, cooperative search, warm starts, verified route pools and an optional HiGHS recombination step in Python.
-- Extended the existing PyO3 package with `vrp_craft.vrpddp` and a `vrpddp` console entry point. The candidate wheel version is `0.3.0rc1`.
-- Added independent tiny oracle tests, a matrix generator and a [comparison harness](benchmarks/vrpddp/README.md). See the [usage guide](docs/vrpddp.md).
+Routing with divisible deliveries and pickups (VRPDDP), and the first release on PyPI. The CVRP solver is unchanged.
+
+### Added
+
+- **VRPDDP solver.** A separate Rust API (`ails_rust::vrpddp`) and executable (`vrpddp`) for routing in which a customer's delivery and pickup may be served by different vehicles. Paired and separate-service savings starts, neighbourhoods over single services, blocks, tails and pairs, exact repair of small route groups, reactive perturbation and tabu memory, two cooperating workers, warm starts and a bounded route pool. Every returned solution is checked by an independent load walk.
+- **Python bridge.** `vrp_craft.vrpddp` with `solve`, `validate_solution` and a `vrpddp` console command. The search runs in-process and releases the interpreter lock. The optional HiGHS route master recombines the pool's routes.
+- **Exact pricing.** `solve(..., master=True, pricing=True)` and `--master --pricing`. For instances whose routes hold at most 16 services, column generation with an exact Rust pricer solves the linear program over all routes, reports its value as a certified lower bound (`stats["lower_bound"]`), and solves integer masters over the routes of lowest reduced cost. When a master holds every route that could improve the answer, the answer is optimal and the solve returns early. Elsewhere the plain master runs. Rust: `ails_rust::vrpddp::Pricer`.
+- **Benchmarks.** `benchmarks/vrpddp/`: an independent tiny oracle, a matrix generator, a capacity-band generator, a configuration runner and the pricing comparison. Recorded runs in `evidence/vrpddp-pricing/`.
+- **PyPI.** Wheels for Linux on x86-64 and aarch64 (manylinux2014, CPython 3.10 and later through the stable ABI) and a source distribution, built and tested by `.github/workflows/python-package.yml` on every pull request and published from a GitHub release.
+
+### Results
+
+On eight generated cases with a 51.75-second budget, pricing returned a proven optimum on five, improved two of the others by 0.47% and 1.26%, and fell back to the plain master on the one case with long routes. At 6.75 seconds it lost 0.6% to 2.7% on three 199-customer cases. One run per case, details in the [VRPDDP guide](docs/vrpddp.md#exact-pricing).
+
+### Notes
+
+- The lower bound and the optimal status rely on the linear solver's tolerances.
+- The Python package and the `vrpddp` command need `highspy` for the master and for pricing: `pip install "vrp-craft[master]"`.
+- **Frozen records.** `evidence/repair8/build.json` describes release 0.1.0. The version and the new `vrpddp` module changed `Cargo.toml`, `Cargo.lock` and `src/` since. The CVRP code is unchanged.
 
 ## [0.2.0] - 2026-12-14
 
@@ -60,5 +76,6 @@ First release.
 - Three records pin the solver sources of the timed studies. `evidence/repair8/build.json` matches this release. The two earlier records describe earlier revisions; see "Reproducing the evidence" in the README.
 - Timed results apply to the hosts, budgets and instances named in each log.
 
+[0.3.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.3.0
 [0.2.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.2.0
 [0.1.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.1.0

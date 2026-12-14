@@ -28,6 +28,20 @@ python benchmarks/vrpddp/run.py --output /tmp/vrpddp-high-diagnostic \
   --case high --time-limit 300 --seed 41 --config cooperative --config master
 ```
 
+### Exact pricing
+
+`bands.py` draws instances whose quantities lie in a band of the capacity, on a 100 x 100 square with the depot at the centre. `pricing.py` runs the installed package with the route master, with and without exact pricing, on eight generated cases at budgets of 6.75 and 51.75 seconds and writes one JSON line per run. Install `highspy` first.
+
+```sh
+python benchmarks/vrpddp/bands.py --size 199 --capacity 200 --clustered --seed 502 --output /tmp/band.json
+python benchmarks/vrpddp/pricing.py --output /tmp/pricing.jsonl
+python benchmarks/vrpddp/pricing.py --case band20-c199 --budget 51.75 --output /tmp/one.jsonl
+```
+
+The recorded runs and their summary are in [`evidence/vrpddp-pricing/`](../../evidence/vrpddp-pricing/README.md) and the [guide](../../docs/vrpddp.md#exact-pricing). The Rust unit tests compare the pricer with exhaustive route enumeration, and the Python tests compare a certified answer with an exhaustive set partition on two six-customer instances.
+
+### Generator
+
 The generator uses seed-controlled integer coordinates and rounds distances to the nearest integer. Low demand favors grouping delivery and pickup pairs. Mixed demand draws deliveries and pickups independently from three load bands. High demand uses clustered triples with differing delivery and pickup loads that favor splitting. Each generated matrix is shared across the selected solver seeds, budgets, and configurations. Use `--case` and `--size` to select a smaller subset for a smoke test. The fixed-work cap is per worker, so the equal-time runs provide the comparison at a common overall budget.
 
 | Configuration | Workers | Exchange | Extra route pool | HiGHS master |

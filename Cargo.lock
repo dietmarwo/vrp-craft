@@ -4,4 +4,4 @@ version = 4
 
 [[package]]
 name = "ails-rust"
-version = "0.3.0-rc.1"
+version = "0.3.0"

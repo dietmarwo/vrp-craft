@@ -4,7 +4,7 @@ Use the VRPDDP solver when one vehicle can deliver to a customer and another can
 
 ## Try it from Python
 
-From the repository root, install the patched checkout with `python -m pip install .` or install a compatible wheel. The optional `master` extra adds HiGHS for recombining complete routes. The wheel contains the Rust extension. It needs neither a local Cargo installation nor an external executable.
+Install with `python -m pip install "vrp-craft[master]"`. PyPI has wheels for Linux on x86-64 and aarch64. Elsewhere pip builds from source, which needs Rust and `sha256sum`. The `master` extra adds HiGHS for recombining complete routes and for exact pricing. The wheel contains the Rust extension. It needs neither Cargo nor an external executable.
 
 ```python
 from vrp_craft import vrpddp
@@ -38,6 +38,10 @@ python benchmarks/vrpddp/generate.py mixed --seed 9187 --output /tmp/matrix.json
 vrpddp --instance /tmp/matrix.json --workers 2 --time-limit 5 --seed 41 \
   --master --output /tmp/answer.json --stats /tmp/stats.json
 
+python benchmarks/vrpddp/bands.py --size 100 --capacity 160 --output /tmp/band.json
+vrpddp --instance /tmp/band.json --workers 2 --time-limit 50 --seed 41 \
+  --master --pricing --output /tmp/answer.json --stats /tmp/stats.json
+
 cargo build --locked --release --bin vrpddp
 target/release/vrpddp --instance /tmp/matrix.json --workers 1 --seed 41 \
   --no-time-limit --iterations 500 --output /tmp/rust.json
@@ -68,7 +72,7 @@ fn main() -> Result<(), String> {
 }
 ```
 
-Rust routes omit both depot endpoints. Use `Instance::evaluate` to validate a complete solution. The fast `route_cost` method checks a single sequence's load, arcs and cost. Full coverage and duplicate detection belong to `evaluate`. Configure `iterations` per worker. For repeatable fixed work set Rust `time_limit: None` or Python `time_limit=None`, a finite iteration count, one worker and no master. A wall-clock budget or cooperative scheduling can change the answer across runs. Zero search time keeps a validated start.
+`ails_rust::vrpddp::Pricer` exposes the exact pricing step on its own. Rust routes omit both depot endpoints. Use `Instance::evaluate` to validate a complete solution. The fast `route_cost` method checks a single sequence's load, arcs and cost. Full coverage and duplicate detection belong to `evaluate`. Configure `iterations` per worker. For repeatable fixed work set Rust `time_limit: None` or Python `time_limit=None`, a finite iteration count, one worker and no master. A wall-clock budget or cooperative scheduling can change the answer across runs. Zero search time keeps a validated start.
 
 ## Search and interpretation
 
@@ -79,7 +83,44 @@ Rust routes omit both depot endpoints. Use `Instance::evaluate` to validate a co
 
 Inspect `rust_cost`, `master_cost`, `master_status`, `pool_size`, `iterations` and `elapsed_seconds` in the statistics. An optimal master solves only the retained columns. Local exact repair covers only its selected customers. Neither certifies a global optimum. Use an external deadline margin for interpreter startup, input, pool merging, verification, serialization and termination. This library does not supervise a competition submission.
 
-See [tests and comparisons](../benchmarks/vrpddp/README.md) for the independent small-instance oracle and paired experiments. The [development plan](vrpddp-plan.md) describes the literature, model assumptions and remaining qualification steps.
+See [tests and comparisons](../benchmarks/vrpddp/README.md) for the independent small-instance oracle and paired experiments.
+
+## Exact pricing
+
+When every route holds only a few services, the best routes can be found exactly instead of collected from the search. Pass `pricing=True` together with `master=True`, or `--master --pricing` on the command line.
+
+1. **Short search.** The native search runs for 12% of the budget, at most six seconds, and supplies a start and its route pool.
+2. **Column generation.** A linear program chooses routes so that every service is covered once. Its dual values price each service. The Rust pricer then finds every route whose cost is below the sum of the prices of its services. Those routes join the linear program, and the loop repeats until no such route exists. The linear program then covers every feasible route, and its value, rounded up, is a lower bound on the cost of any solution. `stats["lower_bound"]` reports it.
+3. **Integer masters.** HiGHS solves set-partitioning programs over the routes of lowest reduced cost, 2,500 first, then twice as many each round, starting from the best known solution. A route whose reduced cost exceeds the gap between the best solution and the lower bound cannot improve it. When one master holds every other route and is solved to optimality, its answer is optimal. `master_status` is then `"optimal"`, and the solve returns early.
+
+The pricer is a depth-first search over routes that cannot repeat a service. A dynamic program over the picked-up load and the peak load bounds the best completion of every partial route, allowing repeated services, and prunes the search. Quantities are divided by their common divisor first.
+
+**When it applies.** All quantities positive, at most 255 load levels after that division, and at most 16 services per route, counted as the most deliveries plus the most pickups that fit in a vehicle. Demands from a fifth of the capacity upward qualify. Otherwise `pricing_status` is `"unsupported"` and the plain master runs as without the option. It also needs the native extension and `highspy`.
+
+**Results.** One run per case and budget, seed 41, two workers, on a two-CPU Intel Xeon at 2.30 GHz with Python 3.12.13. The budgets leave the margins of a 60-second and a 10-second external limit. The plain master is the same solve without `pricing`. Lower cost is better.
+
+| Case | Customers | Plain master, 51.75 s | With pricing, 51.75 s | Lower bound | Pricing time to finish |
+|---|---:|---:|---:|---:|---:|
+| band20-u100 | 100 | 5,665 | **5,657** optimal | 5,642 | 10.0 s |
+| band20-c100 | 100 | 3,817 | **3,811** optimal | 3,804 | 11.1 s |
+| band20-u199 | 199 | 11,385 | **11,361** optimal | 11,355 | 14.9 s |
+| band20-c199 | 199 | 8,522 | **8,482** | 8,472 | 51.4 s |
+| band10-u100 | 100 | 5,783 | **5,781** optimal | 5,769 | 10.1 s |
+| band10-c199 | 199 | 7,010 | **6,922** | 6,896 | 51.4 s |
+| high-60 | 60 | 18,102 | 18,102 optimal | 18,102 | 7.7 s |
+| mixed-64 | 64 | 10,377 | 10,407, not supported | — | 44.6 s |
+
+`band20` cases draw each quantity from 20% to 97% of the capacity, `band10` from 10% to 98%. `u` spreads customers uniformly, `c` around a few centres. `high-60` and `mixed-64` come from the original generator with seed 73501. The mixed case has routes too long for the pricer, so both columns ran the plain master and differ by run-to-run variation alone. The exact solve returned the optimum on five of the seven supported cases and stopped as soon as it had. Its bound is within 0.4% of the answer on the other two.
+
+At 6.75 seconds, pricing improved three supported cases, tied one and lost on the three 199-customer cases, by 0.6% to 2.7%. Column generation does not finish there in time, and the search had less of the budget. Use pricing from about 30 seconds. The raw runs are in [`evidence/vrpddp-pricing/`](../evidence/vrpddp-pricing/README.md). Regenerate them with `benchmarks/vrpddp/pricing.py`.
+
+**Bounds and tolerances.** The lower bound and the optimal status rely on the linear solver's tolerances. The bound subtracts one tolerance of 1e-4 per service before rounding up, so that small negative reduced costs cannot make it too high.
+
+## Literature
+
+- [Nagy et al., Transportation Science, 2015](https://doi.org/10.1287/trsc.2013.0501) motivates selective splitting, shift, swap and reactive tabu memory.
+- [Polat, Computers & Operations Research, 2017](https://doi.org/10.1016/j.cor.2017.03.009) motivates cooperative variable neighborhood search.
+- The pricing step follows the standard column generation scheme for set-partitioning routing models. The implementation here is independent. The published benchmark records have not been reproduced.
 
 ## Building the Python distribution
 

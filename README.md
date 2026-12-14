@@ -6,7 +6,11 @@
 
 **Capacitated vehicle routing and routing with divisible deliveries and pickups in Rust.**
 
-The [VRPDDP guide](docs/vrpddp.md) covers the new `vrpddp` executable, `ails_rust::vrpddp` and `vrp_craft.vrpddp`. For these problems a customer can receive goods on one route and return goods on another. Build from this checkout to try the release candidate. The existing v0.2.0 tag covers CVRP.
+**Divisible deliveries and pickups (VRPDDP).** A customer can receive goods on one route and return goods on another. Release 0.3.0 adds a search, a route master and, for short routes, exact pricing with a certified lower bound. See the [VRPDDP guide](docs/vrpddp.md) for `vrp_craft.vrpddp`, the `vrpddp` executable and `ails_rust::vrpddp`.
+
+```sh
+python -m pip install "vrp-craft[master]"
+```
 
 ## Fixed-fleet CVRP
 
@@ -190,10 +194,10 @@ With `--time-ms`, reading the instance and setup count against the deadline. The
 
 ## Using it from Python
 
-The `vrp_craft` package is built from source with [PyO3](https://pyo3.rs). It needs Python 3.10 or later, Rust 1.85 or later and `sha256sum`.
+The `vrp_craft` package is built with [PyO3](https://pyo3.rs). PyPI has wheels for Linux on x86-64 and aarch64, for Python 3.10 or later. Elsewhere pip builds from source, which needs Rust 1.85 or later and `sha256sum`.
 
 ```sh
-python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.2.0"
+python -m pip install vrp-craft
 ```
 
 From a checkout, `python -m pip install .` does the same.

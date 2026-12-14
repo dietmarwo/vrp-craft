@@ -1,6 +1,6 @@
 [package]
 name = "vrp-craft-python"
-version = "0.3.0-rc.1"
+version = "0.3.0"
 edition = "2021"
 description = "Python bindings for the vrp-craft CVRP and VRPDDP solvers"
 license = "MIT"

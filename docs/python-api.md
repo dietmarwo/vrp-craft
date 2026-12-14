@@ -42,11 +42,13 @@ print(report.loads)                                  # [5600, 5900, 5400, 5600]
 
 ## Installation
 
-The package is built from source. You need Python 3.10 or later, Rust 1.85 or later, and the `sha256sum` tool, which the solver's build script uses. It is tested on Linux.
+PyPI has wheels for Linux on x86-64 and aarch64, for Python 3.10 or later.
 
 ```sh
-python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.2.0"
+python -m pip install vrp-craft
 ```
+
+Elsewhere pip builds from source. You need Rust 1.85 or later and the `sha256sum` tool, which the solver's build script uses. It is tested on Linux. A tagged revision installs with `python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.3.0"`.
 
 From a checkout:
 
