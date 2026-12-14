@@ -24,6 +24,14 @@ pub struct LocalReport {
     pub moves: u64,
 }
 
+pub(crate) enum LocalCheckpoint {
+    IntraRoute(usize),
+    IntraSweep,
+    InterMove(u64),
+}
+
+type LocalObserver<'a> = dyn FnMut(LocalCheckpoint, &Solution, u64, &mut dyn FnMut() -> bool) + 'a;
+
 /// Java reference repair, including the final intra-route pass.
 pub fn make_feasible(
     solution: &mut Solution,
@@ -92,7 +100,8 @@ pub fn local_search(
     epsilon: f64,
     remove_empty: bool,
 ) {
-    InterSearch::new(instance, limit_adj, Phase::Local, epsilon, &mut || false).run(solution);
+    InterSearch::new(instance, limit_adj, Phase::Local, epsilon, &mut || false)
+        .run(solution, &mut None);
     if remove_empty {
         solution.remove_empty(instance);
     }
@@ -107,9 +116,22 @@ pub fn local_search_until(
     epsilon: f64,
     stop: &mut dyn FnMut() -> bool,
 ) -> LocalReport {
+    local_search_observed_until(solution, instance, limit_adj, fleet, epsilon, stop, None)
+}
+
+pub(crate) fn local_search_observed_until(
+    solution: &mut Solution,
+    instance: &Instance,
+    limit_adj: usize,
+    fleet: Fleet,
+    epsilon: f64,
+    stop: &mut dyn FnMut() -> bool,
+    mut observe: Option<&mut LocalObserver<'_>>,
+) -> LocalReport {
     let mut search = InterSearch::new(instance, limit_adj, Phase::Local, epsilon, stop);
     search.keep_nonempty = matches!(fleet, Fleet::Exactly(_));
-    let completed = search.run_intra_routes(solution) && search.run(solution);
+    let completed =
+        search.run_intra_routes(solution, &mut observe) && search.run(solution, &mut observe);
     if completed {
         solution.remove_empty(instance);
     }
@@ -129,7 +151,7 @@ pub(crate) fn local_search_reference_until(
 ) -> LocalReport {
     let mut search = InterSearch::new(instance, limit_adj, Phase::Local, epsilon, stop);
     search.keep_nonempty = matches!(fleet, Fleet::Exactly(_));
-    let completed = search.run(solution);
+    let completed = search.run(solution, &mut None);
     if completed {
         solution.remove_empty(instance);
     }
@@ -244,11 +266,11 @@ impl<'a> InterSearch<'a> {
                 solution.remove_empty(self.instance);
                 break RepairOutcome::Feasible;
             }
-            if !self.run(solution) {
+            if !self.run(solution, &mut None) {
                 break RepairOutcome::Interrupted;
             }
             if self.capacity_feasible(solution) {
-                if reference && !self.run_intra_routes(solution) {
+                if reference && !self.run_intra_routes(solution, &mut None) {
                     break RepairOutcome::Interrupted;
                 }
                 #[cfg(feature = "repair-profile")]
@@ -349,11 +371,33 @@ impl<'a> InterSearch<'a> {
         RepairOutcome::Feasible
     }
 
-    fn run_intra_routes(&mut self, solution: &mut Solution) -> bool {
+    fn run_intra_routes(
+        &mut self,
+        solution: &mut Solution,
+        observe: &mut Option<&mut LocalObserver<'_>>,
+    ) -> bool {
+        let mut completed = 0;
         for route in 0..solution.routes.len() {
-            if solution.modified[route] && !self.run_intra(solution, route) {
+            if !solution.modified[route] {
+                continue;
+            }
+            if !self.run_intra(solution, route) {
                 return false;
             }
+            if let Some(observe) = observe {
+                completed += 1;
+                if completed % 4 == 0 {
+                    observe(
+                        LocalCheckpoint::IntraRoute(completed),
+                        solution,
+                        self.moves,
+                        self.stop,
+                    );
+                }
+            }
+        }
+        if let Some(observe) = observe {
+            observe(LocalCheckpoint::IntraSweep, solution, self.moves, self.stop);
         }
         true
     }
@@ -371,7 +415,12 @@ impl<'a> InterSearch<'a> {
         )
     }
 
-    fn run(&mut self, solution: &mut Solution) -> bool {
+    fn run(
+        &mut self,
+        solution: &mut Solution,
+        observe: &mut Option<&mut LocalObserver<'_>>,
+    ) -> bool {
+        let mut committed = 0;
         #[cfg(feature = "repair-profile")]
         let browse = crate::repair_profile::time(crate::repair_profile::Region::Browse);
         self.candidates.ensure_routes(solution.routes.len());
@@ -430,6 +479,17 @@ impl<'a> InterSearch<'a> {
             }
             if !self.run_intra(solution, best.route_a) || !self.run_intra(solution, best.route_b) {
                 return false;
+            }
+            if let Some(observe) = observe {
+                committed += 1;
+                if (committed - 1) % 16 == 0 {
+                    observe(
+                        LocalCheckpoint::InterMove(committed),
+                        solution,
+                        self.moves,
+                        self.stop,
+                    );
+                }
             }
 
             #[cfg(feature = "repair-profile")]

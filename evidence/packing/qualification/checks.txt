@@ -1,0 +1,51 @@
+trials 5472 events 238362 late 1 fragments 0 exits Counter({0: 4487, 3: 841, 4: 144})
+feasible matched 1728 timely A/B/C [1316, 1443, 1728] impossible Counter({(False, 3): 144, (True, 4): 144})
+vs B both/gains/losses/neither (1443, 285, 0, 0)
+cost (1443, 593, 386, 464, 42319, 42513, 1.6431747144262892, 0.0, 4.496169511796098)
+worst [(-4.496169511796098, '004831', '004830', 'tight-n500-dispersed-near-full-1-cold-at-most', 61001, 1000, 8, 92616, 88631)] above 5% 0
+first_cost (1443, 132, 1304, 7, 88023, 93929, 2.9563822960381794, 0.0, 25.24116534975035)
+worst [(-25.24116534975035, '004098', '004100', 'tight-n100-clustered-near-full-2-cold-exact', 61002, 5000, 8, 25836, 20629)] above 5% 6
+rescues 285 days 15 vs witness min/median/max 37.210041309183346 60.85505933940232 75.90185016178545 with packing 285
+vs A both/gains/losses/neither (1316, 412, 0, 0)
+cost (1316, 477, 385, 454, 42449.0, 42479.0, 0.3547368048461968, 0.0, 4.496169511796098)
+worst [(-4.496169511796098, '004831', '004832', 'tight-n500-dispersed-near-full-1-cold-at-most', 61001, 1000, 8, 92616, 88631)] above 5% 0
+first_cost (1316, 5, 1306, 5, 93929.0, 93929.0, 0.0739599775378173, 0.0, 29.846019870957527)
+worst [(-29.846019870957527, '003064', '003065', 'tight-n100-clustered-tight-2-cold-at-most', 61001, 1000, 8, 32803, 25263)] above 5% 3
+rescues 412 days 19 vs witness min/median/max 37.210041309183346 60.837356247489225 76.0690284576454 with packing 412
+tight warm True 5000 8 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (0.0571, 0.1536) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (0.0196, 0.1514) first_cost (0, 0) 
+tight warm True 5000 1 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (0.1208, 0.2705) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (-0.014, 0.8218) first_cost (0, 0) 
+tight warm True 1000 8 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (0.0078, 0.2104) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (-0.0011, 0.0754) first_cost (0, 0) 
+tight warm True 1000 1 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (-0.0151, 0.3654) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (-0.0288, 0.6315) first_cost (0, 0) 
+tight warm False 5000 8 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (0.0788, 0.16) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (0.041, 0.1092) first_cost (0, 0) 
+tight warm False 5000 1 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (0.1676, 1.5932) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (0.2075, 0.7614) first_cost (0, 0) 
+tight warm False 1000 8 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (0.1978, 0.315) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (0.1967, 0.3472) first_cost (0, 0) 
+tight warm False 1000 1 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (-0.0008, 0.1998) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (0.0011, 0.3362) first_cost (0, 0) 
+tight cold True 5000 8 144 [96, 112, 144] interval (48, 22.222, 11.806, 34.722) vs B (112, 32, 0, 0) days+ 11 cost (2.1884, 0.5115) first_cost (4.6632, 25.2412) interval (48, 33.333, 20.833, 46.528) vs A (96, 48, 0, 0) days+ 18 cost (1.0493, 0.4832) first_cost (0.4886, 0) 
+tight cold True 5000 1 144 [89, 108, 144] interval (48, 25, 12.5, 37.5) vs B (108, 36, 0, 0) days+ 12 cost (2.1442, 2.8519) first_cost (5.7055, 0) interval (48, 38.194, 25.0, 52.083) vs A (89, 55, 0, 0) days+ 19 cost (-0.0472, 1.9926) first_cost (0, 0) 
+tight cold True 1000 8 144 [96, 111, 144] interval (48, 22.917, 12.5, 35.417) vs B (111, 33, 0, 0) days+ 11 cost (4.1014, 0.5594) first_cost (4.4378, 25.2412) interval (48, 33.333, 20.833, 46.528) vs A (96, 48, 0, 0) days+ 18 cost (1.4008, 0.7665) first_cost (-0.0574, 25.2412) 
+tight cold True 1000 1 144 [89, 102, 144] interval (48, 29.167, 17.361, 42.361) vs B (102, 42, 0, 0) days+ 15 cost (2.9063, 1.097) first_cost (4.2373, 0) interval (48, 38.194, 25.0, 52.083) vs A (89, 55, 0, 0) days+ 19 cost (0.0124, 1.4222) first_cost (0, 0) 
+tight cold False 5000 8 144 [96, 112, 144] interval (48, 22.222, 11.806, 34.722) vs B (112, 32, 0, 0) days+ 11 cost (1.7628, 1.213) first_cost (5.0995, 5.2307) interval (48, 33.333, 20.833, 46.528) vs A (96, 48, 0, 0) days+ 18 cost (0.9578, 0.8683) first_cost (0.404, 7.9158) 
+tight cold False 5000 1 144 [89, 108, 144] interval (48, 25, 12.5, 37.5) vs B (108, 36, 0, 0) days+ 12 cost (1.547, 2.3569) first_cost (5.7055, 0) interval (48, 38.194, 25.0, 52.083) vs A (89, 55, 0, 0) days+ 19 cost (-0.1572, 2.3569) first_cost (0, 0) 
+tight cold False 1000 8 144 [96, 111, 144] interval (48, 22.917, 12.5, 35.417) vs B (111, 33, 0, 0) days+ 11 cost (4.1409, 4.4962) first_cost (4.9199, 7.9899) interval (48, 33.333, 20.833, 46.528) vs A (96, 48, 0, 0) days+ 18 cost (1.3956, 4.4962) first_cost (0.1787, 29.846) 
+tight cold False 1000 1 144 [89, 103, 144] interval (48, 28.472, 16.667, 41.667) vs B (103, 41, 0, 0) days+ 14 cost (2.8489, 0.6773) first_cost (4.5566, 0) interval (48, 38.194, 25.0, 52.083) vs A (89, 55, 0, 0) days+ 19 cost (0.0647, 0.7581) first_cost (0, 0) 
+primary pairs C/B (103, 58, 18, 27, 43586, 43707, 2.848901710529324, 0.03443010688302745, 0.677289632026124, 0, None, None)
+primary rescues Counter({'tight-n250-clustered-near-full-4': 3, 'tight-n250-clustered-near-full-2': 3, 'tight-n250-dispersed-near-full-3': 3, 'tight-n250-clustered-near-full-3': 3, 'tight-n100-dispersed-near-full-4': 3, 'tight-n100-clustered-near-full-4': 3, 'tight-n100-dispersed-near-full-3': 3, 'tight-n100-dispersed-near-full-1': 3, 'tight-n250-dispersed-near-full-4': 3, 'tight-n250-dispersed-near-full-2': 3, 'tight-n500-dispersed-near-full-3': 3, 'tight-n100-clustered-near-full-3': 3, 'tight-n500-dispersed-near-full-4': 3, 'tight-n500-clustered-near-full-2': 2})
+loose cold True 5000 8 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (-0.0074, 0.1536) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (0.0019, 0.1045) first_cost (0, 0) 
+loose cold True 5000 1 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (-0.0126, 0.483) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (-0.0493, 0.4582) first_cost (0, 0) 
+loose cold True 1000 8 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (0.0156, 0.2041) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (0.0113, 0.2041) first_cost (0, 0) 
+loose cold True 1000 1 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (0.0514, 0.2307) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (0.051, 0.2307) first_cost (0, 0) 
+loose cold False 5000 8 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (-0.0036, 0.2188) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (0.0026, 0.1008) first_cost (0, 0) 
+loose cold False 5000 1 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (0.0078, 0.4829) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (0.0042, 0.4055) first_cost (0, 0) 
+loose cold False 1000 8 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (0.0095, 0.2512) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (-0.0136, 0.4627) first_cost (0, 0) 
+loose cold False 1000 1 36 [36, 36, 36] vs B (36, 0, 0, 0) days+ 0 cost (0.024, 0.3431) first_cost (0, 0) vs A (36, 0, 0, 0) days+ 0 cost (0.043, 0.3291) first_cost (0, 0) 
+review flags [['B', 'first_cost', -25.24116534975035, '004098', '004100', 'tight-n100-clustered-near-full-2-cold-exact', 61002, 5000, 8, 25836, 20629], ['B', 'first_cost', -25.24116534975035, '004277', '004276', 'tight-n100-clustered-near-full-2-cold-exact', 61002, 1000, 8, 25836, 20629], ['B', 'first_cost', -7.989860416117988, '003064', '003063', 'tight-n100-clustered-tight-2-cold-at-most', 61001, 1000, 8, 32803, 30376], ['B', 'first_cost', -5.230693313594868, '003275', '003273', 'tight-n100-dispersed-near-full-3-cold-at-most', 61003, 5000, 8, 42650, 40530], ['B', 'first_cost', -5.230693313594868, '005134', '005133', 'tight-n100-dispersed-near-full-3-cold-exact', 61003, 5000, 8, 42650, 40530], ['B', 'first_cost', -5.225296442687747, '003258', '003259', 'tight-n100-clustered-near-full-2-cold-at-most', 61001, 1000, 8, 26622, 25300], ['A', 'first_cost', -29.846019870957527, '003064', '003065', 'tight-n100-clustered-tight-2-cold-at-most', 61001, 1000, 8, 32803, 25263], ['A', 'first_cost', -25.24116534975035, '004277', '004275', 'tight-n100-clustered-near-full-2-cold-exact', 61002, 1000, 8, 25836, 20629], ['A', 'first_cost', -7.9157772873629755, '002868', '002869', 'tight-n100-clustered-tight-2-cold-at-most', 61002, 5000, 8, 29829, 27641]]
+late 001361 B 5000 {'checked_ms': '4989.444', 'elapsed_ms': '4989.928', 'emission_index': '152', 'iteration': '5515', 'worker_id': '5'} 5011325105 5011625510
+worker outcomes Counter({'success': 1952, 'miss': 216})
+transitions 51221.0 2000000
+other_work 466202.0 4000000
+peak_bytes 85512.0 8388608
+passes 2.0 2
+packing_ms 6.816 None
+A peak RSS KiB 66252 packing trials 0 successful w/o normal exit 36
+B peak RSS KiB 66252 packing trials 0 successful w/o normal exit 50
+C peak RSS KiB 66252 packing trials 496 successful w/o normal exit 63

@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/ails_rust-0b214c7eeb4c0b7f)
+
+running 1 test
+test dispatch::packing::tests::compare_small_packings_with_exact_oracle ... oracle checked 15861 feasible fleet limits and observed 2 heuristic misses across both policies
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.30s
+

@@ -1,0 +1,54 @@
+test_build_and_candidates (test_vrp_craft.Arguments.test_build_and_candidates) ... ok
+test_rejected_combinations (test_vrp_craft.Arguments.test_rejected_combinations) ... ok
+test_any_iterable_is_accepted (test_vrp_craft.Arrays.test_any_iterable_is_accepted) ... ok
+test_coordinates_and_matrix_agree (test_vrp_craft.Arrays.test_coordinates_and_matrix_agree) ... ok
+test_custom_ids (test_vrp_craft.Arrays.test_custom_ids) ... ok
+test_degenerate_sizes (test_vrp_craft.Arrays.test_degenerate_sizes) ... ok
+test_directed_costs_can_be_checked_but_not_searched (test_vrp_craft.Arrays.test_directed_costs_can_be_checked_but_not_searched) ... ok
+test_invalid_instances (test_vrp_craft.Arrays.test_invalid_instances) ... ok
+test_solver_reaches_the_exact_optimum (test_vrp_craft.Arrays.test_solver_reaches_the_exact_optimum) ... ok
+test_the_interpreter_stays_responsive (test_vrp_craft.Budgets.test_the_interpreter_stays_responsive) ... ok
+test_time_limit (test_vrp_craft.Budgets.test_time_limit) ... ok
+test_zero_iterations_return_the_checked_start (test_vrp_craft.Budgets.test_zero_iterations_return_the_checked_start) ... ok
+test_zero_time (test_vrp_craft.Budgets.test_zero_time) ... ok
+test_callback_errors_propagate (test_vrp_craft.Callbacks.test_callback_errors_propagate) ... ok
+test_eight_thread_callback_error_stops_a_timed_search (test_vrp_craft.Callbacks.test_eight_thread_callback_error_stops_a_timed_search) ... ok
+test_incumbents_improve_and_end_at_the_result (test_vrp_craft.Callbacks.test_incumbents_improve_and_end_at_the_result) ... ok
+test_argument_types (test_vrp_craft.Checking.test_argument_types) ... ok
+test_valid_plans (test_vrp_craft.Checking.test_valid_plans) ... ok
+test_violations_name_the_ids (test_vrp_craft.Checking.test_violations_name_the_ids) ... ok
+test_check_matches_the_tool (test_vrp_craft.CommandLineParity.test_check_matches_the_tool) ... ok
+test_default_budget (test_vrp_craft.CommandLineParity.test_default_budget) ... ok
+test_eight_thread_portfolio (test_vrp_craft.CommandLineParity.test_eight_thread_portfolio) ... ok
+test_eight_threads (test_vrp_craft.CommandLineParity.test_eight_threads) ... ok
+test_fixed_fleets_and_selectors (test_vrp_craft.CommandLineParity.test_fixed_fleets_and_selectors) ... ok
+test_flexible_fleet (test_vrp_craft.CommandLineParity.test_flexible_fleet) ... ok
+test_larger_instance_and_restarts (test_vrp_craft.CommandLineParity.test_larger_instance_and_restarts) ... ok
+test_packing_fallback (test_vrp_craft.CommandLineParity.test_packing_fallback) ... ok
+test_selector_parameters (test_vrp_craft.CommandLineParity.test_selector_parameters) ... ok
+test_statuses_match_exit_codes (test_vrp_craft.CommandLineParity.test_statuses_match_exit_codes) ... ok
+test_unrounded (test_vrp_craft.CommandLineParity.test_unrounded) ... ok
+test_warm_start (test_vrp_craft.CommandLineParity.test_warm_start) ... ok
+test_docstrings (test_vrp_craft.Documentation.test_docstrings) ... ok
+test_reference_covers_the_package (test_vrp_craft.Documentation.test_reference_covers_the_package) ... ok
+test_stubs_match_the_package (test_vrp_craft.Documentation.test_stubs_match_the_package) ... ok
+test_fixed_work_is_reproducible_and_replays_serially (test_vrp_craft.EightThreads.test_fixed_work_is_reproducible_and_replays_serially) ... ok
+test_profile (test_vrp_craft.EightThreads.test_profile) ... ok
+test_strategies_return_checked_plans (test_vrp_craft.EightThreads.test_strategies_return_checked_plans) ... ok
+test_instance_properties (test_vrp_craft.QuickStart.test_instance_properties) ... ok
+test_readme_example (test_vrp_craft.QuickStart.test_readme_example) ... ok
+test_unrounded_costs_are_floats (test_vrp_craft.QuickStart.test_unrounded_costs_are_floats) ... ok
+test_files_are_never_overwritten (test_vrp_craft.RouteText.test_files_are_never_overwritten) ... ok
+test_malformed_text (test_vrp_craft.RouteText.test_malformed_text) ... ok
+test_round_trip (test_vrp_craft.RouteText.test_round_trip) ... ok
+test_flexible_fleet_without_a_start (test_vrp_craft.Statuses.test_flexible_fleet_without_a_start) ... ok
+test_infeasibility_proofs (test_vrp_craft.Statuses.test_infeasibility_proofs) ... ok
+test_result_fields (test_vrp_craft.Statuses.test_result_fields) ... ok
+test_accepted_repaired_and_rejected (test_vrp_craft.WarmStarts.test_accepted_repaired_and_rejected) ... ok
+test_eight_threads_use_the_previous_plan (test_vrp_craft.WarmStarts.test_eight_threads_use_the_previous_plan) ... ok
+test_project_previous (test_vrp_craft.WarmStarts.test_project_previous) ... ok
+
+----------------------------------------------------------------------
+Ran 49 tests in 16.025s
+
+OK

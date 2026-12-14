@@ -4,14 +4,19 @@ use std::time::{Duration, Instant};
 
 use crate::{
     checker::{check_routes, CheckError, Cost, Fleet},
-    engine::{improve_dispatch, validate_config, Budget, EngineConfig, SearchStats, SolveError},
+    engine::{
+        improve_dispatch, improve_dispatch_experimental, validate_config, Budget, EngineConfig,
+        Publication, SearchStats, SolveError,
+    },
     improvement::{make_feasible_until, RepairOutcome},
     instance::Instance,
     solution::Solution,
 };
 
+pub(crate) mod packing;
 #[path = "starts.rs"]
 pub(crate) mod starts;
+pub use packing::PackingStats;
 
 #[derive(Clone, Debug)]
 pub struct DispatchConfig {
@@ -19,6 +24,14 @@ pub struct DispatchConfig {
     pub fleet: Fleet,
     /// Number of additional fresh constructions after the first one.
     pub max_restarts: usize,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DispatchExperiments {
+    /// Attempt bounded packing after all ordinary cold repairs have stalled.
+    pub packing_fallback: bool,
+    /// Check complete plans at additional boundaries of initial local search.
+    pub publication: Publication,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -194,8 +207,26 @@ pub fn solve_dispatch(
     instance: &Instance,
     config: &DispatchConfig,
     previous_routes: Option<&[Vec<i64>]>,
-    mut on_incumbent: impl FnMut(&Incumbent),
+    on_incumbent: impl FnMut(&Incumbent),
 ) -> Result<DispatchResult, DispatchError> {
+    solve_dispatch_experimental(
+        instance,
+        config,
+        previous_routes,
+        DispatchExperiments::default(),
+        on_incumbent,
+    )
+    .map(|(result, _)| result)
+}
+
+/// Solve with optional construction and publication experiments.
+pub fn solve_dispatch_experimental(
+    instance: &Instance,
+    config: &DispatchConfig,
+    previous_routes: Option<&[Vec<i64>]>,
+    experiments: DispatchExperiments,
+    mut on_incumbent: impl FnMut(&Incumbent),
+) -> Result<(DispatchResult, PackingStats), DispatchError> {
     let start = Instant::now();
     validate_config(instance, &config.engine)?;
     let mut stop = || expired(config.engine.budget, start);
@@ -217,6 +248,7 @@ pub fn solve_dispatch(
     let mut stats = SearchStats::default();
     let mut restarts = 0;
     let mut best = None;
+    let mut packing = PackingStats::default();
 
     let status = if let Some(proof) = proof {
         DispatchStatus::ProvenInfeasible(proof)
@@ -238,17 +270,23 @@ pub fn solve_dispatch(
                 warm_start = status;
                 solution
             })
-            .or_else(|| prepare_cold(instance, config, None, &mut work, &mut stop));
+            .or_else(|| prepare_cold(instance, config, None, &mut work, &mut stop))
+            .or_else(|| {
+                if experiments.packing_fallback {
+                    work.prepare_packing(instance, config, start, &mut stop)
+                } else {
+                    None
+                }
+            });
         stats = work.stats;
         restarts = work.restarts;
-        if let Some((initial, checked)) = initial
-            .filter(|_| !stop())
-            .map(|state| {
-                checked_incumbent(instance, config.fleet, 0, &state).map(|checked| (state, checked))
-            })
-            .transpose()?
-            .filter(|_| !stop())
-        {
+        packing = work.packing;
+        let checked_start = match initial {
+            Some(state) => checked_live_incumbent(instance, config.fleet, 0, &state, &mut stop)?
+                .map(|checked| (state, checked)),
+            None => None,
+        };
+        if let Some((initial, checked)) = checked_start {
             best = Some(checked);
             timings.first_checked_feasible = Some(start.elapsed());
             let mut best_time = timings.first_checked_feasible;
@@ -257,35 +295,48 @@ pub fn solve_dispatch(
             if !stop() {
                 let mut check_error = None;
                 let mut emit = |iteration, state: &Solution| {
-                    if expired(config.engine.budget, start) {
-                        return;
-                    }
-                    let checked = match checked_incumbent(instance, config.fleet, iteration, state)
-                    {
-                        Ok(checked) => checked,
+                    let checked = match checked_live_incumbent(
+                        instance,
+                        config.fleet,
+                        iteration,
+                        state,
+                        &mut || expired(config.engine.budget, start),
+                    ) {
+                        Ok(Some(checked)) => checked,
+                        Ok(None) => return,
                         Err(error) => {
                             check_error = Some(error);
                             return;
                         }
                     };
-                    if !expired(config.engine.budget, start)
-                        && best
-                            .as_ref()
-                            .is_none_or(|old| strictly_better(checked.cost, old.cost))
+                    if best
+                        .as_ref()
+                        .is_none_or(|old| strictly_better(checked.cost, old.cost))
                     {
                         best_time = Some(start.elapsed());
                         on_incumbent(&checked);
                         best = Some(checked);
                     }
                 };
-                let search = improve_dispatch(
-                    instance,
-                    &config.engine,
-                    initial,
-                    config.fleet,
-                    &mut stop,
-                    &mut emit,
-                )?;
+                let search = match experiments.publication {
+                    Publication::Off => improve_dispatch(
+                        instance,
+                        &config.engine,
+                        initial,
+                        config.fleet,
+                        &mut stop,
+                        &mut emit,
+                    ),
+                    publication => improve_dispatch_experimental(
+                        instance,
+                        &config.engine,
+                        initial,
+                        config.fleet,
+                        &mut stop,
+                        &mut emit,
+                        publication,
+                    ),
+                }?;
                 if let Some(error) = check_error {
                     return Err(error.into());
                 }
@@ -305,15 +356,32 @@ pub fn solve_dispatch(
     timings.end_to_end = start.elapsed();
     timings.search = timings.end_to_end - timings.setup;
     stats.search_time = timings.search;
-    Ok(DispatchResult {
-        status,
-        best,
-        warm_start,
-        projected_start,
-        timings,
-        stats,
-        restarts,
-    })
+    Ok((
+        DispatchResult {
+            status,
+            best,
+            warm_start,
+            projected_start,
+            timings,
+            stats,
+            restarts,
+        },
+        packing,
+    ))
+}
+
+fn checked_live_incumbent(
+    instance: &Instance,
+    fleet: Fleet,
+    iteration: u64,
+    state: &Solution,
+    stop: &mut dyn FnMut() -> bool,
+) -> Result<Option<Incumbent>, CheckError> {
+    if stop() {
+        return Ok(None);
+    }
+    let checked = checked_incumbent(instance, fleet, iteration, state)?;
+    Ok((!stop()).then_some(checked))
 }
 
 pub(crate) fn checked_incumbent(
@@ -394,6 +462,9 @@ pub(crate) struct StartWork {
     pub(crate) construction_time: Duration,
     pub(crate) repair_time: Duration,
     pub(crate) detailed: bool,
+    /// Every ordinary cold attempt ran through repair and stalled.
+    pub(crate) cold_exhausted: bool,
+    pub(crate) packing: PackingStats,
 }
 
 impl StartWork {
@@ -415,6 +486,28 @@ impl StartWork {
         let status = repair(instance, config, candidate, &mut self.stats, stop);
         self.repair_time += start.map_or(Duration::ZERO, |start| start.elapsed());
         status
+    }
+
+    pub(crate) fn prepare_packing(
+        &mut self,
+        instance: &Instance,
+        config: &DispatchConfig,
+        dispatch_start: Instant,
+        stop: &mut dyn FnMut() -> bool,
+    ) -> Option<Solution> {
+        if !self.cold_exhausted || stop() {
+            return None;
+        }
+        let entry = Instant::now();
+        let (solution, mut stats) =
+            self.construct(|| packing::construct(instance, config.fleet, config.engine.seed, stop));
+        stats.remaining = match config.engine.budget {
+            Budget::Time(limit) => Some(limit.saturating_sub(entry.duration_since(dispatch_start))),
+            Budget::Iterations(_) => None,
+        };
+        stats.elapsed = entry.elapsed();
+        self.packing = stats;
+        solution
     }
 }
 
@@ -496,10 +589,11 @@ pub(crate) fn cold_from(
     stop: &mut dyn FnMut() -> bool,
     start_attempt: usize,
 ) -> Option<Solution> {
+    work.cold_exhausted = false;
     let mut rng = ConstructionRng(config.engine.seed);
     for attempt in start_attempt..=config.max_restarts {
         if stop() {
-            break;
+            return None;
         }
         work.restarts = attempt;
         work.construction_attempts = work.construction_attempts.saturating_add(1);
@@ -511,10 +605,11 @@ pub(crate) fn cold_from(
         crate::repair_profile::site(crate::repair_profile::Site::Cold(attempt as u64));
         match work.repair(instance, config, &mut candidate, stop) {
             RepairOutcome::Feasible => return Some(candidate),
-            RepairOutcome::Interrupted => break,
+            RepairOutcome::Interrupted => return None,
             RepairOutcome::Stalled => {}
         }
     }
+    work.cold_exhausted = true;
     None
 }
 
@@ -694,5 +789,71 @@ impl ConstructionRng {
         value = (value ^ (value >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
         value = (value ^ (value >> 27)).wrapping_mul(0x94D049BB133111EB);
         value ^ (value >> 31)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn interruption_inside_cold_repair_does_not_enable_packing() {
+        let instance = Instance::from_matrix(10, vec![0, 6, 6, 6], vec![vec![0; 4]; 4], 3).unwrap();
+        let config = DispatchConfig {
+            engine: EngineConfig::default(),
+            fleet: Fleet::AtMost(2),
+            max_restarts: 0,
+        };
+
+        let mut construction_polls = 0;
+        assert!(fresh_solution(
+            &instance,
+            config.fleet,
+            0,
+            &mut ConstructionRng(config.engine.seed),
+            &mut || {
+                construction_polls += 1;
+                false
+            },
+        )
+        .is_some());
+        let mut polls = 0;
+        let mut work = StartWork::default();
+        let candidate = prepare_cold(&instance, &config, None, &mut work, &mut || {
+            polls += 1;
+            // Account for the pre-attempt stop check and the construction polls.
+            polls == construction_polls + 2
+        });
+        assert!(candidate.is_none());
+        assert_eq!(work.stats.failed_repairs, 1);
+        assert!(!work.cold_exhausted);
+        assert!(work
+            .prepare_packing(&instance, &config, Instant::now(), &mut || false)
+            .is_none());
+        assert_eq!(work.packing.passes, 0);
+    }
+
+    #[test]
+    fn checked_incumbent_requires_a_live_budget_after_validation() {
+        let instance =
+            Instance::from_matrix(10, vec![0, 4], vec![vec![0, 2], vec![2, 0]], 1).unwrap();
+        let fleet = Fleet::Exactly(1);
+        let candidate = Solution::from_routes(instance.size(), vec![vec![1]], &instance);
+        let mut polls = 0;
+        let checked = checked_live_incumbent(&instance, fleet, 0, &candidate, &mut || {
+            polls += 1;
+            polls == 2
+        });
+        assert!(checked.unwrap().is_none());
+        assert_eq!(polls, 2);
+
+        let mut corrupt = candidate;
+        corrupt.routes[0].push(1);
+        assert!(checked_live_incumbent(&instance, fleet, 0, &corrupt, &mut || false).is_err());
+        assert!(
+            checked_live_incumbent(&instance, fleet, 0, &corrupt, &mut || true)
+                .unwrap()
+                .is_none()
+        );
     }
 }

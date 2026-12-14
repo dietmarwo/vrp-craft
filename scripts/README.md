@@ -64,15 +64,16 @@ REPAIR_TEST_MASK=262143 cargo test --locked --release --features repair-profile 
 
 `qualify-parallel8.sh` takes the serial solver built from the stage 0–7 revision as its reference. Its replay step runs each of the eight workers' seeds through that reference and requires the same checked route bytes from the eight-thread build. The last two commands cover the repair analysis tools and compare the repair switches with the control path on generated states.
 
-Three records pin solver sources, each for a different revision:
+Four records pin the solver of a timed study, each for a different revision:
 
 | Record | Revision it describes | Matches the current tree |
 |---|---|---|
 | `evidence/operational/freeze.json` | Stages 0–7, commit `be55b6b` | No |
 | `evidence/parallel8/freeze.json` | The first eight-thread revision, before the repair work | No: 13 of its 61 files changed |
-| `evidence/repair8/build.json` | The repair study's baseline and candidate | The 46 candidate files match |
+| `evidence/repair8/build.json` | The repair study's baseline and candidate, which is release 0.1.0 | No: 9 of the 46 candidate files changed, seven sources for the packing fallback plus `Cargo.toml` and `Cargo.lock` for the version |
+| `evidence/packing/qualification/freeze.json` | The packing study's executable, built from release 0.1.0 plus the packing changes | It pins an executable, not sources. This tree differs from those sources only in the version |
 
-To confirm the last row:
+To list the changed files of the third row:
 
 ```sh
 python3 - <<'PY'
@@ -85,6 +86,19 @@ PY
 
 The baseline of the repair study is the first eight-thread revision. It was delivered as a patch and is not a commit of this repository. A default build of the current tree takes the same repair control path, but it is a different executable from the archived baseline. The timed campaigns and their raw records are described in the [eight-thread guide](../benchmarks/parallel8/README.md) and the [repair guide](../benchmarks/repair8/README.md).
 
+## Packing checks
+
+These checks run no timed campaign either.
+
+```sh
+python3 -m unittest discover -s benchmarks/packing -p 'test_*.py'
+cargo test --release --locked --features repair-candidate --lib forced_public_x \
+  -- --ignored --nocapture > /tmp/x.log
+python3 benchmarks/packing/parity.py --x-log /tmp/x.log
+```
+
+The forced sweep builds a packing start for all 100 public X instances under both fleet rules, and `parity.py` checks every route set independently. With a `repair-candidate` build of release 0.1.0, `python3 benchmarks/packing/parity.py --compare OLD NEW` requires the same exit codes, route bytes and worker counters for 36 fixed-work runs without the new options. To regenerate a report from the stored journal, copy `evidence/packing/qualification/trials.jsonl` to an empty directory and run `python3 benchmarks/packing/report.py` on it. See the [packing guide](../benchmarks/packing/README.md).
+
 ## Python package
 
 ```sh
@@ -94,7 +108,7 @@ bash scripts/qualify-python.sh
 The script needs Python 3.10 or later and network access: pip downloads maturin, and Cargo downloads PyO3 for the bindings crate. The other qualification scripts stay offline.
 
 - **Bindings crate.** `bindings/python/` is a crate of its own with its own `Cargo.lock`. The script runs `cargo fmt --check` and Clippy with `-D warnings` on it.
-- **Tests.** `python/tests/` holds 48 tests. They cover instances from files and arrays, every solve option, statuses and proofs, warm starts, callbacks, eight threads, the checker, the oracle and route files.
+- **Tests.** `python/tests/` holds 49 tests. They cover instances from files and arrays, every solve option, statuses and proofs, warm starts, callbacks, eight threads, the checker, the oracle and route files.
 - **Parity.** The tests run `target/release/ails-rust`, or the tool named by `VRP_CRAFT_CLI`, and require byte-identical plans for equal seeds and iteration budgets.
 - **Documentation.** Two tests compare the type stubs and the [Python API](../docs/python-api.md) with the installed package: every public name, argument, attribute and result key must be declared and described.
 

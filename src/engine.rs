@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 use crate::{
     checker::Fleet,
     improvement::{
-        local_search_reference_until, local_search_until, make_feasible_reference_until,
-        make_feasible_until, RepairOutcome,
+        local_search_observed_until, local_search_reference_until, local_search_until,
+        make_feasible_reference_until, make_feasible_until, LocalCheckpoint, RepairOutcome,
     },
     instance::Instance,
     selectors::{SelectionError, Selector, SelectorParameters},
@@ -31,6 +31,19 @@ pub enum Budget {
     /// Positive deadlines are checked during construction, repair, local search
     /// and between perturbation phases. A zero budget still builds the initial solution.
     Time(Duration),
+}
+
+/// Optional checked publication checkpoints in the initial dispatch local search.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Publication {
+    #[default]
+    Off,
+    /// Offer an improvement after the complete intra-route sweep.
+    Sweep,
+    /// Offer improvements after the sweep and selected committed inter-route moves.
+    Moves,
+    /// Diagnose the initial sweep by offering improvements after every fourth searched route.
+    Routes,
 }
 
 #[derive(Clone, Debug)]
@@ -328,7 +341,36 @@ pub(crate) fn improve_dispatch(
     stop: &mut dyn FnMut() -> bool,
     emit: &mut dyn FnMut(u64, &Solution),
 ) -> Result<SearchStats, SolveError> {
-    improve_dispatch_impl(instance, config, initial, fleet, stop, emit, None)
+    improve_dispatch_experimental(
+        instance,
+        config,
+        initial,
+        fleet,
+        stop,
+        emit,
+        Publication::Off,
+    )
+}
+
+pub(crate) fn improve_dispatch_experimental(
+    instance: &Instance,
+    config: &EngineConfig,
+    initial: Solution,
+    fleet: Fleet,
+    stop: &mut dyn FnMut() -> bool,
+    emit: &mut dyn FnMut(u64, &Solution),
+    publication: Publication,
+) -> Result<SearchStats, SolveError> {
+    improve_dispatch_impl(
+        instance,
+        config,
+        initial,
+        fleet,
+        stop,
+        emit,
+        None,
+        publication,
+    )
 }
 
 pub(crate) fn improve_dispatch_profiled(
@@ -340,6 +382,28 @@ pub(crate) fn improve_dispatch_profiled(
     emit: &mut dyn FnMut(u64, &Solution),
     instrumentation: DispatchInstrumentation<'_>,
 ) -> Result<SearchStats, SolveError> {
+    improve_dispatch_profiled_experimental(
+        instance,
+        config,
+        initial,
+        fleet,
+        stop,
+        emit,
+        instrumentation,
+        Publication::Off,
+    )
+}
+
+pub(crate) fn improve_dispatch_profiled_experimental(
+    instance: &Instance,
+    config: &EngineConfig,
+    initial: Solution,
+    fleet: Fleet,
+    stop: &mut dyn FnMut() -> bool,
+    emit: &mut dyn FnMut(u64, &Solution),
+    instrumentation: DispatchInstrumentation<'_>,
+    publication: Publication,
+) -> Result<SearchStats, SolveError> {
     improve_dispatch_impl(
         instance,
         config,
@@ -348,6 +412,7 @@ pub(crate) fn improve_dispatch_profiled(
         stop,
         emit,
         Some(instrumentation),
+        publication,
     )
 }
 
@@ -359,6 +424,7 @@ fn improve_dispatch_impl(
     stop: &mut dyn FnMut() -> bool,
     emit: &mut dyn FnMut(u64, &Solution),
     instrumentation: Option<DispatchInstrumentation<'_>>,
+    publication: Publication,
 ) -> Result<SearchStats, SolveError> {
     let start = Instant::now();
     validate_config(instance, config)?;
@@ -391,14 +457,61 @@ fn improve_dispatch_impl(
     };
     if !(search.stop)() {
         let phase_start = search.detailed().then(Instant::now);
-        let local = local_search_until(
+        let phase_trace = PhaseTrace::start();
+        if let Some(trace) = phase_trace {
+            trace.record("initial_local_start", &initial, 0, 0);
+        }
+        // Keep interim offers separate from search's best state and target checks.
+        let local_start_cost = best.f;
+        let mut snapshot_cost = local_start_cost;
+        let mut observe =
+            |checkpoint, candidate: &Solution, moves, stop: &mut dyn FnMut() -> bool| {
+                let (phase, count, enabled) = match checkpoint {
+                    LocalCheckpoint::IntraRoute(routes) => (
+                        "initial_intra_routes",
+                        routes as u64,
+                        publication == Publication::Routes,
+                    ),
+                    LocalCheckpoint::IntraSweep => (
+                        "initial_intra_sweep_end",
+                        0,
+                        matches!(publication, Publication::Sweep | Publication::Moves),
+                    ),
+                    LocalCheckpoint::InterMove(committed) => (
+                        "initial_inter_committed",
+                        committed,
+                        publication == Publication::Moves,
+                    ),
+                };
+                if let Some(trace) = phase_trace {
+                    trace.record(phase, candidate, moves, count);
+                }
+                if enabled
+                    && candidate.f < snapshot_cost
+                    && candidate.f - local_start_cost < -config.epsilon
+                    && !stop()
+                    && offer_initial_snapshot(instance, fleet, candidate, stop, search.emit)
+                {
+                    snapshot_cost = candidate.f;
+                }
+            };
+        let local = local_search_observed_until(
             &mut initial,
             instance,
             adjacency_limit(instance, config),
             fleet,
             config.epsilon,
             search.stop,
+            (publication != Publication::Off || phase_trace.is_some()).then_some(&mut observe),
         );
+        if let Some(trace) = phase_trace {
+            let phase = if local.completed {
+                "initial_local_end"
+            } else {
+                "initial_local_interrupted"
+            };
+            trace.record(phase, &initial, local.moves, 0);
+        }
         if let Some(start) = phase_start {
             search
                 .instrumentation
@@ -417,11 +530,54 @@ fn improve_dispatch_impl(
             {
                 after_local(&initial);
             }
-            search.run(initial, best);
+            search.run_with_phase_trace(initial, best, phase_trace);
         }
     }
     search.stats.search_time = start.elapsed();
     Ok(search.stats)
+}
+
+fn offer_initial_snapshot(
+    instance: &Instance,
+    fleet: Fleet,
+    candidate: &Solution,
+    stop: &mut dyn FnMut() -> bool,
+    emit: &mut dyn FnMut(u64, &Solution),
+) -> bool {
+    if candidate.routes.iter().any(Vec::is_empty) {
+        if matches!(fleet, Fleet::Exactly(_)) {
+            return false;
+        }
+        let mut snapshot = candidate.clone();
+        snapshot.remove_empty(instance);
+        if !stop() {
+            emit(0, &snapshot);
+            return true;
+        }
+    } else if !stop() {
+        emit(0, candidate);
+        return true;
+    }
+    false
+}
+
+#[derive(Clone, Copy)]
+struct PhaseTrace(Instant);
+
+impl PhaseTrace {
+    fn start() -> Option<Self> {
+        (std::env::var_os("VRP_PHASE_TRACE").as_deref() == Some(std::ffi::OsStr::new("1")))
+            .then(|| Self(Instant::now()))
+    }
+
+    fn record(self, phase: &str, candidate: &Solution, moves: u64, checkpoint: u64) {
+        eprintln!(
+            "vrp-phase thread={:?} phase={phase} elapsed_us={} cost={} moves={moves} checkpoint={checkpoint}",
+            std::thread::current().id(),
+            self.0.elapsed().as_micros(),
+            candidate.f,
+        );
+    }
 }
 
 struct Search<'a, 'trace, 'hooks> {
@@ -441,7 +597,16 @@ struct Search<'a, 'trace, 'hooks> {
 }
 
 impl Search<'_, '_, '_> {
-    fn run(&mut self, mut reference: Solution, mut best: Solution) -> Solution {
+    fn run(&mut self, reference: Solution, best: Solution) -> Solution {
+        self.run_with_phase_trace(reference, best, None)
+    }
+
+    fn run_with_phase_trace(
+        &mut self,
+        mut reference: Solution,
+        mut best: Solution,
+        phase_trace: Option<PhaseTrace>,
+    ) -> Solution {
         let instance = self.instance;
         let config = self.config;
         let limit = adjacency_limit(instance, config);
@@ -524,7 +689,7 @@ impl Search<'_, '_, '_> {
                     if let Some(best) = &java_best {
                         self.trace.state("best", best);
                     }
-                    self.complete_iteration(&mut reference, &best);
+                    self.complete_iteration(&mut reference, &best, phase_trace);
                     continue;
                 }
                 RepairOutcome::Feasible => {}
@@ -581,7 +746,7 @@ impl Search<'_, '_, '_> {
             if let Some(best) = &java_best {
                 self.trace.state("best", best);
             }
-            self.complete_iteration(&mut reference, &best);
+            self.complete_iteration(&mut reference, &best, phase_trace);
         }
         if let Some(selector) = selector {
             self.stats.selector_calls = selector.calls;
@@ -610,7 +775,20 @@ impl Search<'_, '_, '_> {
             }
     }
 
-    fn complete_iteration(&mut self, reference: &mut Solution, best: &Solution) {
+    fn complete_iteration(
+        &mut self,
+        reference: &mut Solution,
+        best: &Solution,
+        phase_trace: Option<PhaseTrace>,
+    ) {
+        if let Some(trace) = phase_trace {
+            trace.record(
+                "iteration_complete",
+                best,
+                self.stats.accepted_moves,
+                self.stats.iterations,
+            );
+        }
         let Some(hooks) = &mut self.instrumentation else {
             return;
         };
@@ -1033,7 +1211,7 @@ mod tests {
         };
         for iteration in 1..310 {
             search.stats.iterations = iteration;
-            search.complete_iteration(&mut reference, &best);
+            search.complete_iteration(&mut reference, &best, None);
         }
         assert_eq!(best.routes, [vec![2, 4, 1, 3]]);
         assert_eq!(
@@ -1044,7 +1222,7 @@ mod tests {
         );
         search.stats.iterations = 310;
         search.consider_incumbent(&reference, &mut best);
-        search.complete_iteration(&mut reference, &best);
+        search.complete_iteration(&mut reference, &best, None);
         assert_eq!(offered, [100, 200]);
         assert_eq!(profile.completed_iterations, 310);
         assert_eq!(profile.max_stagnant_iterations, 309);

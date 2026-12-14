@@ -1,0 +1,2 @@
+001531 A tight-n500-clustered-tight-1-warm-at-most 115 checked and excluded, partial record False
+004546 A tight-n100-clustered-tight-2-cold-at-most 29 checked and excluded, partial record False

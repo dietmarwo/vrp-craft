@@ -1,0 +1,32 @@
+   Compiling ails-rust v0.1.0 (/workspace/scratch/28294022ed18/vrp)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.05s
+     Running tests/packing_cli.rs (../build/debug/deps/packing_cli-6bc0c8b63453894e)
+
+running 4 tests
+test dispatch_experiment_options_are_validated ... ok
+test parallel_reports_one_line_per_worker_without_changing_an_ordinary_start ... ok
+test packing_fallback_recovers_the_tight_serial_fixture ... ok
+test initial_publication_modes_preserve_fixed_iteration_routes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/packing_dispatch.rs (../build/debug/deps/packing_dispatch-24525c22993e7032)
+
+running 5 tests
+test packing_requires_independent_workers ... ok
+test packing_miss_proof_and_deadline_remain_distinct ... ok
+test serial_fallback_publishes_a_checked_iteration_zero_after_the_cold_stall ... ok
+test ordinary_restarts_and_retained_warm_plans_take_precedence ... ok
+test independent_workers_replay_packing_at_their_ordinary_seeds ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/publication.rs (../build/debug/deps/publication-277d8f51fc5ed024)
+
+running 3 tests
+test sweep_offers_intra_improvement_before_inter_improvement ... ok
+test inter_checkpoints_offer_first_then_sixteenth_further_move_with_normalized_routes ... ok
+test route_diagnostic_keeps_exact_fleet_and_all_policies_preserve_fixed_work ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+

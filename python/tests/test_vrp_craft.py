@@ -147,6 +147,34 @@ class CommandLineParity(unittest.TestCase):
             + ["--restarts", 3],
         )
 
+    def test_packing_fallback(self):
+        instance = vrp_craft.Instance.from_file(X101)
+        options = {"max_routes": 25, "selector": "en", "seed": 31001, "iterations": 0}
+        flags = ["--max-routes", 25, "--selector", "en", "--seed", 31001, "--iterations", 0]
+        default = vrp_craft.solve(instance, **options)
+        disabled = vrp_craft.solve(instance, **options, packing_fallback=False)
+        self.assertEqual((default.status, default.restarts), ("no_feasible_found", 8))
+        self.assertEqual((disabled.status, disabled.restarts), (default.status, default.restarts))
+
+        for threads in (1, 8):
+            with self.subTest(threads=threads):
+                events = []
+                result = self.same_plan(
+                    X101,
+                    {
+                        **options,
+                        "packing_fallback": True,
+                        "threads": threads,
+                        "on_incumbent": events.append,
+                    },
+                    [*flags, "--packing-fallback", *(["--threads", 8] if threads == 8 else [])],
+                )
+                self.assertTrue(events)
+                self.assertEqual(events[0].iteration, 0)
+                vrp_craft.check(instance, result.routes, max_routes=25, cost=result.cost)
+                if threads == 1:
+                    self.assertEqual(result.restarts, 8)
+
     def test_warm_start(self):
         instance = vrp_craft.Instance.from_file(X101)
         first = vrp_craft.solve(instance, max_routes=26, selector="en", seed=5, iterations=20)
@@ -469,6 +497,8 @@ class Arguments(unittest.TestCase):
             {"max_routes": 3, "selector": "en", "selector_params": {"walk_threshold": 0.5}},
             {"max_routes": 3, "selector": "en", "selector_params": {"shell_step": 3}},
             {"restarts": 2},
+            {"packing_fallback": True},
+            {"max_routes": 3, "threads": 8, "strategy": "diverse", "packing_fallback": True},
             {"previous": [[1, 2]]},
             {"on_incumbent": print},
             {"max_routes": 3, "time_limit": -1.0},

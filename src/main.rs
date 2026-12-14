@@ -1,8 +1,9 @@
 use ails_rust::checker::{check_routes, Cost, Fleet};
 use ails_rust::dispatch::{
-    solve_dispatch, DispatchConfig, DispatchStatus, ProjectedStart, WarmStartStatus,
+    solve_dispatch_experimental, DispatchConfig, DispatchExperiments, DispatchStatus, PackingStats,
+    ProjectedStart, WarmStartStatus,
 };
-use ails_rust::engine::{solve, Budget, EngineConfig, SearchStats};
+use ails_rust::engine::{solve, Budget, EngineConfig, Publication, SearchStats};
 use ails_rust::instance::Instance;
 use ails_rust::parallel::{ParallelOptions, ParallelStrategy};
 use ails_rust::selectors::{candidate, Selector, SelectorParameters};
@@ -23,6 +24,7 @@ ails-rust solve INSTANCE [--selector baseline|seed|pfd|ddd|en|designed|tuned] [-
     [--selector-params NAME=VALUE,...]
     [--iterations N | --time-ms N] [--unrounded]
     [--max-routes K | --exact-routes K] [--previous ROUTES] [--restarts N]
+    [--packing-fallback] [--initial-publication off|sweep|moves|routes]
     [--incumbents FILE] [--write-projection FILE]
     [--threads 8 [--strategy independent|diverse|portfolio|portfolio-alternate|cooperative]
      [--cooperation-base STRATEGY] [--portfolio-rotation 0..6]
@@ -34,6 +36,8 @@ Route files contain the header 'AILS-ROUTES 1 external-ids', customer-only
 lines 'route VEHICLE_ID CUSTOMER_IDS...' and 'cost VALUE'. The default solver
 uses the flexible AILS-II fleet policy. Fixed-fleet options enable dispatch.
 Parallel dispatch requires a fixed fleet. It defaults to independent EN searches.
+Packing fallback and initial publication require a fixed fleet.
+Packing fallback supports serial and independent parallel dispatch.
 Iteration and restart limits apply per worker. The time limit is shared.
 Cooperative search requires a time limit. A portfolio sets its own selectors.
 Exit codes: 0 feasible, 2 invalid input/error, 3 no feasible plan found,
@@ -51,6 +55,7 @@ struct Options {
     incumbents: Option<String>,
     projection: Option<String>,
     restarts: usize,
+    experiments: DispatchExperiments,
     parallel: Option<ParallelOptions>,
     parallel_stats: Option<String>,
     #[cfg(feature = "repair-profile")]
@@ -81,6 +86,7 @@ fn options(args: &[String], checking: bool) -> Result<Options, String> {
         incumbents: None,
         projection: None,
         restarts: 8,
+        experiments: DispatchExperiments::default(),
         parallel: None,
         parallel_stats: None,
         #[cfg(feature = "repair-profile")]
@@ -116,6 +122,16 @@ fn options(args: &[String], checking: bool) -> Result<Options, String> {
                 opt.budget = Budget::Time(Duration::from_millis(arg()?.parse().map_err(invalid)?))
             }
             "--restarts" if !checking => opt.restarts = arg()?.parse().map_err(invalid)?,
+            "--packing-fallback" if !checking => opt.experiments.packing_fallback = true,
+            "--initial-publication" if !checking => {
+                opt.experiments.publication = match arg()?.as_str() {
+                    "off" => Publication::Off,
+                    "sweep" => Publication::Sweep,
+                    "moves" => Publication::Moves,
+                    "routes" => Publication::Routes,
+                    mode => return Err(format!("unknown initial publication mode {mode}")),
+                }
+            }
             "--max-routes" | "--exact-routes" => {
                 let k = arg()?.parse().map_err(invalid)?;
                 opt.fleet = Some(if flag == "--max-routes" {
@@ -182,6 +198,11 @@ fn options(args: &[String], checking: bool) -> Result<Options, String> {
         }
     }
     if opt.fleet.is_none()
+        && (opt.experiments.packing_fallback || seen.contains("--initial-publication"))
+    {
+        return Err("--packing-fallback and --initial-publication require a fixed fleet".into());
+    }
+    if opt.fleet.is_none()
         && (opt.previous.is_some()
             || opt.incumbents.is_some()
             || opt.projection.is_some()
@@ -197,6 +218,11 @@ fn options(args: &[String], checking: bool) -> Result<Options, String> {
     if seen.contains("--threads") {
         if opt.fleet.is_none() {
             return Err("parallel dispatch requires --max-routes or --exact-routes".into());
+        }
+        if opt.experiments.packing_fallback && parallel.strategy != ParallelStrategy::Independent {
+            return Err(
+                "--packing-fallback requires --strategy independent with --threads 8".into(),
+            );
         }
         let cooperative = parallel.strategy == ParallelStrategy::Cooperative;
         if cooperative {
@@ -332,6 +358,32 @@ fn ms(d: Duration) -> f64 {
 }
 fn millis(d: Option<Duration>) -> String {
     d.map_or_else(|| "NA".into(), |v| format!("{:.3}", ms(v)))
+}
+
+fn report_packing(worker: usize, packing: PackingStats) {
+    let detail = if packing.outcome == "not_attempted" {
+        String::new()
+    } else {
+        format!(
+            " remaining_ms={} packing_ms={:.3} retry_seed={} candidate_cost={}",
+            millis(packing.remaining),
+            ms(packing.elapsed),
+            packing
+                .retry_seed
+                .map_or_else(|| "NA".into(), |v| v.to_string()),
+            packing
+                .candidate_cost
+                .map_or_else(|| "NA".into(), |v| v.to_string())
+        )
+    };
+    eprintln!(
+        "packing worker={worker} passes={} transitions={} other_work={} peak_bytes={}{detail} outcome={}",
+        packing.passes,
+        packing.transitions,
+        packing.other_work,
+        packing.peak_bytes,
+        packing.outcome,
+    );
 }
 
 fn solver_stats(s: &SearchStats, selector: Option<Selector>) -> String {
@@ -482,6 +534,9 @@ fn run(args: &[String]) -> Result<i32, String> {
     let setup = clock.elapsed();
     let budget = if let Budget::Time(total) = opt.budget {
         if total <= setup {
+            if opt.experiments.packing_fallback {
+                report_packing(0, PackingStats::default());
+            }
             eprintln!(
                 "status=no_feasible_found reason=setup_deadline setup_ms={:.3} end_to_end_ms={:.3}",
                 ms(setup),
@@ -508,22 +563,26 @@ fn run(args: &[String]) -> Result<i32, String> {
             fleet,
             max_restarts: opt.restarts,
         };
-        let outcome = solve_dispatch(&i, &config, previous.as_deref(), |inc| {
-            if let Some(ref mut w) = stream {
-                let stamp = clock.elapsed();
-                let res = writeln!(
-                    w,
-                    "incumbent iteration={} elapsed_ms={:.3}",
-                    inc.iteration,
-                    ms(stamp)
-                )
-                .and_then(|_| write_routes(w, &i, &inc.solution.routes, inc.cost));
-                if let Err(e) = res {
-                    stream_err = Some(e);
+        let (outcome, packing) =
+            solve_dispatch_experimental(&i, &config, previous.as_deref(), opt.experiments, |inc| {
+                if let Some(ref mut w) = stream {
+                    let stamp = clock.elapsed();
+                    let res = writeln!(
+                        w,
+                        "incumbent iteration={} elapsed_ms={:.3}",
+                        inc.iteration,
+                        ms(stamp)
+                    )
+                    .and_then(|_| write_routes(w, &i, &inc.solution.routes, inc.cost));
+                    if let Err(e) = res {
+                        stream_err = Some(e);
+                    }
                 }
-            }
-        })
-        .map_err(|e| e.to_string())?;
+            })
+            .map_err(|e| e.to_string())?;
+        if opt.experiments.packing_fallback {
+            report_packing(0, packing);
+        }
         if let Some(e) = stream_err {
             return Err(e.to_string());
         }

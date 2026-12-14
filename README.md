@@ -16,8 +16,9 @@ The crate has no third-party Rust dependencies. The repository is named `vrp-cra
 - **Checker and oracle.** An independent route checker, plus an exhaustive optimum for instances of up to eight customers.
 - **Eight threads.** With `--threads 8`, one process runs eight searches on a shared instance under one deadline and returns one checked plan.
 - **Faster repair, opt-in.** The `repair-candidate` build feature speeds up capacity repair. At equal work it returns byte-identical plans.
+- **Nearly full fleets, opt-in.** `--packing-fallback` tries bounded demand packing when ordinary construction runs out of restarts. See [When the fleet is nearly full](#when-the-fleet-is-nearly-full).
 - **Python.** The `vrp_craft` package calls the solver in-process, from a file or from arrays, and returns the same plans as the command line.
-- **Evidence.** Java/Rust differential harnesses, public CVRPLIB runs, a held-out synthetic dispatch benchmark against OR-Tools Routing and Gurobi, two eight-thread studies, and a [comparison with OR-Tools and HiGHS](evidence/open-source-comparison/README.md) at one and eight threads. The raw records for stages 0–7 are in the repository. The later studies include their logs and summaries; their raw trial archives are kept separately.
+- **Evidence.** Java/Rust differential harnesses, public CVRPLIB runs, a held-out synthetic dispatch benchmark against OR-Tools Routing and Gurobi, two eight-thread studies, a [comparison with OR-Tools and HiGHS](evidence/open-source-comparison/README.md) at one and eight threads, and a [qualification of the packing fallback](evidence/packing/README.md). The raw records for stages 0–7 are in the repository. The later studies include their logs and summaries; the packing study also includes its scored trial journal. The raw event streams of the later studies are kept separately.
 
 ## Quick start
 
@@ -90,6 +91,34 @@ The command line stays the same. The [repair study](evidence/repair8/README.md) 
 
 The feature is off by default, so that deploying it is an explicit choice. The study used one eight-CPU Linux host and Rust 1.90.0, and it measured eight-thread runs only. The [repair benchmark guide](benchmarks/repair8/README.md) describes the checks, the research switches and the replay commands.
 
+## When the fleet is nearly full
+
+On a tightly packed instance, ordinary construction can use up its restarts without finding a feasible start, and the solve ends with exit code 3. With `--packing-fallback`, a worker that reaches this point with time left tries up to two bounded demand-packing passes. Each route starts with the heaviest remaining demand, and a distance-ordered subset sum fills the remaining capacity. A complete candidate goes through the same checker as every other plan, and the search then continues as usual.
+
+```sh
+target/release/ails-rust solve benchmarks/public/data/X-n101-k25.vrp --max-routes 25 \
+  --selector en --seed 31001 --time-ms 990 --packing-fallback --incumbents events.txt > routes.txt
+```
+
+The option is off by default. It needs a fleet option and works serially or with `--threads 8 --strategy independent`. In Python, pass `packing_fallback=True`. Each worker is limited to 65,536 states, 2 million transitions, 4 million other counted operations and 8 MiB of extra buffers. A miss is not a proof of infeasibility.
+
+The [qualification](evidence/packing/README.md) compared three policies in 5,472 timed trials on a newly drawn synthetic cohort. A is standard dispatch with eight restarts. B allows up to one million restarts within the same deadline. C adds the fallback after eight restarts. The table counts trials with a checked plan before the deadline:
+
+| Feasible workload | Trials per arm | A | B | C |
+|---|---:|---:|---:|---:|
+| Tight fleet, cold start | 1,152 | 740 | 867 | 1,152 |
+| Tight fleet, warm start | 288 | 288 | 288 | 288 |
+| Loose fleet, cold start | 288 | 288 | 288 | 288 |
+
+- **Where it helps.** All 285 extra plans against B came on cold days with 0–0.1% fleet slack, at 100, 250 and 500 customers. C lost none of the plans that A or B found. The impossible controls received no plan and no false proof.
+- **Primary test.** At most K routes, one thread, one second: 144 timely plans for C, 103 for B and 89 for A. The gain over B was 28.5 percentage points (95% interval 16.7 to 41.7).
+- **Cost.** The fallback is mainly a way to get a feasible plan. On all shared successes, the mean final saving against B was 1.64% and the median was zero.
+- **Read the incumbent stream.** In the primary test, 9 of C's 144 timely plans had no checked normal exit before the cutoff. A caller with a hard deadline should keep the cheapest checked plan from `--incumbents` or `on_incumbent` rather than wait for the process to end.
+- **Do not commit to the first plan.** With eight workers, the first published plan was more than 5% costlier than the control's first plan in nine comparisons. Each time, a better plan followed within 1.18 ms.
+- **Scope.** One AMD EPYC 9V45 host, Rust 1.90.0 and one synthetic cohort. No operator workload was measured.
+
+A second, independent option, `--initial-publication moves`, offers checked improvements during the initial local search. On X-n573-k30 at one second it shortened the median time to the first improvement from about 257 ms to 20 ms ([publication checkpoint](evidence/packing/publication.md)). It is also off by default and was not tested together with the fallback. The [experiment guide](benchmarks/packing/README.md) describes the Rust API, the limits and the replay commands.
+
 ## Command line
 
 ```text
@@ -111,6 +140,8 @@ ails-rust candidate-info | candidate-source | candidate-check [designed|tuned]
 | `--unrounded` | Unrounded Euclidean distances. Pass the same option to `check`. |
 | `--previous ROUTES` | Start from an earlier plan. Requires a fleet option. |
 | `--restarts N` | Extra fresh constructions if no feasible start is found, default 8. Requires a fleet option. |
+| `--packing-fallback` | After the ordinary starts are used up with time left, try up to two bounded demand-packing passes. Requires a fleet option; with eight threads, the `independent` strategy. Off by default. |
+| `--initial-publication MODE` | `off` (default), `sweep`, `moves` or `routes`. Offer checked improvements during the initial local search. Requires a fleet option. |
 | `--incumbents FILE` | Write each checked incumbent as it is found. Requires a fleet option. |
 | `--write-projection FILE` | Write the projected start derived from `--previous`. |
 | `--selector-params NAME=VALUE,...` | Override the constants of a published selector. See the [candidate guide](candidates/README.md). |
@@ -158,7 +189,7 @@ With `--time-ms`, reading the instance and setup count against the deadline. The
 The `vrp_craft` package is built from source with [PyO3](https://pyo3.rs). It needs Python 3.10 or later, Rust 1.85 or later and `sha256sum`.
 
 ```sh
-python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.1.0"
+python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.2.0"
 ```
 
 From a checkout, `python -m pip install .` does the same.
@@ -219,7 +250,7 @@ The [library guide](docs/internal-api.md) describes the entry points, result fie
 
 ## What the experiments established
 
-The first five rows come from the [complete implementation and verification log](docs/complete-log.md) for stages 0–7. The next two come from the [eight-thread log](evidence/parallel8/README.md) and the [repair log](evidence/repair8/README.md), and the last from the [comparison with OR-Tools and HiGHS](evidence/open-source-comparison/README.md). Each log also records how its figures were measured.
+The first five rows come from the [complete implementation and verification log](docs/complete-log.md) for stages 0–7. The next two come from the [eight-thread log](evidence/parallel8/README.md) and the [repair log](evidence/repair8/README.md), the next from the [comparison with OR-Tools and HiGHS](evidence/open-source-comparison/README.md), and the last from the [packing qualification](evidence/packing/README.md). Each log also records how its figures were measured.
 
 | Question | Recorded result |
 |---|---|
@@ -231,6 +262,7 @@ The first five rows come from the [complete implementation and verification log]
 | Is one eight-thread process as good as eight solver processes? | On 24 reserved X instances at one second, both returned checked plans in all 120 trials. The single process used 82.8% less peak memory. Its mean cost was 0.088% lower (95% interval −0.011 to +0.240), which does not establish a quality gain. Two of eight small-day latency checks exceeded the allowance. |
 | Does the faster repair pay off with eight threads? | On 20 reserved X instances, the `repair-candidate` build returned identical plans in all 400 fixed-work pairs and cut elapsed time by 41.5% (33.3 to 48.9). At a one-second deadline its mean cost was 0.53% lower (0.28 to 0.81). All 14 merge gates passed. |
 | How does it compare with open-source solvers at one and eight threads? | Against OR-Tools Routing and a HiGHS arc model, vrp-craft most often had a checked plan by the deadline; the counts are in the table below. On the small days it tied OR-Tools in cost on 109 of 114 shared trials at one thread and on 108 of 114 at eight. Only HiGHS proved the infeasible days infeasible. |
+| Does a packing fallback help when the fleet is nearly full? | On tight synthetic days with a cold start, the fallback returned a checked plan in time in all 1,152 trials, against 867 with up to one million restarts and 740 with standard dispatch, and it lost none of their plans. In the primary one-thread, one-second test the gain over extra restarts was 28.5 percentage points (16.7 to 41.7). Warm starts and loose fleets needed no fallback. |
 
 The dispatch results come from four small synthetic series and a size-limited Gurobi license. They show that the routing search works at a short deadline. They do not show that changing the selector code helps, and they are no basis for replacing a production solver. The two eight-thread studies ran on eight logical CPUs of one Linux host, with public X instances and synthetic dispatch days. They compare eight-thread configurations with each other, not with a single thread, OR-Tools or Gurobi.
 
@@ -262,22 +294,24 @@ sha256sum --quiet -c SHA256SUMS      # every file matches the recorded digest
 bash scripts/qualify.sh              # stages 0–5: tests, Java differentials, public route audit
 cargo test --locked --all-features --all-targets -- --test-threads=1   # adds the eight-thread and repair tests
 python3 -m unittest discover -s benchmarks/repair8 -p 'test_*.py'
+python3 -m unittest discover -s benchmarks/packing -p 'test_*.py'
 bash scripts/qualify-python.sh        # the Python package; needs network access for pip and Cargo
 ```
 
-The scripts rebuild and test the project and recheck the stored routes. They do not rerun the timed benchmark campaigns; those figures come from the original frozen runs. See the [qualification notes](scripts/README.md).
+The scripts rebuild and test the project and recheck the stored routes. They do not rerun the timed benchmark campaigns; those figures come from the original frozen runs. See the [qualification notes](scripts/README.md). The [packing guide](benchmarks/packing/README.md) adds an untimed constructor sweep over the 100 public X instances and a fixed-work parity check against release 0.1.0.
 
-Each timed study pinned the solver source it measured, and the three records refer to three different revisions:
+Each timed study pinned the solver it measured, and the four records refer to four different revisions:
 
 | Record | Pins | Status on this tree |
 |---|---|---|
 | `evidence/operational/freeze.json` | The serial solver of stages 0–7, commit [`be55b6b`](https://github.com/dietmarwo/vrp-craft/tree/be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92), and its deployment binary | Does not match, because the eight-thread work changed `Cargo.toml` and `src/`. |
 | `evidence/parallel8/freeze.json` | The first eight-thread revision, before the repair work | Does not match, because the repair work changed 13 of its 61 files. |
-| `evidence/repair8/build.json` | The baseline and candidate sources of the repair study | The 46 candidate files match. |
+| `evidence/repair8/build.json` | The baseline and candidate sources of the repair study, which are those of release 0.1.0 | Does not match: the packing work changed 7 of the 46 candidate files, and the version change to 0.2.0 touched `Cargo.toml` and `Cargo.lock`. |
+| `evidence/packing/qualification/freeze.json` | The SHA-256 of the timed executable, built with Rust 1.90.0 from release 0.1.0 plus the packing changes, and of the runner, the input manifest and the schedule | The record pins an executable, not sources. Apart from the version in `Cargo.toml` and `Cargo.lock`, this tree has the sources it was built from. |
 
 `bash scripts/qualify-final.sh` runs the stage 6–7 checks and then verifies the first record, so on this tree it stops at the freeze check. To repeat the complete stage 0–7 qualification, run it in a checkout of `be55b6b`, for example `git worktree add --detach ../vrp-original be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92`. Its live OR-Tools and Gurobi adapter tests are skipped unless the packages pinned in `benchmarks/operational/comparator-requirements.txt` and a usable Gurobi license are installed.
 
-The three records are historical and stay as they are. A change to `Cargo.toml`, `build.rs` or `src/` is a new solver revision that needs its own timed study before any of the recorded figures apply to it. The [eight-thread guide](benchmarks/parallel8/README.md) and the [repair guide](benchmarks/repair8/README.md) describe how to run one. The Python bindings are a separate crate under `bindings/python/` with its own lockfile, so they leave the pinned files unchanged. After changing any file, run `bash scripts/update-checksums.sh`.
+The records are historical and stay as they are. A change to `Cargo.toml`, `build.rs` or `src/` is a new solver revision that needs its own timed study before any of the recorded figures apply to it. The eight-thread and repair figures therefore describe release 0.1.0 and earlier revisions. The [eight-thread guide](benchmarks/parallel8/README.md), the [repair guide](benchmarks/repair8/README.md) and the [packing guide](benchmarks/packing/README.md) describe how to run one. The Python bindings are a separate crate under `bindings/python/` with its own lockfile, so they leave the pinned files unchanged. After changing any file, run `bash scripts/update-checksums.sh`.
 
 ## Repository layout
 
@@ -287,9 +321,9 @@ The three records are historical and stay as they are. A change to `Cargo.toml`,
 | `bindings/python/`, `python/`, `pyproject.toml` | The PyO3 bindings crate, the `vrp_craft` package with its type stubs and tests, and the package build configuration |
 | `candidates/` | The two frozen selector specifications compiled into the default build |
 | `vendor/ails-java/`, `reference-binaries/`, `validation/` | Pinned Java AILS-II source, reference JARs, reconstructed selector reference and parity harnesses |
-| `benchmarks/` | Public CVRPLIB inputs and runners, the HGS adapter, the synthetic dispatch generator, the operational benchmark, and the eight-thread (`parallel8`) and repair (`repair8`) runners |
+| `benchmarks/` | Public CVRPLIB inputs and runners, the HGS adapter, the synthetic dispatch generator, the operational benchmark, and the eight-thread (`parallel8`), repair (`repair8`) and packing (`packing`) runners |
 | `evolution/` | Offline heuristic-design campaign, recorded proposals, replay and parameter tuning |
-| `evidence/` | Raw trial records, checked routes, paired analyses and the frozen deployment binary for stages 0–7; logs, gates and summary tables for the two eight-thread studies; the comparison with OR-Tools and HiGHS |
+| `evidence/` | Raw trial records, checked routes, paired analyses and the frozen deployment binary for stages 0–7; logs, gates and summary tables for the two eight-thread studies; the comparison with OR-Tools and HiGHS; the packing log with its scored journal, frozen schedule and reports |
 | `scripts/` | Qualification, round-trip and checksum scripts |
 | `docs/` | Guides, the implementation plan and the logs |
 
@@ -304,6 +338,7 @@ The three records are historical and stay as they are. A change to `Cargo.toml`,
 - [Implementation plan](docs/implementation-plan.md) · [Complete log](docs/complete-log.md) for stages 0–7
 - [Eight-thread plan](benchmarks/parallel8/protocol.md) · [Eight-thread log](evidence/parallel8/README.md) · [Repair log](evidence/repair8/README.md)
 - [Comparison with OR-Tools and HiGHS](evidence/open-source-comparison/README.md) · [Recheck of two cases](evidence/open-source-comparison/recheck.md)
+- [Packing guide](benchmarks/packing/README.md) · [Packing plan](benchmarks/packing/plan.md) · [Packing qualification log](evidence/packing/README.md) · [Publication checkpoint](evidence/packing/publication.md)
 - [Changelog](CHANGELOG.md) · [Releasing](RELEASING.md)
 
 ## Limits
@@ -312,7 +347,7 @@ The three records are historical and stay as they are. A change to `Cargo.toml`,
 - The search needs symmetric costs within the reference objective range. The checker also accepts directed explicit costs.
 - A heuristic search that finds no plan proves nothing; only exit code 4 is a proof of infeasibility.
 - Timing figures describe fresh-process runs on one host per study, an AMD EPYC 9V45 or 9V74 under Linux. They are not hardware-independent ratios.
-- On a tightly packed instance, construction can run out of restarts. With 25 vehicles on X-n101-k25, one thread with the EN selector returns no plan (exit 3) for seeds 31001 to 31003 within the default eight restarts.
+- On a tightly packed instance, construction can run out of restarts. With 25 vehicles on X-n101-k25, one thread with the EN selector returns no plan (exit 3) for seeds 31001 to 31003 within the default eight restarts. With `--packing-fallback` all three return a checked plan; see [When the fleet is nearly full](#when-the-fleet-is-nearly-full).
 - Eight-thread dispatch accepts exactly eight threads and needs a fixed fleet. It was measured on eight logical CPUs of one Linux host. Speedup over a single thread was not measured.
 
 ## References and licenses

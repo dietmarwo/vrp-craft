@@ -13,7 +13,8 @@ use std::time::{Duration, Instant};
 
 use ails_rust::checker::{self, CheckError, CheckedRoutes, Cost, Fleet};
 use ails_rust::dispatch::{
-    self, DispatchConfig, DispatchStatus, InfeasibilityProof, ProjectedStart, WarmStartStatus,
+    self, DispatchConfig, DispatchExperiments, DispatchStatus, InfeasibilityProof, ProjectedStart,
+    WarmStartStatus,
 };
 use ails_rust::engine::{self, Budget, EngineConfig, SearchStats, SolveError};
 use ails_rust::instance::Instance as Model;
@@ -790,6 +791,7 @@ struct Request {
     fleet: Option<Fleet>,
     engine: EngineConfig,
     restarts: usize,
+    experiments: DispatchExperiments,
     previous: Option<Vec<Vec<i64>>>,
     parallel: Option<ParallelOptions>,
 }
@@ -949,23 +951,28 @@ fn solve_serial(
     let mut callback_error: Option<PyErr> = None;
     let outcome = py.detach(|| {
         guarded(|| {
-            dispatch::solve_dispatch(model, &config, previous, |incumbent| {
-                // The serial search cannot be cancelled. After a failed callback it runs
-                // to the end of its budget without further calls, and the error is raised.
-                if callback_error.is_none() {
-                    if let Some(callback) = callback {
-                        let elapsed = seconds(entry.elapsed());
-                        callback_error =
-                            call_incumbent(callback, instance, incumbent, elapsed, None).err();
+            dispatch::solve_dispatch_experimental(
+                model,
+                &config,
+                previous,
+                request.experiments,
+                |incumbent| {
+                    // After a failed callback, finish the search without further calls.
+                    if callback_error.is_none() {
+                        if let Some(callback) = callback {
+                            let elapsed = seconds(entry.elapsed());
+                            callback_error =
+                                call_incumbent(callback, instance, incumbent, elapsed, None).err();
+                        }
                     }
-                }
-            })
+                },
+            )
         })
     })?;
     if let Some(error) = callback_error {
         return Err(error);
     }
-    let outcome = outcome.map_err(|error| match error {
+    let (outcome, _) = outcome.map_err(|error| match error {
         dispatch::DispatchError::Engine(error) => solve_error(error),
         other => SolverError::new_err(other.to_string()),
     })?;
@@ -1107,29 +1114,36 @@ fn solve_parallel(
     let mut callback_error: Option<PyErr> = None;
     let outcome = py.detach(|| {
         guarded(|| {
-            parallel::solve_dispatch_parallel(model, &config, previous, options, |event| {
-                let elapsed = seconds(event.dispatched_at.unwrap_or_else(|| entry.elapsed()));
-                let reported = match callback {
-                    Some(callback) => call_incumbent(
-                        callback,
-                        instance,
-                        &event.incumbent,
-                        elapsed,
-                        Some((event.worker_id, event.emission_index, event.start)),
-                    ),
-                    None => Ok(()),
-                }
-                // A pending Ctrl-C stops the eight workers at the next incumbent.
-                .and_then(|()| Python::attach(|py| py.check_signals()));
-                reported.map_err(|error| {
-                    callback_error = Some(error);
-                    io::Error::other("incumbent callback failed")
-                })
-            })
+            parallel::solve_dispatch_parallel_experimental(
+                model,
+                &config,
+                previous,
+                options,
+                request.experiments,
+                |event| {
+                    let elapsed = seconds(event.dispatched_at.unwrap_or_else(|| entry.elapsed()));
+                    let reported = match callback {
+                        Some(callback) => call_incumbent(
+                            callback,
+                            instance,
+                            &event.incumbent,
+                            elapsed,
+                            Some((event.worker_id, event.emission_index, event.start)),
+                        ),
+                        None => Ok(()),
+                    }
+                    // A pending Ctrl-C stops the eight workers at the next incumbent.
+                    .and_then(|()| Python::attach(|py| py.check_signals()));
+                    reported.map_err(|error| {
+                        callback_error = Some(error);
+                        io::Error::other("incumbent callback failed")
+                    })
+                },
+            )
         })
     })?;
     let outcome = match outcome {
-        Ok(outcome) => outcome,
+        Ok((outcome, _)) => outcome,
         Err(error) => {
             return Err(match (error, callback_error) {
                 (ParallelError::Sink(_), Some(error)) => error,
@@ -1232,6 +1246,8 @@ fn solve_parallel(
 /// Give `max_routes` or `exact_routes` for a fixed fleet. Without either, the search
 /// uses the flexible AILS-II fleet. The budget is `iterations` (default 1000) or
 /// `time_limit` in seconds. `threads` is 1 or 8.
+/// `packing_fallback=True` tries bounded capacity packing after ordinary starts
+/// are exhausted for a fixed fleet, with one thread or the independent strategy.
 ///
 /// Returns a `SolveResult`. Not finding a plan is a status, not an exception. Raises
 /// `ValueError` for invalid arguments, `SelectorContractError` if a compiled selector
@@ -1240,7 +1256,8 @@ fn solve_parallel(
 #[pyfunction]
 #[pyo3(signature = (
     instance, *, max_routes=None, exact_routes=None, selector=None, selector_params=None,
-    seed=0, iterations=None, time_limit=None, restarts=None, previous=None, threads=1,
+    seed=0, iterations=None, time_limit=None, restarts=None, packing_fallback=false,
+    previous=None, threads=1,
     strategy=None, cooperation_base=None, portfolio_rotation=None, profile=false,
     on_incumbent=None
 ))]
@@ -1256,6 +1273,7 @@ fn solve(
     iterations: Option<u64>,
     time_limit: Option<f64>,
     restarts: Option<usize>,
+    packing_fallback: bool,
     previous: Option<&Bound<'_, PyAny>>,
     threads: usize,
     strategy: Option<&str>,
@@ -1284,6 +1302,11 @@ fn solve(
             "previous, restarts and on_incumbent require max_routes or exact_routes",
         ));
     }
+    if packing_fallback && fleet.is_none() {
+        return Err(value_error(
+            "packing_fallback requires max_routes or exact_routes",
+        ));
+    }
     let mut chosen = selector.map(selector_arg).transpose()?;
     let parallel = match threads {
         1 => {
@@ -1303,6 +1326,11 @@ fn solve(
                 return Err(value_error("threads=8 requires max_routes or exact_routes"));
             }
             let strategy = strategy.map(strategy_arg).transpose()?.unwrap_or_default();
+            if packing_fallback && strategy != ParallelStrategy::Independent {
+                return Err(value_error(
+                    "packing_fallback requires strategy='independent' with threads=8",
+                ));
+            }
             let cooperative = strategy == ParallelStrategy::Cooperative;
             let base = match cooperation_base.map(strategy_arg).transpose()? {
                 Some(_) if !cooperative => {
@@ -1383,6 +1411,10 @@ fn solve(
             ..EngineConfig::default()
         },
         restarts: restarts.unwrap_or(DEFAULT_RESTARTS),
+        experiments: DispatchExperiments {
+            packing_fallback,
+            ..DispatchExperiments::default()
+        },
         previous: previous
             .map(|previous| routes_arg(previous, "previous"))
             .transpose()?
