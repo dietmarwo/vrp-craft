@@ -19,6 +19,7 @@ A release of vrp-craft is a tag on `main` with a GitHub release. Nothing is uplo
    cargo test --locked --features repair-candidate --all-targets -- --test-threads=1
    bash scripts/qualify.sh
    python3 -m unittest discover -s benchmarks/repair8 -p 'test_*.py'
+   python3 -m unittest discover -s benchmarks/packing -p 'test_*.py'
    bash scripts/qualify-python.sh
    ```
 
@@ -65,13 +66,13 @@ A release of vrp-craft is a tag on `main` with a GitHub release. Nothing is uplo
 
 ```toml
 [dependencies]
-ails-rust = { git = "https://github.com/dietmarwo/vrp-craft", tag = "v0.1.0" }
+ails-rust = { git = "https://github.com/dietmarwo/vrp-craft", tag = "v0.2.0" }
 ```
 
 Add `features = ["repair-candidate"]` for the faster repair scan.
 
 ```sh
-python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.1.0"
+python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.2.0"
 ```
 
 ## Not covered

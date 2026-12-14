@@ -41,7 +41,7 @@ print(report.loads)                                  # [5600, 5900, 5400, 5600]
 The package is built from source. You need Python 3.10 or later, Rust 1.85 or later, and the `sha256sum` tool, which the solver's build script uses. It is tested on Linux.
 
 ```sh
-python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.1.0"
+python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.2.0"
 ```
 
 From a checkout:
