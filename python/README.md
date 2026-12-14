@@ -1,16 +1,22 @@
 # vrp-craft for Python
 
-**Fixed-fleet capacitated vehicle routing, with every reported plan independently checked.**
+**Rust vehicle routing for Python**
+
+Release 0.3.0 adds `from vrp_craft import vrpddp` for routing with divisible deliveries and pickups. Use `vrpddp.solve(data, workers=2, time_limit=5)` with a matrix instance. Add `master=True` for the HiGHS route master and, on instances with short routes, `pricing=True` for exact pricing with a certified lower bound. See the [VRPDDP guide](https://github.com/dietmarwo/vrp-craft/blob/main/docs/vrpddp.md).
+
+## Fixed-fleet CVRP
 
 `vrp_craft` calls the [vrp-craft](https://github.com/dietmarwo/vrp-craft) solver in-process. The solver is a Rust port of the AILS-II metaheuristic for the capacitated vehicle routing problem (CVRP), with what a recurring dispatch needs: a hard vehicle limit, a warm start from yesterday's routes, a wall-clock deadline and a separate checker.
 
 ## Install
 
-The package is built from source. You need Python 3.10 or later, Rust 1.85 or later and the `sha256sum` tool. It is tested on Linux.
+PyPI has wheels for Linux on x86-64 and aarch64, for Python 3.10 or later. The `master` extra adds HiGHS for the VRPDDP route master.
 
 ```sh
-python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.2.0"
+python -m pip install "vrp-craft[master]"
 ```
+
+Elsewhere pip builds from source, which needs Rust 1.85 or later and the `sha256sum` tool. To install a tagged revision from GitHub, use `python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.3.0"`.
 
 ## Solve from arrays
 

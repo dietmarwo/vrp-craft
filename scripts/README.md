@@ -70,8 +70,8 @@ Four records pin the solver of a timed study, each for a different revision:
 |---|---|---|
 | `evidence/operational/freeze.json` | Stages 0–7, commit `be55b6b` | No |
 | `evidence/parallel8/freeze.json` | The first eight-thread revision, before the repair work | No: 13 of its 61 files changed |
-| `evidence/repair8/build.json` | The repair study's baseline and candidate, which is release 0.1.0 | No: 9 of the 46 candidate files changed, seven sources for the packing fallback plus `Cargo.toml` and `Cargo.lock` for the version |
-| `evidence/packing/qualification/freeze.json` | The packing study's executable, built from release 0.1.0 plus the packing changes | It pins an executable, not sources. This tree differs from those sources only in the version |
+| `evidence/repair8/build.json` | The repair study's baseline and candidate, which is release 0.1.0 | The packing fallback, VRPDDP module registration and Cargo metadata changed since this study. |
+| `evidence/packing/qualification/freeze.json` | The packing study's executable, built from release 0.1.0 plus the packing changes | This executable predates the VRPDDP module and the release candidate metadata. |
 
 To list the changed files of the third row:
 

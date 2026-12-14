@@ -1,6 +1,6 @@
 # Releasing
 
-A release of vrp-craft is a tag on `main` with a GitHub release. Nothing is uploaded to a package registry. The Cargo package `ails-rust` is used as a Git dependency, and the Python package `vrp_craft` is installed from the repository.
+A release of vrp-craft is a tag on `main` with a GitHub release. Publishing the GitHub release also uploads the Python package `vrp-craft` to PyPI. The Cargo package `ails-rust` is not published on crates.io; it is used as a Git dependency.
 
 ## Version and tag
 
@@ -38,7 +38,7 @@ A release of vrp-craft is a tag on `main` with a GitHub release. Nothing is uplo
 
 4. **Merge to `main`.**
 
-5. **Create the GitHub release.** On the repository's releases page, draft a new release, choose "Create new tag on publish" with the tag `vX.Y.Z` and the target `main`, and use the changelog entry as the description. The raw evidence archives of the timed studies can be attached as release assets.
+5. **Create the GitHub release.** The pull request has already run `.github/workflows/python-package.yml`, which builds the Linux wheels and the source distribution and tests the wheel. Check that it passed. On the repository's releases page, draft a new release, choose "Create new tag on publish" with the tag `vX.Y.Z` and the target `main`, and use the changelog entry as the description. The raw evidence archives of the timed studies can be attached as release assets.
 
 6. **Verify the tag.**
 
@@ -62,22 +62,38 @@ A release of vrp-craft is a tag on `main` with a GitHub release. Nothing is uplo
 
    It prints the version and `375`.
 
+7. **Check PyPI.** Publishing the release starts the `publish` job of `python-package.yml`, which uploads the wheels and the source distribution through trusted publishing. Then:
+
+   ```sh
+   python3 -m venv /tmp/vrp-craft-pypi && /tmp/vrp-craft-pypi/bin/python -m pip install "vrp-craft[master]==X.Y.Z"
+   /tmp/vrp-craft-pypi/bin/python -c "import vrp_craft; print(vrp_craft.__version__)"
+   ```
+
+## PyPI setup, once
+
+Trusted publishing needs no token in the repository.
+
+1. On pypi.org, under Account settings, Publishing, add a pending publisher: project `vrp-craft`, owner `dietmarwo`, repository `vrp-craft`, workflow `python-package.yml`, environment `pypi`.
+2. On GitHub, under Settings, Environments, create the environment `pypi`. Optionally require a reviewer, so that every upload waits for approval.
+
+The first published release creates the project on PyPI. A version cannot be uploaded twice; a failed upload needs a new version.
+
 ## Using a release
 
 ```toml
 [dependencies]
-ails-rust = { git = "https://github.com/dietmarwo/vrp-craft", tag = "v0.2.0" }
+ails-rust = { git = "https://github.com/dietmarwo/vrp-craft", tag = "v0.3.0" }
 ```
 
 Add `features = ["repair-candidate"]` for the faster repair scan.
 
 ```sh
-python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.2.0"
+python -m pip install vrp-craft
 ```
 
 ## Not covered
 
 - **crates.io.** The package is not published. Publishing would need a license and a repository field in `Cargo.toml`, and a decision about the package name. Both change a pinned file.
-- **PyPI.** The Python package is not published and no wheels are built. A source distribution would bundle the solver crate, whose `Cargo.toml` has no include list, so it would contain the whole repository. Publishing needs that list, which changes a pinned file, and a wheel build for each platform.
+- **Python wheels for macOS and Windows.** Only Linux wheels are built. The build script calls `sha256sum`, which macOS and Windows lack by default.
 - **Binaries.** No prebuilt executables are attached. `evidence/operational/deployment/` holds the binary of the stage 0–7 study only.
-- **Continuous integration.** The repository has none. The checks in step 1 are run by hand.
+- **Continuous integration.** Only the Python package is built and tested automatically. The checks in step 1 are run by hand.

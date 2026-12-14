@@ -1,0 +1,98 @@
+name: python-package
+
+# Builds the Linux wheels and the source distribution of vrp-craft.
+# Pull requests and manual runs build and test only. A published GitHub
+# release also uploads to PyPI through trusted publishing. See RELEASING.md.
+
+on:
+  pull_request:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64, aarch64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: PyO3/maturin-action@v1.51.0
+        with:
+          target: ${{ matrix.target }}
+          manylinux: '2014'
+          args: --release --locked --out dist
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: wheel-${{ matrix.target }}
+          path: dist/*.whl
+
+  sdist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: PyO3/maturin-action@v1.51.0
+        with:
+          command: sdist
+          args: --out dist
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: sdist
+          path: dist/*.tar.gz
+
+  test:
+    needs: [wheels, sdist]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: wheel-x86_64
+          path: dist
+      - name: Install the wheel outside the checkout
+        run: |
+          python -m venv /tmp/venv
+          /tmp/venv/bin/python -m pip install --no-index --find-links dist vrp-craft
+          /tmp/venv/bin/python -m pip install 'highspy==1.15.1'
+      - name: Python tests
+        working-directory: /tmp
+        run: |
+          /tmp/venv/bin/python -c "import vrp_craft; print(vrp_craft.__version__)"
+          /tmp/venv/bin/python -m unittest discover -s "$GITHUB_WORKSPACE/python/tests" -v
+      - name: Command line
+        working-directory: /tmp
+        run: |
+          /tmp/venv/bin/python "$GITHUB_WORKSPACE/benchmarks/vrpddp/bands.py" --size 30 --output case.json
+          /tmp/venv/bin/vrpddp --instance case.json --time-limit 3 --workers 2 --master --pricing --output answer.json --stats stats.json
+          cat stats.json
+
+  publish:
+    if: github.event_name == 'release'
+    needs: [wheels, sdist, test]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/vrp-craft
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@v1.14.3

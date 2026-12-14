@@ -1,8 +1,8 @@
 [package]
 name = "vrp-craft-python"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
-description = "Python bindings for the vrp-craft fixed-fleet CVRP solver"
+description = "Python bindings for the vrp-craft CVRP and VRPDDP solvers"
 license = "MIT"
 repository = "https://github.com/dietmarwo/vrp-craft"
 publish = false
