@@ -1,13 +1,13 @@
-use super::{millis, ms, new_output, write_projection, write_routes, Options};
+use super::{millis, ms, new_output, report_packing, write_projection, write_routes, Options};
 use ails_rust::{
     checker::Fleet,
     dispatch::{DispatchConfig, DispatchStatus, WarmStartStatus},
     engine::{Budget, EngineConfig},
     instance::Instance,
     parallel::{
-        solve_dispatch_parallel, ParallelError, ParallelIncumbent, ParallelOptions, ParallelResult,
-        ParallelStrategy, ParallelTermination, ParallelTimings, StartKind, WorkerSummary,
-        SEED_SCHEDULE_VERSION,
+        solve_dispatch_parallel_experimental, ParallelError, ParallelIncumbent, ParallelOptions,
+        ParallelResult, ParallelStrategy, ParallelTermination, ParallelTimings, StartKind,
+        WorkerSummary, SEED_SCHEDULE_VERSION,
     },
     selectors::{candidate, Selector},
 };
@@ -64,23 +64,30 @@ pub(super) fn run(
         }
         Ok::<_, String>(())
     };
-    let outcome = match solve_dispatch_parallel(instance, &config, previous, &parallel, |event| {
-        if let Some(w) = stream {
-            let inc = &event.incumbent;
-            let stamp = event.dispatched_at.unwrap_or_else(|| clock.elapsed());
-            writeln!(
-                w,
-                "incumbent iteration={} elapsed_ms={:.3} worker_id={} emission_index={} checked_ms={:.3}",
-                inc.iteration,
-                ms(stamp),
-                event.worker_id,
-                event.emission_index,
-                ms(event.checked_at),
-            )?;
-            write_routes(w, instance, &inc.solution.routes, inc.cost)?;
-        }
-        Ok(())
-    }) {
+    let (outcome, packing) = match solve_dispatch_parallel_experimental(
+        instance,
+        &config,
+        previous,
+        &parallel,
+        opt.experiments,
+        |event| {
+            if let Some(w) = stream {
+                let inc = &event.incumbent;
+                let stamp = event.dispatched_at.unwrap_or_else(|| clock.elapsed());
+                writeln!(
+                    w,
+                    "incumbent iteration={} elapsed_ms={:.3} worker_id={} emission_index={} checked_ms={:.3}",
+                    inc.iteration,
+                    ms(stamp),
+                    event.worker_id,
+                    event.emission_index,
+                    ms(event.checked_at),
+                )?;
+                write_routes(w, instance, &inc.solution.routes, inc.cost)?;
+            }
+            Ok(())
+        },
+    ) {
         Ok(result) => result,
         Err(error) => {
             let message = error.to_string();
@@ -96,6 +103,11 @@ pub(super) fn run(
             return Err(message);
         }
     };
+    if opt.experiments.packing_fallback {
+        for (worker, stats) in packing.into_iter().enumerate() {
+            report_packing(worker, stats);
+        }
+    }
 
     #[cfg(feature = "repair-profile")]
     if let Some(output) = &mut repair_output {

@@ -167,7 +167,7 @@ solve(
     selector=None, selector_params=None,
     seed=0,
     iterations=None, time_limit=None,
-    restarts=None,
+    restarts=None, packing_fallback=False,
     previous=None,
     threads=1,
     strategy=None, cooperation_base=None, portfolio_rotation=None, profile=False,
@@ -185,7 +185,7 @@ Searches for a plan and returns the best one that passed the independent checker
 | `exact_routes=K` | Exactly K nonempty routes. |
 | Neither | The flexible AILS-II fleet. Capacity repair may open extra routes within the reference bound. |
 
-Passing both raises `ValueError`. `restarts`, `previous`, `on_incumbent` and `threads=8` need one of the two.
+Passing both raises `ValueError`. `restarts`, `packing_fallback=True`, `previous`, `on_incumbent` and `threads=8` need one of the two.
 
 ### Search
 
@@ -195,6 +195,7 @@ Passing both raises `ValueError`. `restarts`, `previous`, `on_incumbent` and `th
 | `selector_params` | `None` | A dict that overrides constants of `seed`, `pfd`, `ddd` or `en`. See [Selectors and candidates](#selectors-and-candidates). |
 | `seed` | `0` | Random seed, from 0 to 2⁶⁴ − 1. |
 | `restarts` | `8` | Extra fresh constructions if no feasible start is found. Fixed fleet only. With eight threads the limit applies to each worker. |
+| `packing_fallback` | `False` | Try bounded capacity packing after the ordinary starts are exhausted with budget remaining. Fixed fleet only. With eight threads, requires the independent strategy. |
 | `previous` | `None` | An earlier plan to start from, as routes of IDs. Fixed fleet only. See [Warm starts](#warm-starts). |
 
 ### Budget

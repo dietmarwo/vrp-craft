@@ -167,6 +167,7 @@ def solve(
     iterations: int | None = None,
     time_limit: float | None = None,
     restarts: int | None = None,
+    packing_fallback: bool = False,
     previous: RoutesLike | None = None,
     threads: Literal[1, 8] = 1,
     strategy: Strategy | None = None,

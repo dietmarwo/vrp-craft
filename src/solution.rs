@@ -1,8 +1,38 @@
 //! Route-ordered storage plus indexed links. Each active route has a unique
 //! depot handle; all such handles map to instance index zero.
+use std::mem::size_of;
+
 use crate::{instance::Instance, repair_flags};
 
 const DETACHED: usize = usize::MAX;
+
+pub(crate) enum RebuildWork {
+    /// Admit the total size of the new buffers before any are allocated.
+    Reserve(usize),
+    /// Check cancellation at an allocation or reconstruction boundary.
+    Poll,
+    /// Charge one bounded unit of reconstruction work.
+    Step,
+}
+
+#[derive(Debug)]
+pub(crate) enum RebuildError<E> {
+    Control(E),
+    Allocation,
+    Size,
+}
+
+fn rebuild_buffer<T, E>(
+    capacity: usize,
+    checkpoint: &mut impl FnMut(RebuildWork) -> Result<(), RebuildError<E>>,
+) -> Result<Vec<T>, RebuildError<E>> {
+    checkpoint(RebuildWork::Poll)?;
+    let mut buffer = Vec::new();
+    buffer
+        .try_reserve_exact(capacity)
+        .map_err(|_| RebuildError::Allocation)?;
+    Ok(buffer)
+}
 
 #[derive(Clone, Debug)]
 pub struct Solution {
@@ -47,6 +77,88 @@ impl Solution {
         state.routes = routes;
         state.rebuild(i);
         state
+    }
+
+    /// Rebuild a cold start with all nodes and routes marked dirty, accounting for
+    /// the buffers and allowing the caller to stop during allocation or rebuild.
+    pub(crate) fn try_from_routes<E>(
+        dimension: usize,
+        routes: Vec<Vec<usize>>,
+        instance: &Instance,
+        mut work: impl FnMut(RebuildWork) -> Result<(), E>,
+    ) -> Result<Self, RebuildError<E>> {
+        let mut checkpoint = |event| work(event).map_err(RebuildError::Control);
+        let route_count = routes.len();
+        let node_count = dimension
+            .checked_add(route_count)
+            .ok_or(RebuildError::Size)?;
+        let node_bytes = 3 * size_of::<usize>() + size_of::<i64>() + size_of::<bool>();
+        let route_bytes = size_of::<i64>() + size_of::<f64>() + size_of::<bool>();
+        let total_bytes = node_count
+            .checked_mul(node_bytes)
+            .and_then(|nodes| nodes.checked_add(route_count.checked_mul(route_bytes)?))
+            .ok_or(RebuildError::Size)?;
+        checkpoint(RebuildWork::Reserve(total_bytes))?;
+
+        let mut state = Self {
+            dimension,
+            routes,
+            modified: rebuild_buffer(route_count, &mut checkpoint)?,
+            node_modified: rebuild_buffer(node_count, &mut checkpoint)?,
+            f: 0.0,
+            next_node: rebuild_buffer(node_count, &mut checkpoint)?,
+            prev_node: rebuild_buffer(node_count, &mut checkpoint)?,
+            owner: rebuild_buffer(node_count, &mut checkpoint)?,
+            prefix: rebuild_buffer(node_count, &mut checkpoint)?,
+            positions: None,
+            loads: rebuild_buffer(route_count, &mut checkpoint)?,
+            costs: rebuild_buffer(route_count, &mut checkpoint)?,
+        };
+        for _ in 0..node_count {
+            checkpoint(RebuildWork::Step)?;
+            state.node_modified.push(true);
+            state.next_node.push(DETACHED);
+            state.prev_node.push(DETACHED);
+            state.owner.push(DETACHED);
+            state.prefix.push(0);
+        }
+        for (route, nodes) in state.routes.iter().enumerate() {
+            checkpoint(RebuildWork::Step)?;
+            crate::repair_count!(link_rebuilds);
+            crate::repair_count!(nodes_relinked, nodes.len() + 1);
+            let depot = state.depot(route);
+            let mut previous = depot;
+            let mut load = 0;
+            state.owner[depot] = route;
+            for &node in nodes {
+                checkpoint(RebuildWork::Step)?;
+                debug_assert!(node > 0 && node < dimension);
+                state.owner[node] = route;
+                state.prev_node[node] = previous;
+                state.next_node[previous] = node;
+                load += instance.demand[node];
+                state.prefix[node] = load;
+                previous = node;
+            }
+            state.prev_node[depot] = previous;
+            state.next_node[previous] = depot;
+            state.loads.push(load);
+            state.modified.push(true);
+
+            let mut last = 0;
+            let mut cost = 0.0;
+            for &node in nodes {
+                checkpoint(RebuildWork::Step)?;
+                cost += instance.dist(last, node);
+                last = node;
+            }
+            checkpoint(RebuildWork::Step)?;
+            cost += instance.dist(last, 0);
+            state.costs.push(cost);
+            state.f += cost;
+        }
+        checkpoint(RebuildWork::Poll)?;
+        Ok(state)
     }
 
     pub fn next(&self, node: usize) -> usize {
@@ -421,5 +533,104 @@ impl Solution {
                 self.set_links(route, i);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn model(rounded: bool) -> Instance {
+        Instance::from_euclidean(
+            10,
+            vec![0, 1, 2, 3, 4, 5],
+            vec![
+                (0.0, 0.0),
+                (1.0, 4.0),
+                (-2.0, 4.0),
+                (3.0, -8.0),
+                (4.0, 7.0),
+                (1.0, 11.0),
+            ],
+            rounded,
+            5,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn fallible_rebuild_matches_ordinary_dirty_state() {
+        for rounded in [false, true] {
+            let instance = model(rounded);
+            for routes in [vec![], vec![vec![3, 1], vec![], vec![2, 4]]] {
+                let mut ordinary =
+                    Solution::from_routes(instance.size(), routes.clone(), &instance);
+                ordinary.modified.fill(true);
+                ordinary.node_modified.fill(true);
+                let mut reserved = None;
+                let rebuilt =
+                    Solution::try_from_routes(instance.size(), routes, &instance, |event| {
+                        if let RebuildWork::Reserve(bytes) = event {
+                            assert!(reserved.replace(bytes).is_none());
+                        }
+                        Ok::<_, ()>(())
+                    })
+                    .unwrap();
+                assert_eq!(rebuilt.dimension, ordinary.dimension);
+                assert_eq!(rebuilt.routes, ordinary.routes);
+                assert_eq!(rebuilt.modified, ordinary.modified);
+                assert_eq!(rebuilt.node_modified, ordinary.node_modified);
+                assert_eq!(rebuilt.next_node, ordinary.next_node);
+                assert_eq!(rebuilt.prev_node, ordinary.prev_node);
+                assert_eq!(rebuilt.owner, ordinary.owner);
+                assert_eq!(rebuilt.prefix, ordinary.prefix);
+                assert_eq!(rebuilt.positions, ordinary.positions);
+                assert_eq!(rebuilt.loads, ordinary.loads);
+                assert_eq!(rebuilt.costs, ordinary.costs);
+                assert_eq!(rebuilt.f.to_bits(), ordinary.f.to_bits());
+                let bytes = rebuilt.modified.capacity() * size_of::<bool>()
+                    + rebuilt.node_modified.capacity() * size_of::<bool>()
+                    + rebuilt.next_node.capacity() * size_of::<usize>()
+                    + rebuilt.prev_node.capacity() * size_of::<usize>()
+                    + rebuilt.owner.capacity() * size_of::<usize>()
+                    + rebuilt.prefix.capacity() * size_of::<i64>()
+                    + rebuilt.loads.capacity() * size_of::<i64>()
+                    + rebuilt.costs.capacity() * size_of::<f64>();
+                assert_eq!(reserved, Some(bytes));
+            }
+        }
+    }
+
+    #[test]
+    fn fallible_rebuild_can_stop_at_each_checkpoint() {
+        let instance = model(false);
+        let routes = vec![vec![1, 3, 4], vec![2, 5]];
+        let mut checkpoints = 0;
+        Solution::try_from_routes(instance.size(), routes.clone(), &instance, |_| {
+            checkpoints += 1;
+            Ok::<_, ()>(())
+        })
+        .unwrap();
+
+        for cancel_at in 1..=checkpoints {
+            let mut visited = 0;
+            let result =
+                Solution::try_from_routes(instance.size(), routes.clone(), &instance, |_| {
+                    visited += 1;
+                    if visited == cancel_at {
+                        Err(cancel_at)
+                    } else {
+                        Ok(())
+                    }
+                });
+            assert!(matches!(result, Err(RebuildError::Control(at)) if at == cancel_at));
+            assert_eq!(visited, cancel_at);
+        }
+
+        let overflow =
+            Solution::try_from_routes(usize::MAX, routes, &instance, |_| -> Result<(), ()> {
+                panic!("overflow reached a rebuild checkpoint")
+            });
+        assert!(matches!(overflow, Err(RebuildError::Size)));
     }
 }

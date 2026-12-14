@@ -64,6 +64,7 @@ print(report.cost, report.vehicles, report.loads)
 ## What else is there
 
 - **Eight threads:** `solve(..., threads=8)` runs eight searches in one call.
+- **Packing fallback:** `solve(..., max_routes=K, packing_fallback=True)` tries bounded capacity packing after ordinary starts are exhausted. With eight threads, use the independent strategy.
 - **Progress:** `on_incumbent=callback` reports every improved, checked plan.
 - **Statuses:** `feasible`, `no_feasible_found` or `proven_infeasible` with the proof.
 - **Same plans as the command line:** equal seeds and iteration budgets give the plan that the `ails-rust` tool writes.

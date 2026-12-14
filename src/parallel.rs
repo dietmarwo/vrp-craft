@@ -20,12 +20,13 @@ use crate::{
         checked_incumbent, infeasibility_proof, prepare_cold, prepare_warm, project_previous_until,
         projection_unchanged,
         starts::{perturb_warm, prepare_import, undirected_edges, StartPolicy},
-        strictly_better, DispatchConfig, DispatchError, DispatchStatus, Incumbent, ProjectedStart,
-        StartWork, WarmStartStatus,
+        strictly_better, DispatchConfig, DispatchError, DispatchExperiments, DispatchStatus,
+        Incumbent, PackingStats, ProjectedStart, StartWork, WarmStartStatus,
     },
     engine::{
-        improve_dispatch_profiled, validate_config, Budget, DispatchInstrumentation,
-        SearchBoundary, SearchProfile, SearchStats, SolveError,
+        improve_dispatch_profiled, improve_dispatch_profiled_experimental, validate_config, Budget,
+        DispatchInstrumentation, Publication, SearchBoundary, SearchProfile, SearchStats,
+        SolveError,
     },
     improvement::RepairOutcome,
     instance::Instance,
@@ -487,6 +488,7 @@ struct Runtime {
     failure: Mutex<Option<ParallelError>>,
     mailboxes: [Mailbox; WORKER_COUNT],
     observe_stalls: bool,
+    experiments: DispatchExperiments,
     best_for_exchange: Mutex<Option<ParallelIncumbent>>,
     #[cfg(feature = "repair-experiments")]
     attempt_zero: Mutex<Option<(Option<Solution>, SearchStats)>>,
@@ -501,6 +503,7 @@ impl Runtime {
             failure: Mutex::new(None),
             mailboxes: std::array::from_fn(Mailbox::new),
             observe_stalls,
+            experiments: DispatchExperiments::default(),
             best_for_exchange: Mutex::new(None),
             #[cfg(feature = "repair-experiments")]
             attempt_zero: Mutex::new(None),
@@ -633,6 +636,26 @@ pub fn solve_dispatch_parallel(
     options: &ParallelOptions,
     on_incumbent: impl FnMut(&ParallelIncumbent) -> io::Result<()>,
 ) -> Result<ParallelResult, ParallelError> {
+    solve_dispatch_parallel_experimental(
+        instance,
+        config,
+        previous_routes,
+        options,
+        DispatchExperiments::default(),
+        on_incumbent,
+    )
+    .map(|(result, _)| result)
+}
+
+/// Solve with optional construction and publication experiments and return packing stats by worker.
+pub fn solve_dispatch_parallel_experimental(
+    instance: &Instance,
+    config: &DispatchConfig,
+    previous_routes: Option<&[Vec<i64>]>,
+    options: &ParallelOptions,
+    experiments: DispatchExperiments,
+    on_incumbent: impl FnMut(&ParallelIncumbent) -> io::Result<()>,
+) -> Result<(ParallelResult, [PackingStats; WORKER_COUNT]), ParallelError> {
     let entry = Instant::now();
     let start = options.started_at.unwrap_or(entry);
     if start > entry {
@@ -647,13 +670,21 @@ pub fn solve_dispatch_parallel(
         )?),
     };
     let strategy = effective_strategy(options, config)?;
+    if experiments.packing_fallback && options.strategy != ParallelStrategy::Independent {
+        return Err(ParallelError::InvalidOptions(
+            "packing fallback requires the independent strategy",
+        ));
+    }
     let configs = worker_configs(config, strategy, options.portfolio_rotation);
     for config in &configs {
         validate_config(instance, &config.engine).map_err(ParallelError::Setup)?;
     }
     let cooperative = options.strategy == ParallelStrategy::Cooperative;
     let observe_stalls = deadline.is_some() && (options.profile || cooperative);
-    let runtime = Runtime::new(start, deadline, observe_stalls);
+    let runtime = Runtime {
+        experiments,
+        ..Runtime::new(start, deadline, observe_stalls)
+    };
     let projected_start = previous_routes.and_then(|routes| {
         project_previous_until(instance, routes, &mut || runtime.stopped())
             .ok()
@@ -701,14 +732,17 @@ pub fn solve_dispatch_parallel(
     }
 
     let mut best = None;
+    let mut packing = [PackingStats::default(); WORKER_COUNT];
     let workers = std::array::from_fn(|worker_id| {
         let Some(WorkerOutcome {
             summary,
             best: snapshot,
+            packing: worker_packing,
         }) = outcomes[worker_id].take()
         else {
             return WorkerSummary::new(worker_id, &configs[worker_id], previous_routes.is_some());
         };
+        packing[worker_id] = worker_packing;
         if let Some(snapshot) = snapshot {
             if best
                 .as_ref()
@@ -761,15 +795,18 @@ pub fn solve_dispatch_parallel(
         None if best.is_some() => DispatchStatus::Feasible,
         None => DispatchStatus::NoFeasibleFound,
     };
-    Ok(ParallelResult {
-        status,
-        best,
-        warm_start,
-        projected_start,
-        timings,
-        termination,
-        workers,
-    })
+    Ok((
+        ParallelResult {
+            status,
+            best,
+            warm_start,
+            projected_start,
+            timings,
+            termination,
+            workers,
+        },
+        packing,
+    ))
 }
 
 #[derive(Clone, Copy)]
@@ -797,6 +834,7 @@ struct WorkerTestHooks<'a> {
 struct WorkerOutcome {
     summary: WorkerSummary,
     best: Option<ParallelIncumbent>,
+    packing: PackingStats,
 }
 
 fn run_workers(
@@ -1043,6 +1081,7 @@ impl WorkerInputs<'_> {
         WorkerOutcome {
             summary,
             best: incumbents.best,
+            packing: work.packing,
         }
     }
 
@@ -1070,7 +1109,10 @@ impl WorkerInputs<'_> {
                     once.max_restarts = 0;
                     let first = prepare_cold(self.instance, &once, None, work, stop);
                     // A cancelled attempt cannot prove a stall.
-                    if stop() || work.stats.repair_calls != 1 {
+                    if stop()
+                        || work.stats.repair_calls != 1
+                        || (first.is_none() && !work.cold_exhausted)
+                    {
                         return None;
                     }
                     *slot = Some((first.clone(), work.stats.clone()));
@@ -1152,6 +1194,13 @@ impl WorkerInputs<'_> {
             #[cfg(not(feature = "repair-experiments"))]
             prepare_cold(self.instance, config, policy, work, stop)
         };
+        let fresh = fresh.or_else(|| {
+            if self.runtime.experiments.packing_fallback && incumbents.best.is_none() {
+                work.prepare_packing(self.instance, config, self.runtime.start, stop)
+            } else {
+                None
+            }
+        });
         if let Some(candidate) = fresh {
             if incumbents.check(0, StartKind::Cold, &candidate) {
                 return Some((candidate, StartKind::Cold));
@@ -1233,15 +1282,27 @@ impl WorkerInputs<'_> {
         if let Some(deadline) = runtime.deadline {
             engine.budget = Budget::Time(deadline.saturating_duration_since(Instant::now()));
         }
-        improve_dispatch_profiled(
-            self.instance,
-            &engine,
-            initial,
-            fleet,
-            stop,
-            &mut emit,
-            hooks,
-        )
+        match runtime.experiments.publication {
+            Publication::Off => improve_dispatch_profiled(
+                self.instance,
+                &engine,
+                initial,
+                fleet,
+                stop,
+                &mut emit,
+                hooks,
+            ),
+            publication => improve_dispatch_profiled_experimental(
+                self.instance,
+                &engine,
+                initial,
+                fleet,
+                stop,
+                &mut emit,
+                hooks,
+                publication,
+            ),
+        }
     }
 }
 

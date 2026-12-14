@@ -19,6 +19,10 @@ The crate has no third-party Rust dependencies. The repository is named `vrp-cra
 - **Python.** The `vrp_craft` package calls the solver in-process, from a file or from arrays, and returns the same plans as the command line.
 - **Evidence.** Java/Rust differential harnesses, public CVRPLIB runs, a held-out synthetic dispatch benchmark against OR-Tools Routing and Gurobi, two eight-thread studies, and a [comparison with OR-Tools and HiGHS](evidence/open-source-comparison/README.md) at one and eight threads. The raw records for stages 0–7 are in the repository. The later studies include their logs and summaries; their raw trial archives are kept separately.
 
+## Experimental fixed-fleet options
+
+When ordinary construction runs out of restarts, `--packing-fallback` can try two bounded demand-packing passes before giving up. It works in serial dispatch and with eight independent workers. In Python use `packing_fallback=True`. A separate option, `--initial-publication moves`, offers checked improvements during the initial local search. Both are off by default. See the [experiment guide](benchmarks/packing/README.md) for the comparison with extra restarts, limits, and replay commands.
+
 ## Quick start
 
 You need Rust 1.85 or later and the `sha256sum` tool on your `PATH`, which the build uses to fingerprint the compiled selector candidates. It is standard on Linux; on macOS it comes with GNU coreutils. Solving and checking need nothing else at run time.
