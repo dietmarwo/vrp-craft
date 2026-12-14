@@ -1,0 +1,12 @@
+rustc 1.90.0 (1159e78c4 2025-09-14)
+binary: rustc
+commit-hash: 1159e78c4747b02ef996e55082b704c09b970588
+commit-date: 2025-09-14
+host: x86_64-unknown-linux-gnu
+release: 1.90.0
+LLVM version: 20.1.8
+cargo 1.90.0 (840b83a10 2025-07-30)
+Python 3.12.16
+pid 2's current affinity list: 0-8
+model name	: AMD EPYC 9V45 96-Core Processor
+460133c3372be0bff201eb8b879ff6ca51d6523b

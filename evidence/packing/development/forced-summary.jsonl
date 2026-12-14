@@ -1,0 +1,2 @@
+{"fleet": "at_most", "n": 100, "retries": ["X-n469-k138", "X-n586-k159", "X-n819-k171"], "gap": 47.66192537317777, "peak": {"transitions": 586142, "other_work": 3124844, "peak_bytes": 149056}}
+{"fleet": "exactly", "n": 100, "retries": ["X-n469-k138", "X-n586-k159", "X-n819-k171"], "gap": 47.66192537317777, "peak": {"transitions": 586142, "other_work": 3124844, "peak_bytes": 149056}}

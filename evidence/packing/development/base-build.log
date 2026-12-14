@@ -1,0 +1,308 @@
+   Compiling ails-rust v0.1.0 (/workspace/scratch/28294022ed18/base)
+    Finished `release` profile [optimized] target(s) in 2.64s
+   Compiling ails-rust v0.1.0 (/workspace/scratch/28294022ed18/base)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.69s
+     Running unittests src/lib.rs (target/debug/deps/ails_rust-0b214c7eeb4c0b7f)
+
+running 30 tests
+test dispatch::starts::tests::edge_multiset_is_canonical_and_retains_singleton_multiplicity ... ok
+test dispatch::starts::tests::warm_perturbation_caps_removal_at_exact_occupancy ... ok
+test dispatch::starts::tests::import_requires_better_cost_different_edges_and_rebuilds_state ... ok
+test engine::random::tests::matches_java_random_seed_zero ... ok
+test engine::tests::replayed_imports_respect_stall_boundaries_and_preserve_own_best ... ok
+test dispatch::starts::tests::cold_uses_specified_slots_and_original_worker_order ... ok
+test engine::tests::singleton_zero_demand_and_zero_distance_remain_searchable ... ok
+test improvement::tests::exact_repair_restores_empty_slots_without_erasing_donor_routes ... ok
+test improvement::tests::local_search_respects_dirty_nodes_epsilon_and_empty_route_removal ... ok
+test engine::tests::sparse_selector_failure_is_completed_before_unlinking ... ok
+test improvement::tests::repair_opens_slots_in_order_and_keeps_first_candidate_on_pair_ties ... ok
+test moves::tests::two_opt_preserves_node_flags_and_reverses_the_cyclic_segment ... ok
+test improvement::tests::repair_can_be_interrupted_after_an_applied_move ... ok
+test parallel::tests::deadline_includes_prior_loading_and_independent_proofs_stay_distinct ... ok
+test moves::tests::intra_route_deltas_cover_adjacent_nodes_and_segments_crossing_the_depot ... ok
+test engine::tests::zero_deadline_returns_initial_solution ... ok
+test parallel::tests::caller_detects_poisoned_mailbox_while_waiting_for_peer ... ok
+test parallel::tests::seed_offsets_are_disjoint_including_wraparound ... ok
+test parallel::tests::mid_launch_failure_cancels_and_joins_already_started_peers ... ok
+test parallel::tests::peer_panic_and_mismatched_objective_cancel_search ... ok
+test selectors::tests::expanding_radius_stagnates_at_the_first_unrepresentable_shell ... ok
+test parallel::tests::equal_cost_winner_uses_worker_zero_and_zero_iterations_still_initialize ... ok
+test selectors::tests::production_selector_rejects_bad_quota_and_depot_without_editing_routes ... ok
+test parallel::tests::slow_sink_does_not_hold_mailbox_and_peer_keeps_first_and_latest ... ok
+test moves::tests::inter_route_deltas_cover_depots_empty_routes_and_singletons ... ok
+test parallel::tests::sink_error_after_visible_incumbent_cancels_publication ... ok
+test engine::tests::public_incumbent_preserves_better_initial_solution ... ok
+test engine::tests::profiling_preserves_fixed_work_and_reports_initial_local_search ... ok
+test engine::paired::tests::sharing_the_initial_state_preserves_all_five_standalone_results ... ok
+test parallel::tests::each_independent_worker_replays_serial_cold_and_warm_for_both_cost_models ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+     Running unittests src/main.rs (target/debug/deps/ails_rust-d7408dc516810a04)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/corpus_case.rs (target/debug/deps/corpus_case-4d157cd4f3e4110d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/replay.rs (target/debug/deps/replay-6b8619d07b55834a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/selector-replay.rs (target/debug/deps/selector_replay-c43adb493ccbda55)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/dispatch.rs (target/debug/deps/dispatch-28ef7e82a9d9e9ba)
+
+running 7 tests
+test large_demands_do_not_overflow_capacity_arithmetic ... ok
+test distinguishes_capacity_proofs_from_search_exhaustion_and_saturation ... ok
+test at_most_can_idle_where_exactly_keeps_route_occupancy ... ok
+test identical_and_changed_days_project_stable_external_ids ... ok
+test restarts_recover_when_the_first_capacity_packing_stalls ... ok
+test an_expired_dispatch_returns_the_latest_checked_incumbent ... ok
+test all_selectors_share_the_same_checked_initial_plan_and_fleet_limit ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/instance_and_checker.rs (target/debug/deps/instance_and_checker-d6e71ef32097fa18)
+
+running 12 tests
+test floating_claims_use_tolerance_and_require_finite_nonnegative_values ... ok
+test one_zero_demand_customer_is_still_mandatory_and_empty_depot_works ... ok
+test directed_dispatch_costs_and_external_id_mapping ... ok
+test folded_explicit_is_read_without_display_coords ... ok
+test rejects_corrupted_routes_and_validates_idle_vehicles ... ok
+test oracle_agrees_with_checker_and_proves_bin_packing_infeasibility ... ok
+test reads_ags_style_bare_name_and_latin1_comment ... ok
+test rounded_java_overflow_is_exposed_and_rejected ... ok
+test validates_java_known_routes_independently ... ok
+test rejects_mismatched_malformed_and_unsupported_input ... ok
+test java_distance_bits_and_order_of_every_knn_row ... ok
+test coordinate_storage_modes_agree_on_distances_and_exact_top_k ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/parallel_cli.rs (target/debug/deps/parallel_cli-56939d190f9d1ca7)
+
+running 5 tests
+test broken_final_output_is_fatal_after_verifiable_incumbents ... ok
+test projection_rejection_and_exclusive_outputs ... ok
+test parallel_cli_rejects_conflicting_and_misplaced_options ... ok
+test parallel_cli_round_trip_and_configuration ... ok
+test timed_cli_distinguishes_setup_deadline_and_exclusive_streams ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running tests/parallel_dispatch.rs (target/debug/deps/parallel_dispatch-b414657996316e42)
+
+running 6 tests
+test seed_schedule_reserves_disjoint_low_48_bit_streams ... ok
+test fixed_work_rejects_cooperation_and_selector_overrides ... ok
+test sink_failure_is_fatal_and_stops_publication ... ok
+test warm_disposition_and_winning_start_are_independent ... ok
+test deadline_is_shared_through_callback_and_final_reduction ... ok
+test fixed_work_matches_every_serial_seed_across_perturbed_scheduling ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
+
+     Running tests/parallel_tiny.rs (target/debug/deps/parallel_tiny-3533a2e021407ab7)
+
+running 6 tests
+test invalid_engine_and_unsupported_costs_are_execution_errors ... ok
+test setup_exhaustion_starts_no_search_and_produces_no_plan ... ok
+test direct_proofs_and_search_exhaustion_agree_with_the_oracle ... ok
+test empty_and_singleton_fleets_return_checked_iteration_zero_plans ... ok
+test static_strategies_return_checked_plans_against_tiny_oracles ... ok
+test fixed_work_accepts_large_on_demand_warm_instance ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/repair_equivalence.rs (target/debug/deps/repair_equivalence-eb2bdc0d8f559027)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/repair_regression.rs (target/debug/deps/repair_regression-dd5eaa25ff721e40)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tiny_qualification.rs (target/debug/deps/tiny_qualification-f65430cef026cef5)
+
+running 1 test
+test all_static_policies_reach_enumerated_objectives_on_tiny_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Doc-tests ails_rust
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling ails-rust v0.1.0 (/workspace/scratch/28294022ed18/base)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.36s
+     Running unittests src/lib.rs (target/debug/deps/ails_rust-44c31369c8e4ddf5)
+
+running 30 tests
+test dispatch::starts::tests::edge_multiset_is_canonical_and_retains_singleton_multiplicity ... ok
+test dispatch::starts::tests::import_requires_better_cost_different_edges_and_rebuilds_state ... ok
+test engine::random::tests::matches_java_random_seed_zero ... ok
+test dispatch::starts::tests::warm_perturbation_caps_removal_at_exact_occupancy ... ok
+test engine::tests::replayed_imports_respect_stall_boundaries_and_preserve_own_best ... ok
+test engine::tests::singleton_zero_demand_and_zero_distance_remain_searchable ... ok
+test dispatch::starts::tests::cold_uses_specified_slots_and_original_worker_order ... ok
+test improvement::tests::exact_repair_restores_empty_slots_without_erasing_donor_routes ... ok
+test engine::tests::sparse_selector_failure_is_completed_before_unlinking ... ok
+test improvement::tests::local_search_respects_dirty_nodes_epsilon_and_empty_route_removal ... ok
+test improvement::tests::repair_can_be_interrupted_after_an_applied_move ... ok
+test improvement::tests::repair_opens_slots_in_order_and_keeps_first_candidate_on_pair_ties ... ok
+test moves::tests::intra_route_deltas_cover_adjacent_nodes_and_segments_crossing_the_depot ... ok
+test moves::tests::two_opt_preserves_node_flags_and_reverses_the_cyclic_segment ... ok
+test parallel::tests::deadline_includes_prior_loading_and_independent_proofs_stay_distinct ... ok
+test engine::tests::zero_deadline_returns_initial_solution ... ok
+test parallel::tests::equal_cost_winner_uses_worker_zero_and_zero_iterations_still_initialize ... ok
+test parallel::tests::seed_offsets_are_disjoint_including_wraparound ... ok
+test parallel::tests::peer_panic_and_mismatched_objective_cancel_search ... ok
+test parallel::tests::caller_detects_poisoned_mailbox_while_waiting_for_peer ... ok
+test parallel::tests::slow_sink_does_not_hold_mailbox_and_peer_keeps_first_and_latest ... ok
+test selectors::tests::expanding_radius_stagnates_at_the_first_unrepresentable_shell ... ok
+test selectors::tests::production_selector_rejects_bad_quota_and_depot_without_editing_routes ... ok
+test parallel::tests::mid_launch_failure_cancels_and_joins_already_started_peers ... ok
+test engine::tests::public_incumbent_preserves_better_initial_solution ... ok
+test moves::tests::inter_route_deltas_cover_depots_empty_routes_and_singletons ... ok
+test parallel::tests::sink_error_after_visible_incumbent_cancels_publication ... ok
+test engine::tests::profiling_preserves_fixed_work_and_reports_initial_local_search ... ok
+test engine::paired::tests::sharing_the_initial_state_preserves_all_five_standalone_results ... ok
+test parallel::tests::each_independent_worker_replays_serial_cold_and_warm_for_both_cost_models ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+     Running unittests src/main.rs (target/debug/deps/ails_rust-4f785f2f3ac780d1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/corpus_case.rs (target/debug/deps/corpus_case-585af16526c2d3c3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/replay.rs (target/debug/deps/replay-b1cca78ca5e468c2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/selector-replay.rs (target/debug/deps/selector_replay-472f397003627eba)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/dispatch.rs (target/debug/deps/dispatch-37b2d003462abce3)
+
+running 7 tests
+test large_demands_do_not_overflow_capacity_arithmetic ... ok
+test distinguishes_capacity_proofs_from_search_exhaustion_and_saturation ... ok
+test at_most_can_idle_where_exactly_keeps_route_occupancy ... ok
+test restarts_recover_when_the_first_capacity_packing_stalls ... ok
+test identical_and_changed_days_project_stable_external_ids ... ok
+test all_selectors_share_the_same_checked_initial_plan_and_fleet_limit ... ok
+test an_expired_dispatch_returns_the_latest_checked_incumbent ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/instance_and_checker.rs (target/debug/deps/instance_and_checker-3dfdc49d3fd12d25)
+
+running 12 tests
+test floating_claims_use_tolerance_and_require_finite_nonnegative_values ... ok
+test one_zero_demand_customer_is_still_mandatory_and_empty_depot_works ... ok
+test directed_dispatch_costs_and_external_id_mapping ... ok
+test folded_explicit_is_read_without_display_coords ... ok
+test reads_ags_style_bare_name_and_latin1_comment ... ok
+test rounded_java_overflow_is_exposed_and_rejected ... ok
+test oracle_agrees_with_checker_and_proves_bin_packing_infeasibility ... ok
+test rejects_corrupted_routes_and_validates_idle_vehicles ... ok
+test rejects_mismatched_malformed_and_unsupported_input ... ok
+test validates_java_known_routes_independently ... ok
+test java_distance_bits_and_order_of_every_knn_row ... ok
+test coordinate_storage_modes_agree_on_distances_and_exact_top_k ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/parallel_cli.rs (target/debug/deps/parallel_cli-dedb81fb16b4b3e6)
+
+running 5 tests
+test broken_final_output_is_fatal_after_verifiable_incumbents ... ok
+test parallel_cli_rejects_conflicting_and_misplaced_options ... ok
+test projection_rejection_and_exclusive_outputs ... ok
+test parallel_cli_round_trip_and_configuration ... ok
+test timed_cli_distinguishes_setup_deadline_and_exclusive_streams ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running tests/parallel_dispatch.rs (target/debug/deps/parallel_dispatch-46233673c04fc5fa)
+
+running 6 tests
+test seed_schedule_reserves_disjoint_low_48_bit_streams ... ok
+test fixed_work_rejects_cooperation_and_selector_overrides ... ok
+test sink_failure_is_fatal_and_stops_publication ... ok
+test warm_disposition_and_winning_start_are_independent ... ok
+test deadline_is_shared_through_callback_and_final_reduction ... ok
+test fixed_work_matches_every_serial_seed_across_perturbed_scheduling ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s
+
+     Running tests/parallel_tiny.rs (target/debug/deps/parallel_tiny-34f6f143549a9be7)
+
+running 6 tests
+test invalid_engine_and_unsupported_costs_are_execution_errors ... ok
+test setup_exhaustion_starts_no_search_and_produces_no_plan ... ok
+test direct_proofs_and_search_exhaustion_agree_with_the_oracle ... ok
+test empty_and_singleton_fleets_return_checked_iteration_zero_plans ... ok
+test static_strategies_return_checked_plans_against_tiny_oracles ... ok
+test fixed_work_accepts_large_on_demand_warm_instance ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/repair_equivalence.rs (target/debug/deps/repair_equivalence-6edd433ce404378b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/repair_regression.rs (target/debug/deps/repair_regression-1230887a3338d2b6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tiny_qualification.rs (target/debug/deps/tiny_qualification-687f01b0716b4dab)
+
+running 1 test
+test all_static_policies_reach_enumerated_objectives_on_tiny_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Doc-tests ails_rust
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

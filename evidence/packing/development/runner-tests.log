@@ -1,0 +1,22 @@
+test_external_cutoff_and_improvement (test_campaign.CampaignTests.test_external_cutoff_and_improvement) ... ok
+test_grouped_schedule (test_campaign.CampaignTests.test_grouped_schedule) ... ok
+test_journal_and_split_record (test_campaign.CampaignTests.test_journal_and_split_record) ... ok
+test_repeated_customer_and_objective (test_campaign.CampaignTests.test_repeated_customer_and_objective) ... ok
+test_archived_development_histories (test_cases.CaseTests.test_archived_development_histories) ... ok
+test_mutated_prior_rejected_even_if_hash_and_bytes_match (test_cases.CaseTests.test_mutated_prior_rejected_even_if_hash_and_bytes_match) ... ok
+test_public_and_timing_imports (test_cases.CaseTests.test_public_and_timing_imports) ... ok
+test_qualification_shape_and_reproducibility (test_cases.CaseTests.test_qualification_shape_and_reproducibility) ... ok
+test_slack_bounds_round_inward (test_cases.CaseTests.test_slack_bounds_round_inward) ... ok
+test_censored_latency_retains_end_of_deadline_misses (test_report.ReportTests.test_censored_latency_retains_end_of_deadline_misses) ... ok
+test_command_writes_reports_and_rejects_duplicate_trial (test_report.ReportTests.test_command_writes_reports_and_rejects_duplicate_trial) ... ok
+test_common_successes_zero_cost_and_three_arm_sensitivity (test_report.ReportTests.test_common_successes_zero_cost_and_three_arm_sensitivity) ... ok
+test_impossible_controls_are_excluded_from_feasible_day_misses (test_report.ReportTests.test_impossible_controls_are_excluded_from_feasible_day_misses) ... ok
+test_pairs_use_seed_repeat_fleet_start_case_and_day (test_report.ReportTests.test_pairs_use_seed_repeat_fleet_start_case_and_day) ... ok
+test_primary_weights_days_then_seeds (test_report.ReportTests.test_primary_weights_days_then_seeds) ... ok
+test_publication_preserves_external_cutoff_and_normal_exit_observation (test_report.ReportTests.test_publication_preserves_external_cutoff_and_normal_exit_observation) ... ok
+test_refuses_scoring_a_late_first_plan (test_report.ReportTests.test_refuses_scoring_a_late_first_plan) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.864s
+
+OK
