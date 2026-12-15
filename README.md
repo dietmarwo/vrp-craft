@@ -6,7 +6,7 @@
 
 **Vehicle routing in Rust with Python bindings.**
 
-**New in the development build.** [Rich routing](docs/rich.md) combines hard time windows, heterogeneous vehicles, required arcs and robust delivery capacity. Use `from vrp_craft import rich` after installing this checkout. The small exact solver and the bounded heuristic run without external solvers.
+**Rich routing.** Release 0.4.0 adds [rich routing](docs/rich.md), a separate model that combines hard time windows, a finite heterogeneous fleet, required arcs and robust delivery capacity. Use `vrp_craft.rich` or `ails_rust::rich`. A bounded heuristic and, for up to 12 tasks, an exact solver run without external solvers.
 
 **Divisible deliveries and pickups (VRPDDP).** A customer can receive goods on one route and return goods on another. Release 0.3.0 adds a search, a route master and, for short routes, exact pricing with a certified lower bound. See the [VRPDDP guide](docs/vrpddp.md) for `vrp_craft.vrpddp`, the `vrpddp` executable and `ails_rust::vrpddp`.
 
@@ -316,7 +316,7 @@ Each timed study pinned the solver it measured, and the four records refer to fo
 |---|---|---|
 | `evidence/operational/freeze.json` | The serial solver of stages 0–7, commit [`be55b6b`](https://github.com/dietmarwo/vrp-craft/tree/be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92), and its deployment binary | Does not match, because the eight-thread work changed `Cargo.toml` and `src/`. |
 | `evidence/parallel8/freeze.json` | The first eight-thread revision, before the repair work | Does not match, because the repair work changed 13 of its 61 files. |
-| `evidence/repair8/build.json` | The baseline and candidate sources of the repair study, which are those of release 0.1.0 | The packing work, version metadata and VRPDDP module registration changed the source tree. Rebenchmark before quoting timings for this build. |
+| `evidence/repair8/build.json` | The baseline and candidate sources of the repair study, which are those of release 0.1.0 | The packing work, version metadata and the registration of the VRPDDP and rich routing modules changed the source tree. Rebenchmark before quoting timings for this build. |
 | `evidence/packing/qualification/freeze.json` | The SHA-256 of the timed executable, built with Rust 1.90.0 from release 0.1.0 plus the packing changes, and of the runner, the input manifest and the schedule | The recorded executable predates the VRPDDP module and the release candidate metadata. |
 
 `bash scripts/qualify-final.sh` runs the stage 6–7 checks and then verifies the first record, so on this tree it stops at the freeze check. To repeat the complete stage 0–7 qualification, run it in a checkout of `be55b6b`, for example `git worktree add --detach ../vrp-original be55b6b35d1c0ba2e4bf06043146f5a1d4a43e92`. Its live OR-Tools and Gurobi adapter tests are skipped unless the packages pinned in `benchmarks/operational/comparator-requirements.txt` and a usable Gurobi license are installed.

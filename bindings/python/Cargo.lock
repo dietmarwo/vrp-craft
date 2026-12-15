@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "ails-rust"
-version = "0.4.0-alpha.1"
+version = "0.4.0"
 
 [[package]]
 name = "heck"
@@ -130,7 +130,7 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "vrp-craft-python"
-version = "0.4.0-alpha.1"
+version = "0.4.0"
 dependencies = [
  "ails-rust",
  "pyo3",

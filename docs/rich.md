@@ -2,9 +2,15 @@
 
 Use `vrp_craft.rich` or `ails_rust::rich` when stops have hard start windows, jobs require different vehicles, demand is uncertain, or service consists of driving along a particular road. These features can be combined in one model. This is a single-threaded Rust solver with a Python interface. It requires neither a MIP solver nor a Python callback.
 
-## Try it locally
+## Install and try it
 
-From the development checkout, use Rust 1.85 or newer, `sha256sum` and Python 3.10 or newer.
+Rich routing ships with vrp-craft 0.4.0 and later. PyPI has wheels for Linux on x86-64 and aarch64, for Python 3.10 or later. Elsewhere pip builds from source, which needs Rust 1.85 or newer and `sha256sum`.
+
+```sh
+python -m pip install vrp-craft
+```
+
+From a checkout of the repository:
 
 ```sh
 python -m pip install .
@@ -74,7 +80,7 @@ For a graph with separate cost and travel time, provide paired matrices and serv
 
 - **Heuristic.** Construction tries cheapest insertion and sampled regret across eligible vehicles, positions and modes. If insertion stalls, a bounded repair can displace one job and reinsert it elsewhere. Local moves relocate, exchange, change direction or reverse short sequences. Seeded restarts and partial removal diversify the search. On small models a vehicle-indexed route pool retains the cheapest sequence for each covered set. The solver reserves a share of the budget to recombine disjoint routes. When construction and recombination find no plan, small models can use remaining work to enumerate open prefixes. Heuristic results carry no proof.
 - **Exact.** Set `exact=True` for up to 12 tasks and 64 physical vehicles. For each vehicle, enumerate orders and modes. Preserve prefixes whose direct return is unavailable because a later service may permit return. Combine the cheapest feasible route for every vehicle and task subset using a layered dynamic program with idle choices. This reduction relies on routes having no coupling beyond task coverage. Factorial enumeration can exhaust the budget well below the size guard.
-- **Budgets.** One work unit counts a candidate route evaluation, attempted enumeration extension, or master state or transition check. Runs with equal work limits and seed can be replayed without a time limit. The optional limit is cooperative, in seconds for Python. Conversion, validation, individual operations and final checks can add time. Reserve application-level margin. Search may exhaust its restart schedule before the limit.
+- **Budgets.** One work unit counts a candidate route evaluation, attempted enumeration extension, or master state or transition check. Runs with equal work limits and seed can be replayed without a time limit. The optional limit is cooperative, in seconds for Python. Conversion, validation, individual operations and final checks can add time. Reserve application-level margin. The limits are ceilings, not targets: a heuristic run ends when its restart schedule is exhausted, which on the generated 72-task cases takes a few hundredths of a second whatever the limit. To use more time, run more seeds and keep the cheapest checked plan.
 - **Warm starts.** Supply a complete checked plan. The solver rejects an invalid one and preserves a valid one at zero budget. An interrupted exact run can return no plan. For a tight deadline obtain a feasible start first, then pass it to exact mode if a proof matters.
 
 | Result field | Interpretation |

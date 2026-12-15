@@ -2,10 +2,32 @@
 
 Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are those of the Cargo package `ails-rust`, and a release tag is `v` followed by that version.
 
-## Unreleased
+## [0.4.0] - 2026-12-14
 
-- Add `ails_rust::rich` and `vrp_craft.rich` for hard service windows, a finite mixed fleet, required arcs, and budgeted or scenario delivery capacity.
-- Include a checked warm start, bounded insertion and local search, graph expansion, a small exact solver, and independent synthetic qualification.
+Rich routing: one model for hard time windows, a finite heterogeneous fleet, required arcs and robust delivery capacity. The CVRP and VRPDDP solvers are unchanged.
+
+### Added
+
+- **Rich routing model.** `ails_rust::rich` and `vrp_craft.rich`. A task has one or more service modes (a point, or an oriented traversal of a required arc), a demand, an inclusive window on its service start and optional eligible vehicles. Each vehicle has its own depot, capacity, shift, fixed charge and variable rate. Travel cost and travel time are separate matrices, may be asymmetric and nonmetric, and mark a missing leg with -1 in both. Capacity is nominal, budgeted (the Gamma largest deviations on a route) or by scenario. `check` recomputes every route's clock, loads and cost with checked arithmetic; every returned plan passes it.
+- **Heuristic.** Cheapest and sampled regret insertion over vehicles, positions and modes, a bounded ejection repair, relocation, exchange, direction changes and short reversals, seeded restarts and partial removal. A deterministic work limit and an optional cooperative time limit. A checked warm start is kept even at zero budget.
+- **Exact solver.** `exact=True` for up to 12 tasks and 64 vehicles enumerates every feasible route per vehicle and combines the cheapest route for each vehicle and task set in a layered dynamic program. Only a completed run reports `optimal` or `infeasible`.
+- **Required arcs.** `Network` computes shortest deadhead paths with edge witnesses for up to 2,048 vertices, builds the service modes of a required edge and expands a plan into traversals of the original edges, keeping the IDs of parallel edges.
+- **Qualification.** `benchmarks/rich/qualify.py` compares the solver with an independent brute-force oracle on 128 generated tiny cases and runs larger generated cases cold and warm. The package workflow runs it and `examples/rich.py` on every pull request.
+
+### Results
+
+Generated cases only, one host:
+
+- **Tiny cases** (4 to 7 tasks, 96 feasible, 32 infeasible): every exact answer matched the oracle. At 2,000 work units the heuristic found a plan for all 96 feasible cases and the optimum for 93, with a mean gap of 0.26%.
+- **Stress cases** (40 instances with 18 to 72 tasks and all four features, three seeds each): cold runs found a plan in 97 of 120 runs at 100,000 work units and in 116 of 120 at 1,000,000. Warm runs kept and improved the planted plan in all 120.
+
+Details in the [qualification guide](benchmarks/rich/README.md).
+
+### Notes
+
+- A heuristic run ends when its restart schedule is exhausted, usually far below a large work or time limit. To use more time, run more seeds.
+- Each vehicle makes at most one trip. Split service, pickup precedence, soft windows, uncertain travel times and fractional Gamma are not modeled.
+- **Frozen records.** The version and the new `rich` module changed `Cargo.toml`, `Cargo.lock` and `src/` since `evidence/repair8/build.json`. The CVRP code is unchanged.
 
 ## [0.3.0] - 2026-12-14
 
@@ -81,6 +103,7 @@ First release.
 - Three records pin the solver sources of the timed studies. `evidence/repair8/build.json` matches this release. The two earlier records describe earlier revisions; see "Reproducing the evidence" in the README.
 - Timed results apply to the hosts, budgets and instances named in each log.
 
+[0.4.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.4.0
 [0.3.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.3.0
 [0.2.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.2.0
 [0.1.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.1.0
