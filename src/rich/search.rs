@@ -207,10 +207,11 @@ impl Choices {
                 }
                 self.first = Some(insertion);
             }
-            Some(first) if insertion.vehicle != first.vehicle => {
-                if self.second.is_none_or(|second| insertion < second) {
-                    self.second = Some(insertion);
-                }
+            Some(first)
+                if insertion.vehicle != first.vehicle
+                    && self.second.is_none_or(|second| insertion < second) =>
+            {
+                self.second = Some(insertion);
             }
             _ => {}
         }
