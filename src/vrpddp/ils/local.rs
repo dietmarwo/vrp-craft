@@ -314,6 +314,7 @@ impl Local {
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn improve(
         &mut self,
         model: &Model,

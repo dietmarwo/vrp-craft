@@ -8,7 +8,7 @@
 
 **Rich routing.** Release 0.4.0 adds [rich routing](docs/rich.md), a separate model that combines hard time windows, a finite heterogeneous fleet, required arcs and robust delivery capacity. Use `vrp_craft.rich` or `ails_rust::rich`. A bounded heuristic and, for up to 12 tasks, an exact solver run without external solvers.
 
-**Divisible deliveries and pickups (VRPDDP).** A customer can receive goods on one route and return goods on another. Release 0.3.0 adds a search, a route master and, for short routes, exact pricing with a certified lower bound. See the [VRPDDP guide](docs/vrpddp.md) for `vrp_craft.vrpddp`, the `vrpddp` executable and `ails_rust::vrpddp`.
+**Divisible deliveries and pickups (VRPDDP).** A customer can receive goods on one route and return goods on another. Release 0.3.0 adds a search, a route master and, for short routes, exact pricing with a certified lower bound. Release 0.5.0 adds an opt-in second search, a Rust port of PyVRP's iterated local search, selected with `strategy="dual"` and similar; the original search stays the default. See the [VRPDDP guide](docs/vrpddp.md) for `vrp_craft.vrpddp`, the `vrpddp` executable and `ails_rust::vrpddp`.
 
 ```sh
 python -m pip install "vrp-craft[master]"
@@ -367,5 +367,6 @@ vrp-craft is released under the [MIT License](LICENSE).
 - **AILS-II.** V. R. Máximo, J.-F. Cordeau and M. C. V. Nascimento, [doi:10.1287/ijoc.2023.0106](https://doi.org/10.1287/ijoc.2023.0106). The Java source at commit [`e631331`](https://github.com/vinymax10/AILS-CVRP/tree/e631331c76f001e652af9895e27f0fd8da8698c0) is vendored unchanged under `vendor/ails-java/` with its own license and author list.
 - **AILS-AHD.** Xie et al., [arXiv:2602.23092v2](https://arxiv.org/abs/2602.23092v2). The seed, PFD, DDD and EN selectors follow the listings in that paper. The Java version used for comparison here is a reconstruction from those listings, not an author release.
 - **HGS-CVRP.** T. Vidal, [v1.0.0](https://github.com/vidalt/HGS-CVRP/tree/35b32d8e9552074f52444d51ea1fe8aec9055467), included under `benchmarks/public/hgs/upstream/` with its license as a public baseline.
+- **PyVRP.** N. A. Wouda, L. Lan and W. Kool, [doi:10.1287/ijoc.2023.0055](https://doi.org/10.1287/ijoc.2023.0055). The VRPDDP iterated local search in `src/vrpddp/ils/` adapts [PyVRP 0.14.1](https://github.com/PyVRP/PyVRP/tree/v0.14.1) under the MIT License; the notices are in [`PYVRP-LICENSE.md`](src/vrpddp/ils/PYVRP-LICENSE.md). PyVRP itself is needed only for the [replay and comparison tools](benchmarks/vrpddp_parity/README.md).
 - **Benchmark instances.** The X and AGS sets are distributed by [CVRPLIB](https://galgos.inf.puc-rio.br/cvrplib/).
 - **Comparators.** OR-Tools Routing and Gurobi are optional, are not redistributed, and are needed only to rerun the live comparisons of stages 6–7. [OR-Tools 9.15](https://github.com/google/or-tools/releases/tag/v9.15) and [HiGHS 1.16.1](https://github.com/ERGO-Code/HiGHS/releases/tag/v1.16.1) were used through C++ adapters for the open-source comparison.

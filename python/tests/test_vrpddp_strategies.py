@@ -1,5 +1,10 @@
 """Native-only routing strategies, output conversion and budget guardrails."""
+import contextlib
+import io
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from vrp_craft import vrpddp as v
 
@@ -66,3 +71,26 @@ class Strategies(unittest.TestCase):
             x.capacity, x.delivery, x.pickup, x.distance, iterations=0
         )), 6)
         self.assertEqual(v.solve(sample(), iterations=0), v.solve(sample(), iterations=0, strategy="classic"))
+
+    def test_strategy_names_and_command_line(self):
+        self.assertEqual(v.STRATEGIES[0], "classic")
+        for bad in (None, 1, "Dual", ["dual"]):
+            with self.assertRaises(ValueError):
+                v.solve(sample(), strategy=bad, time_limit=0)
+        with tempfile.TemporaryDirectory() as folder:
+            data, out, info = (Path(folder) / name for name in ("in.json", "out.json", "stats.json"))
+            data.write_text(json.dumps(sample()))
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stop:
+                v.main(["--instance", str(data), "--strategy", "unknown"])
+            self.assertEqual(stop.exception.code, 2)
+            with contextlib.redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(v.main(["--instance", str(data), "--strategy", "dual"]), 1)
+            self.assertIn("workers=2", error.getvalue())
+            self.assertEqual(v.main([
+                "--instance", str(data), "--output", str(out), "--stats", str(info),
+                "--strategy", "dual", "--workers", "2", "--no-time-limit", "--iterations", "20",
+            ]), 0)
+            answer = json.loads(out.read_text())
+            self.assertEqual(v.validate_solution(sample(), answer), answer["objective_value"])
+            self.assertEqual([w["mode"] for w in json.loads(info.read_text())["ils_workers"]],
+                             ["joint", "separate"])

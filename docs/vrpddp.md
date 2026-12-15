@@ -33,10 +33,11 @@ The JSON output contains `objective_value`, depot-wrapped `routes` and `routes_d
 
 ## Native iterated local search
 
-The experimental search is implemented in Rust. The installed package has no
-PyVRP dependency. The reference implementation and the comparison tools are
-described in [the replay guide](../benchmarks/vrpddp_parity/README.md).
-Build a wheel from this checkout to use these options.
+Release 0.5.0 adds a second, experimental search: a Rust port of the iterated
+local search of PyVRP 0.14.1 for this problem. Choose it with `strategy`. The
+default, `"classic"`, runs the original search unchanged. The installed
+package has no PyVRP dependency. PyVRP is needed only to rerun the
+comparisons in [the replay guide](../benchmarks/vrpddp_parity/README.md).
 
 ```python
 from vrp_craft import vrpddp
@@ -59,8 +60,10 @@ for worker in info.get("ils_workers", []):
 | `separate_classic` | `SeparateClassic` | 2 | Separate search alongside one classic worker |
 | `adaptive` | `Adaptive` | 2 | Narrower neighborhoods and earlier penalty adjustment |
 
-Use the Python CLI's `--strategy` option or the in-process extension. Passing
-an external executable via `binary` supports only `classic`. From Rust call
+Pass the matching `workers` count; any other count raises `ValueError`. On
+the command line use, for example, `vrpddp --strategy dual --workers 2`. The
+Rust-only executable and an external executable passed as `binary` support
+only `classic`. From Rust call
 `solve_with_strategy(&instance, &options, warm, Strategy::Dual)` for a
 standard `Outcome` or `solve_traced` for an additional vector of ILS
 diagnostics. A paired run starts exactly one additional worker. Workers are
@@ -97,9 +100,28 @@ elapsed seconds. A wall-clock run can stop at a different iteration on
 different machines. The solver checks its deadline cooperatively. Allow time
 for the caller's validation, serialization and output.
 
-The ILS implementation adapts the [upstream search](https://github.com/PyVRP/PyVRP/tree/v0.14.1/pyvrp).
-See the [MIT notices](../src/vrpddp/ils/PYVRP-LICENSE.md) included in the wheel.
+**Measurements** (Linux x86-64, CPython 3.12, Rust 1.100, recorded when the
+search was added):
 
+- *Fixed work.* With 1,000 iterations and seed 530, both encodings repeat
+  PyVRP 0.14.1's trajectory exactly on a 9- and a 200-customer case:
+  witnesses, objectives, attempted and accepted moves, penalty batches and
+  best events. The package workflow repeats this check on every pull request.
+- *Wall clock.* On 96 generated instances with 100 to 200 customers, four
+  demand patterns and uniform or clustered locations, `dual` with about 51
+  seconds per run was cheaper than the better of a joint and a separate PyVRP
+  run on 19 instances, equal on 77 and dearer on none. Its mean cost was
+  0.051% lower. The two arms ran in separate waves with slightly different
+  elapsed times, so this shows a faithful port, not a better search.
+- *Choosing a strategy.* In the same study a solver built on the classic
+  search and the route master did better on average than `dual` on the one
+  pattern where each customer's delivery and pickup differ strongly, by more
+  than 40% of the capacity on average. `dual` did better on average on the
+  other three patterns. Compare both on representative instances.
+
+The ILS implementation adapts the [upstream search](https://github.com/PyVRP/PyVRP/tree/v0.14.1/pyvrp).
+See the [MIT notices](../src/vrpddp/ils/PYVRP-LICENSE.md), which the wheel
+includes as a license file.
 
 ## Commands
 

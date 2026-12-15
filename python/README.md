@@ -2,6 +2,8 @@
 
 **Rust vehicle routing for Python**
 
+Release 0.5.0 adds an experimental second VRPDDP search, a Rust port of PyVRP's iterated local search. Select it with `vrpddp.solve(data, strategy="dual", workers=2)`; the default `strategy="classic"` is unchanged. `vrpddp.encode_routes` turns customer or service sequences into a checked answer. See [the guide](https://github.com/dietmarwo/vrp-craft/blob/main/docs/vrpddp.md#native-iterated-local-search).
+
 Release 0.4.0 adds `from vrp_craft import rich` for hard time windows, heterogeneous vehicles, required arcs and robust delivery capacity. It needs no MIP solver. See the [rich routing guide](https://github.com/dietmarwo/vrp-craft/blob/main/docs/rich.md).
 
 Release 0.3.0 adds `from vrp_craft import vrpddp` for routing with divisible deliveries and pickups. Use `vrpddp.solve(data, workers=2, time_limit=5)` with a matrix instance. Add `master=True` for the HiGHS route master and, on instances with short routes, `pricing=True` for exact pricing with a certified lower bound. See the [VRPDDP guide](https://github.com/dietmarwo/vrp-craft/blob/main/docs/vrpddp.md).
@@ -18,7 +20,7 @@ PyPI has wheels for Linux on x86-64 and aarch64, for Python 3.10 or later. The `
 python -m pip install "vrp-craft[master]"
 ```
 
-Elsewhere pip builds from source, which needs Rust 1.85 or later and the `sha256sum` tool. To install a tagged revision from GitHub, use `python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.4.0"`.
+Elsewhere pip builds from source, which needs Rust 1.85 or later and the `sha256sum` tool. To install a tagged revision from GitHub, use `python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.5.0"`.
 
 ## Solve from arrays
 

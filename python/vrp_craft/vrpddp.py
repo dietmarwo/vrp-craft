@@ -24,6 +24,8 @@ except ImportError:
     _native_traced = None
 
 _I64_MAX = (1 << 63) - 1
+# Search strategies; "classic" is the original search and the default.
+STRATEGIES = ("classic", "joint", "separate", "dual", "adaptive", "joint_classic", "separate_classic")
 _U64_MAX = (1 << 64) - 1
 _MASTER_POOL_LIMIT = 16_000
 _MASTER_MIN_SECONDS = 0.16
@@ -782,9 +784,9 @@ def solve(
     seed = _integer(seed, "seed", high=_U64_MAX)
     if pool_limit is not None:
         pool_limit = _integer(pool_limit, "pool_limit", high=sys.maxsize)
+    if not isinstance(strategy, str) or strategy not in STRATEGIES:
+        raise ValueError(f"unknown search strategy {strategy!r}; choose one of {', '.join(STRATEGIES)}")
     if strategy != "classic":
-        if strategy not in ("joint", "separate", "dual", "adaptive", "joint_classic", "separate_classic"):
-            raise ValueError("unknown search strategy")
         required = 1 if strategy in ("joint", "separate") else 2
         if workers != required:
             raise ValueError(f"{strategy} requires workers={required}")
@@ -890,7 +892,9 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--iterations", type=int)
-    parser.add_argument("--strategy", default="classic")
+    parser.add_argument("--strategy", choices=STRATEGIES, default="classic",
+                        help="search strategy; dual, adaptive, joint_classic and separate_classic "
+                             "need --workers 2")
     parser.add_argument("--no-cooperate", action="store_true")
     parser.add_argument("--binary")
     parser.add_argument("--warm-start")

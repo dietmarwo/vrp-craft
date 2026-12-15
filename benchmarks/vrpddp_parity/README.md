@@ -1,4 +1,6 @@
-# Native ILS ablations
+# VRPDDP native ILS: PyVRP replay and ablations
+
+## Ablations
 
 Run these generated development cases from the repository root with Python 3.10 or later, Cargo and Rust. The harness builds one offline release binary for each arm from the same snapshot of the current sources. It applies edits in temporary directories and checks every witness with the independent VRPDDP verifier.
 
