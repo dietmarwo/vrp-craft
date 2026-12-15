@@ -108,7 +108,7 @@ bash scripts/qualify-python.sh
 The script needs Python 3.10 or later and network access: pip downloads maturin, and Cargo downloads PyO3 for the bindings crate. The other qualification scripts stay offline.
 
 - **Bindings crate.** `bindings/python/` is a crate of its own with its own `Cargo.lock`. The script runs `cargo fmt --check` and Clippy with `-D warnings` on it.
-- **Tests.** `python/tests/` holds 64 tests. They cover instances from files and arrays, every solve option, statuses and proofs, warm starts, callbacks, eight threads, the checker, the oracle, route files, the VRPDDP bridge and rich routing.
+- **Tests.** `python/tests/` holds 65 tests. They cover instances from files and arrays, every solve option, statuses and proofs, warm starts, callbacks, eight threads, the checker, the oracle, route files, the VRPDDP bridge and rich routing.
 - **Parity.** The tests run `target/release/ails-rust`, or the tool named by `VRP_CRAFT_CLI`, and require byte-identical plans for equal seeds and iteration budgets.
 - **Documentation.** Two tests compare the type stubs and the [Python API](../docs/python-api.md) with the installed package: every public name, argument, attribute and result key must be declared and described.
 

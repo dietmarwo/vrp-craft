@@ -41,7 +41,10 @@ For a separate stress test, run the following command.
 python benchmarks/rich/qualify.py --stress --large-work 100000 > stress.json
 ```
 
-This selects 40 additional combined instances, eight at each of 18, 30, 42,
-54 and 72 tasks. Each uses three seeds and both cold and warm starts. Each
+Add `--until-limit` to either command to run the heuristic with
+`until_limit=True`, which keeps searching until the work limit.
+
+The stress sweep selects 40 additional combined instances, eight at each of
+18, 30, 42, 54 and 72 tasks. Each uses three seeds and both cold and warm starts. Each
 warm start certifies feasibility. A missing cold answer counts as a miss even
 if the search terminates early. This sweep skips the tiny oracle suite.
