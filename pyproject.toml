@@ -8,7 +8,7 @@ description = "Rust vehicle routing with capacity, time windows, heterogeneous f
 readme = "python/README.md"
 requires-python = ">=3.10"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "src/vrpddp/ils/PYVRP-LICENSE.md"]
 authors = [{ name = "Dietmar Wolz" }]
 keywords = ["vehicle-routing", "cvrp", "optimization", "metaheuristic", "dispatch"]
 classifiers = [

@@ -2,6 +2,11 @@
 
 Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are those of the Cargo package `ails-rust`, and a release tag is `v` followed by that version.
 
+## [Unreleased]
+
+- Add opt-in native VRPDDP search with joint and independent visits, paired strategies, checked route conversion and per-worker measurements. The original search remains the default.
+- Add fixed-work PyVRP 0.14.1 replay, operator tests and controlled search ablations.
+
 ## [0.4.0] - 2026-12-14
 
 Rich routing: one model for hard time windows, a finite heterogeneous fleet, required arcs and robust delivery capacity. The CVRP and VRPDDP solvers are unchanged.
