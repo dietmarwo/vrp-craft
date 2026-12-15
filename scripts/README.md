@@ -70,7 +70,7 @@ Four records pin the solver of a timed study, each for a different revision:
 |---|---|---|
 | `evidence/operational/freeze.json` | Stages 0–7, commit `be55b6b` | No |
 | `evidence/parallel8/freeze.json` | The first eight-thread revision, before the repair work | No: 13 of its 61 files changed |
-| `evidence/repair8/build.json` | The repair study's baseline and candidate, which is release 0.1.0 | The packing fallback, VRPDDP module registration and Cargo metadata changed since this study. |
+| `evidence/repair8/build.json` | The repair study's baseline and candidate, which is release 0.1.0 | The packing fallback, the registration of the VRPDDP and rich routing modules and Cargo metadata changed since this study. |
 | `evidence/packing/qualification/freeze.json` | The packing study's executable, built from release 0.1.0 plus the packing changes | This executable predates the VRPDDP module and the release candidate metadata. |
 
 To list the changed files of the third row:
@@ -108,7 +108,7 @@ bash scripts/qualify-python.sh
 The script needs Python 3.10 or later and network access: pip downloads maturin, and Cargo downloads PyO3 for the bindings crate. The other qualification scripts stay offline.
 
 - **Bindings crate.** `bindings/python/` is a crate of its own with its own `Cargo.lock`. The script runs `cargo fmt --check` and Clippy with `-D warnings` on it.
-- **Tests.** `python/tests/` holds 49 tests. They cover instances from files and arrays, every solve option, statuses and proofs, warm starts, callbacks, eight threads, the checker, the oracle and route files.
+- **Tests.** `python/tests/` holds 65 tests. They cover instances from files and arrays, every solve option, statuses and proofs, warm starts, callbacks, eight threads, the checker, the oracle, route files, the VRPDDP bridge and rich routing.
 - **Parity.** The tests run `target/release/ails-rust`, or the tool named by `VRP_CRAFT_CLI`, and require byte-identical plans for equal seeds and iteration budgets.
 - **Documentation.** Two tests compare the type stubs and the [Python API](../docs/python-api.md) with the installed package: every public name, argument, attribute and result key must be declared and described.
 

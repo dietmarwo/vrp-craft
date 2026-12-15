@@ -6,6 +6,7 @@ Start with the [project README](../README.md) for building, the command line and
 
 | Page | Read it for |
 |---|---|
+| [Rich routing](rich.md) | Time windows, heterogeneous fleets, required arcs and robust capacity in one model |
 | [Python API](python-api.md) | The `vrp_craft` package: installation, node IDs, every function, argument, result field and exception, and how it maps to the command line |
 | [Library guide](internal-api.md) | Rust entry points, result fields, budgets and timing rules, the eight-worker entry point and the build features |
 | [Candidate language](../candidates/README.md) | The selector specification format, tunable constants and the `candidate-*` commands |

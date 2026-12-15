@@ -74,6 +74,8 @@ jobs:
         run: |
           /tmp/venv/bin/python -c "import vrp_craft; print(vrp_craft.__version__)"
           /tmp/venv/bin/python -m unittest discover -s "$GITHUB_WORKSPACE/python/tests" -v
+          /tmp/venv/bin/python "$GITHUB_WORKSPACE/examples/rich.py"
+          /tmp/venv/bin/python "$GITHUB_WORKSPACE/benchmarks/rich/qualify.py" > rich-qualification.json
       - name: Command line
         working-directory: /tmp
         run: |

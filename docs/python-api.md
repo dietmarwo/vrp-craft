@@ -1,6 +1,8 @@
 # Python API
 
-For divisible delivery and pickup routing, see the [VRPDDP API and examples](vrpddp.md). Use `python -m pip install .` in the patched checkout. The candidate source identifier is `vrp-craft@v0.3.0-rc.1` once tagged. The v0.2.0 installation below is for the existing CVRP API.
+For time windows, heterogeneous vehicles, required arcs and robust delivery capacity, see the [rich routing API](rich.md).
+
+For divisible delivery and pickup routing, see the [VRPDDP API and examples](vrpddp.md). This page covers the fixed-fleet CVRP API; one installation provides all three.
 
 ## CVRP
 
@@ -48,7 +50,7 @@ PyPI has wheels for Linux on x86-64 and aarch64, for Python 3.10 or later.
 python -m pip install vrp-craft
 ```
 
-Elsewhere pip builds from source. You need Rust 1.85 or later and the `sha256sum` tool, which the solver's build script uses. It is tested on Linux. A tagged revision installs with `python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.3.0"`.
+Elsewhere pip builds from source. You need Rust 1.85 or later and the `sha256sum` tool, which the solver's build script uses. It is tested on Linux. A tagged revision installs with `python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.4.0"`.
 
 From a checkout:
 

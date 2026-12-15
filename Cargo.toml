@@ -1,10 +1,10 @@
 [package]
 name = "ails-rust"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "Native Rust AILS-II with reference replay for the AILS-AHD port"
 default-run = "ails-rust"
-include = ["/src/", "/build.rs", "/candidates/frozen-*.ails", "/LICENSE"]
+include = ["/src/", "/examples/arc_routing.rs", "/build.rs", "/candidates/frozen-*.ails", "/LICENSE"]
 
 [features]
 move-replay = []

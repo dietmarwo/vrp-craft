@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "vrp-craft"
-description = "Native Rust solvers for capacitated vehicle routing and routing with divisible deliveries and pickups"
+description = "Rust vehicle routing with capacity, time windows, heterogeneous fleets, required arcs and divisible deliveries and pickups"
 readme = "python/README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -38,6 +38,10 @@ manifest-path = "bindings/python/Cargo.toml"
 python-source = "python"
 module-name = "vrp_craft._native"
 locked = true
+include = [
+    { path = "examples/rich.py", format = "sdist" },
+    { path = "docs/rich.md", format = "sdist" },
+]
 
 [tool.ruff]
 line-length = 100
