@@ -1754,7 +1754,7 @@ mod _native {
     use super::vrpddp::price_vrpddp;
 
     #[pymodule_export]
-    use super::vrpddp::solve_vrpddp;
+    use super::vrpddp::{solve_vrpddp, solve_vrpddp_traced};
 
     #[pymodule_export]
     use super::{

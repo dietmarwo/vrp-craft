@@ -2,6 +2,28 @@
 
 Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are those of the Cargo package `ails-rust`, and a release tag is `v` followed by that version.
 
+## [0.5.0] - 2026-12-15
+
+A second VRPDDP search: a Rust port of PyVRP 0.14.1's iterated local search. It is opt-in; the original search and every existing call are unchanged.
+
+### Added
+
+- **Search strategies.** `vrpddp.solve(..., strategy=...)` (Python, and `vrpddp --strategy` on the command line) and `ails_rust::vrpddp::solve_with_strategy` (Rust). `joint` keeps each customer's delivery and pickup together; `separate` treats them as independent activities; `dual` runs both on a shared clock; `joint_classic` and `separate_classic` pair one of them with a classic worker; `adaptive` is an experiment with narrower neighborhoods and earlier penalty updates. `classic`, the default, is the original search. Paired strategies need `workers=2`, the others `workers=1`.
+- **Search diagnostics.** With a non-classic strategy, `stats["ils_workers"]` lists each search worker's mode, cost, iterations, attempted and accepted moves per operator, first feasible and best events, penalty updates and restarts. Rust: `solve_traced`, `WorkerTrace`, `IlsTrace`, `IlsMode`.
+- **`vrpddp.encode_routes(data, routes, joint=False)`** turns customer sequences (`joint=True`) or service sequences into a checked, depot-wrapped answer.
+- **PyVRP replay.** `benchmarks/vrpddp_parity/equal_work.py` compares the fixed-work trajectories of both encodings with PyVRP 0.14.1 and fails on any difference; `ablations.py` runs controlled search ablations. The package workflow runs the replay on every pull request, and publishing waits for it.
+
+### Results
+
+Recorded when the search was added (Linux x86-64, CPython 3.12, Rust 1.100); see the [VRPDDP guide](docs/vrpddp.md#native-iterated-local-search).
+
+- At 1,000 iterations both encodings repeat PyVRP's witnesses, objectives and move counts exactly on a 9- and a 200-customer case (327 and 274; 37,004 and 37,573).
+- On 96 generated 100- to 200-customer instances at about 51 seconds, `dual` was cheaper than PyVRP on 19, equal on 77 and dearer on none (mean 0.051% cheaper). This shows a faithful port, not a better search.
+
+### Licensing
+
+- The search adapts PyVRP under the MIT License. Its notices are in `src/vrpddp/ils/PYVRP-LICENSE.md` and ship in the wheel as a license file. PyVRP is not a dependency of the package.
+
 ## [0.4.0] - 2026-12-14
 
 Rich routing: one model for hard time windows, a finite heterogeneous fleet, required arcs and robust delivery capacity. The CVRP and VRPDDP solvers are unchanged.
@@ -105,6 +127,7 @@ First release.
 - Three records pin the solver sources of the timed studies. `evidence/repair8/build.json` matches this release. The two earlier records describe earlier revisions; see "Reproducing the evidence" in the README.
 - Timed results apply to the hosts, budgets and instances named in each log.
 
+[0.5.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.5.0
 [0.4.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.4.0
 [0.3.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.3.0
 [0.2.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.2.0

@@ -2,10 +2,13 @@ use std::time::{Duration, Instant};
 
 use ails_rust::vrpddp::{self, Instance, Options, Pricer, Route};
 use pyo3::prelude::*;
+use pyo3::types::PyDict;
 
 use super::{guarded, value_error, InstanceError, RouteError};
 
-type NativeOutcome = (Vec<Route>, i64, Vec<Route>, u64, u64, u64);
+type NativeOutcome = (Vec<Route>, i64, Vec<Route>, u64, u64, u64, Vec<Py<PyDict>>);
+
+type LegacyOutcome = (Vec<Route>, i64, Vec<Route>, u64, u64, u64);
 
 /// Solve a VRPDDP instance and return routes, cost, route pool, and search counters.
 /// Service routes omit depot endpoints. The interpreter lock is released during the solve.
@@ -28,6 +31,47 @@ pub(super) fn solve_vrpddp(
     cooperate: bool,
     warm_routes: Option<Vec<Route>>,
     pool_limit: usize,
+) -> PyResult<LegacyOutcome> {
+    let (routes, cost, pool, iterations, accepted, improvements, _) = solve_vrpddp_traced(
+        py,
+        capacity,
+        delivery,
+        pickup,
+        distance,
+        time_limit,
+        workers,
+        seed,
+        iterations,
+        cooperate,
+        warm_routes,
+        pool_limit,
+        "classic",
+    )?;
+    Ok((routes, cost, pool, iterations, accepted, improvements))
+}
+
+/// Solve a VRPDDP instance and return routes, cost, route pool, and search counters.
+/// Service routes omit depot endpoints. The interpreter lock is released during the solve.
+#[pyfunction]
+#[pyo3(signature = (
+    capacity, delivery, pickup, distance, /, *, time_limit=Some(1.0), workers=1,
+    seed=0, iterations=None, cooperate=true, warm_routes=None, pool_limit=0, strategy="classic"
+))]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn solve_vrpddp_traced(
+    py: Python<'_>,
+    capacity: i64,
+    delivery: Vec<i64>,
+    pickup: Vec<i64>,
+    distance: Vec<Vec<i64>>,
+    time_limit: Option<f64>,
+    workers: usize,
+    seed: u64,
+    iterations: Option<u64>,
+    cooperate: bool,
+    warm_routes: Option<Vec<Route>>,
+    pool_limit: usize,
+    strategy: &str,
 ) -> PyResult<NativeOutcome> {
     let time_limit = time_limit
         .map(Duration::try_from_secs_f64)
@@ -41,7 +85,8 @@ pub(super) fn solve_vrpddp(
         pool_limit,
         cooperate,
     };
-    py.detach(|| {
+    let strategy = strategy.parse().map_err(value_error)?;
+    let (outcome, workers) = py.detach(|| {
         guarded(|| {
             let instance = Instance::new(capacity, delivery, pickup, distance)
                 .map_err(InstanceError::new_err)?;
@@ -49,17 +94,54 @@ pub(super) fn solve_vrpddp(
                 .map(|routes| instance.evaluate(&routes))
                 .transpose()
                 .map_err(RouteError::new_err)?;
-            let outcome = vrpddp::solve(&instance, &options, warm.as_ref()).map_err(value_error)?;
-            Ok((
-                outcome.best.routes,
-                outcome.best.cost,
-                outcome.pool,
-                outcome.iterations,
-                outcome.accepted,
-                outcome.improvements,
-            ))
+            vrpddp::solve_traced(&instance, &options, warm.as_ref(), strategy).map_err(value_error)
         })?
-    })
+    })?;
+    let mut traces = Vec::new();
+    for worker in workers {
+        let row = PyDict::new(py);
+        let t = worker.trace;
+        row.set_item(
+            "mode",
+            match worker.mode {
+                vrpddp::IlsMode::Joint => "joint",
+                vrpddp::IlsMode::Separate => "separate",
+            },
+        )?;
+        row.set_item("cost", worker.cost)?;
+        row.set_item("iterations", worker.iterations)?;
+        row.set_item("attempted_moves", t.attempted_moves.to_vec())?;
+        row.set_item("accepted_moves", t.accepted_moves.to_vec())?;
+        row.set_item("candidate_positions", t.candidate_positions)?;
+        row.set_item("cached_fragments", t.cached_fragments)?;
+        row.set_item("fragment_queries", t.fragment_queries)?;
+        row.set_item("full_scans", t.full_scans)?;
+        row.set_item("restricted_scans", t.restricted_scans)?;
+        row.set_item("feasible_candidates", t.feasible_candidates)?;
+        row.set_item(
+            "first_feasible",
+            t.first_feasible.map(|(i, d)| (i, d.as_secs_f64())),
+        )?;
+        row.set_item(
+            "best_events",
+            t.best_events
+                .into_iter()
+                .map(|(i, d, c)| (i, d.as_secs_f64(), c))
+                .collect::<Vec<_>>(),
+        )?;
+        row.set_item("penalty_updates", t.penalty_updates)?;
+        row.set_item("restarts", t.restarts)?;
+        traces.push(row.unbind());
+    }
+    Ok((
+        outcome.best.routes,
+        outcome.best.cost,
+        outcome.pool,
+        outcome.iterations,
+        outcome.accepted,
+        outcome.improvements,
+        traces,
+    ))
 }
 
 type NativePricing = (Vec<Route>, Vec<i64>, Vec<f64>, f64, bool, bool);

@@ -31,6 +31,98 @@ The matrix is symmetric and includes the depot at index zero. All entries are no
 
 The JSON output contains `objective_value`, depot-wrapped `routes` and `routes_detailed`. The validator recomputes cost from the matrix, walks the load, checks each expanded service exactly once and verifies every detailed record. A warm start must use the same expanded IDs and be feasible for this precise instance. A routes-only warm start is sufficient. Invalid supplied data raises an exception.
 
+## Native iterated local search
+
+Release 0.5.0 adds a second, experimental search: a Rust port of the iterated
+local search of PyVRP 0.14.1 for this problem. Choose it with `strategy`. The
+default, `"classic"`, runs the original search unchanged. The installed
+package has no PyVRP dependency. PyVRP is needed only to rerun the
+comparisons in [the replay guide](../benchmarks/vrpddp_parity/README.md).
+
+```python
+from vrp_craft import vrpddp
+
+info = {}
+answer = vrpddp.solve(data, workers=2, seed=530, strategy="dual",
+                      time_limit=1.0, stats=info)
+assert vrpddp.validate_solution(data, answer) == answer["objective_value"]
+for worker in info.get("ils_workers", []):
+    print(worker["mode"], worker["cost"], worker["iterations"])
+```
+
+| Python strategy | Rust `Strategy` | Workers | Search |
+|---|---|---:|---|
+| `classic` | `Classic` | 1 or more | Existing search, unchanged default |
+| `joint` | `Joint` | 1 | Delivery immediately followed by pickup at the same customer |
+| `separate` | `Separate` | 1 | Independently assignable pickup and delivery activities |
+| `dual` | `Dual` | 2 | Independent joint and separate searches on a shared clock |
+| `joint_classic` | `JointClassic` | 2 | Joint search alongside one classic worker |
+| `separate_classic` | `SeparateClassic` | 2 | Separate search alongside one classic worker |
+| `adaptive` | `Adaptive` | 2 | Narrower neighborhoods and earlier penalty adjustment |
+
+Pass the matching `workers` count; any other count raises `ValueError`. On
+the command line use, for example, `vrpddp --strategy dual --workers 2`. The
+Rust-only executable and an external executable passed as `binary` support
+only `classic`. From Rust call
+`solve_with_strategy(&instance, &options, warm, Strategy::Dual)` for a
+standard `Outcome` or `solve_traced` for an additional vector of ILS
+diagnostics. A paired run starts exactly one additional worker. Workers are
+independent during search. The original `cooperate` option applies to the
+multiworker classic solver. The optional route master can combine checked
+routes from both archives after the workers return. Every incumbent cover is
+checked before it can replace the independent safety solution.
+
+The joint restriction is useful for small demands. Heavy customers can
+benefit from splitting the visits. Separate activities have no additional
+same-route or precedence constraint. `encode_routes(data, paths, joint=True)`
+expands customer IDs. With the default `joint=False`, pass expanded service
+IDs. Paths omit depot endpoints. The converter puts an adjacent delivery
+before its own pickup, checks the original loads, coverage and distances, and
+returns a depot-wrapped, detailed answer. It accepts nonzero diagonal costs
+in the input matrix and counts them when visits occur at one location.
+
+Local search uses relocate, swap and tail-exchange moves. Capacity penalties
+allow overloaded intermediate states. The late-acceptance controller stores
+raw distance and excess terms, so changing a coefficient also changes how
+older states are evaluated. Mode-specific reference parameters are pinned to
+PyVRP 0.14.1. The adaptive experiment uses 16 and 24 neighbors, a penalty
+scaled to depot distance and capacity, and batches of 64 iterations. When the
+mean demand per activity exceeds one tenth of capacity it uses two separate
+searches with distinct seeds. It remains a distinct experiment.
+
+For reproducible work counts set `time_limit=None` and a finite `iterations`,
+disable the optional master and use a fixed seed. The iteration limit applies
+per worker. An ILS warm start is a checked safety bound. It does not replace
+the randomized reference trajectory. A zero-work call may return no worker
+trace. The trace records improving and attempted moves in the order relocate
+one, relocate two, swap 1/1, swap 2/1, swap 2/2 and swap tails. Times are
+elapsed seconds. A wall-clock run can stop at a different iteration on
+different machines. The solver checks its deadline cooperatively. Allow time
+for the caller's validation, serialization and output.
+
+**Measurements** (Linux x86-64, CPython 3.12, Rust 1.100, recorded when the
+search was added):
+
+- *Fixed work.* With 1,000 iterations and seed 530, both encodings repeat
+  PyVRP 0.14.1's trajectory exactly on a 9- and a 200-customer case:
+  witnesses, objectives, attempted and accepted moves, penalty batches and
+  best events. The package workflow repeats this check on every pull request.
+- *Wall clock.* On 96 generated instances with 100 to 200 customers, four
+  demand patterns and uniform or clustered locations, `dual` with about 51
+  seconds per run was cheaper than the better of a joint and a separate PyVRP
+  run on 19 instances, equal on 77 and dearer on none. Its mean cost was
+  0.051% lower. The two arms ran in separate waves with slightly different
+  elapsed times, so this shows a faithful port, not a better search.
+- *Choosing a strategy.* In the same study a solver built on the classic
+  search and the route master did better on average than `dual` on the one
+  pattern where each customer's delivery and pickup differ strongly, by more
+  than 40% of the capacity on average. `dual` did better on average on the
+  other three patterns. Compare both on representative instances.
+
+The ILS implementation adapts the [upstream search](https://github.com/PyVRP/PyVRP/tree/v0.14.1/pyvrp).
+See the [MIT notices](../src/vrpddp/ils/PYVRP-LICENSE.md), which the wheel
+includes as a license file.
+
 ## Commands
 
 ```sh

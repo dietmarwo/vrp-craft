@@ -18,7 +18,14 @@ try:
 except ImportError:
     _native_price = _native_solve = None
 
+try:
+    from ._native import solve_vrpddp_traced as _native_traced
+except ImportError:
+    _native_traced = None
+
 _I64_MAX = (1 << 63) - 1
+# Search strategies; "classic" is the original search and the default.
+STRATEGIES = ("classic", "joint", "separate", "dual", "adaptive", "joint_classic", "separate_classic")
 _U64_MAX = (1 << 64) - 1
 _MASTER_POOL_LIMIT = 16_000
 _MASTER_MIN_SECONDS = 0.16
@@ -195,6 +202,27 @@ def _check_solution(instance, solution, *, warm=False):
     return checked
 
 
+def encode_routes(instance, routes, *, joint=False):
+    """Check unwrapped activity IDs and return a complete service witness.
+
+    For joint routes each customer denotes delivery followed by pickup.
+    Separate routes carry service IDs. Normalize adjacent pickup then delivery
+    at the same customer before checking every original load and cost.
+    """
+    data = _instance(instance)
+    expanded = []
+    for route in routes:
+        ids = [_integer(i, "activity", 1, data.n if joint else 2 * data.n) for i in route]
+        if joint:
+            ids = [node for i in ids for node in (i, data.n + i)]
+        else:
+            for i in range(len(ids) - 1):
+                if ids[i] == ids[i + 1] + data.n:
+                    ids[i], ids[i + 1] = ids[i + 1], ids[i]
+        expanded.append(ids)
+    return _encode_solution(data, expanded)
+
+
 def validate_solution(instance, solution):
     """Return the recomputed integer cost, or raise ValueError for an invalid answer."""
     return _check_solution(_instance(instance), solution)["objective_value"]
@@ -277,14 +305,22 @@ def _run_cli(instance, binary, warm, options, deadline, margin, need_pool):
 
 def _run_native(instance, warm, options):
     warm_routes = None if warm is None else [route[1:-1] for route in warm["routes"]]
-    routes, cost, pool, iterations, accepted, improvements = _native_solve(
-        instance.capacity, instance.delivery, instance.pickup, instance.distance,
-        **options, warm_routes=warm_routes,
-    )
+    args = (instance.capacity, instance.delivery, instance.pickup, instance.distance)
+    if options["strategy"] == "classic":
+        legacy = {key: value for key, value in options.items() if key != "strategy"}
+        routes, cost, pool, iterations, accepted, improvements = _native_solve(
+            *args, **legacy, warm_routes=warm_routes,
+        )
+        traces = []
+    else:
+        routes, cost, pool, iterations, accepted, improvements, traces = _native_traced(
+            *args, **options, warm_routes=warm_routes,
+        )
     solution = _encode_solution(instance, routes)
     if cost != solution["objective_value"]:
         raise RuntimeError("Rust objective disagrees with the validated routes")
     return solution, pool, {
+        **({"ils_workers": traces} if traces else {}),
         "iterations": iterations,
         "accepted": accepted,
         "improvements": improvements,
@@ -716,7 +752,7 @@ def _time_limit(value):
 def solve(
     instance, *, time_limit=1.0, workers=1, seed=0, binary=None, warm_start=None,
     master=False, iterations=None, cooperate=True, pool_limit=None, stats=None,
-    pricing=False,
+    pricing=False, strategy="classic",
 ):
     """Return a verified solution dict for an instance loaded from matrix JSON.
 
@@ -724,6 +760,11 @@ def solve(
     iterations to use a fixed budget per worker. Enable master to recombine
     feasible routes with optional highspy. Supply a dict as stats to receive
     the native search counts, the master status and the final objective.
+
+    The classic strategy preserves the original search. Joint and separate
+    use one ILS worker. Dual, adaptive, joint_classic and separate_classic use exactly
+    two independent workers. The latter two retain a classic search worker.
+    Non-classic strategies need the in-process extension.
 
     Enable pricing, together with master, on instances whose routes hold few
     services. The master then generates routes with exact pricing until the
@@ -743,6 +784,14 @@ def solve(
     seed = _integer(seed, "seed", high=_U64_MAX)
     if pool_limit is not None:
         pool_limit = _integer(pool_limit, "pool_limit", high=sys.maxsize)
+    if not isinstance(strategy, str) or strategy not in STRATEGIES:
+        raise ValueError(f"unknown search strategy {strategy!r}; choose one of {', '.join(STRATEGIES)}")
+    if strategy != "classic":
+        required = 1 if strategy in ("joint", "separate") else 2
+        if workers != required:
+            raise ValueError(f"{strategy} requires workers={required}")
+        if binary is not None or _native_solve is None or _native_traced is None:
+            raise ValueError(f"{strategy} requires the in-process Rust extension")
     if pricing and (not master or deadline is None):
         raise ValueError("pricing requires master=True and a time limit")
     data = _instance(instance)
@@ -774,6 +823,7 @@ def solve(
             options = {
                 "time_limit": native_time, "workers": workers, "seed": seed,
                 "iterations": iterations, "cooperate": cooperate, "pool_limit": pool_limit,
+                "strategy": strategy,
             }
             try:
                 if binary is None and _native_solve is not None:
@@ -842,6 +892,9 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--iterations", type=int)
+    parser.add_argument("--strategy", choices=STRATEGIES, default="classic",
+                        help="search strategy; dual, adaptive, joint_classic and separate_classic "
+                             "need --workers 2")
     parser.add_argument("--no-cooperate", action="store_true")
     parser.add_argument("--binary")
     parser.add_argument("--warm-start")
@@ -863,7 +916,7 @@ def main(argv=None):
             instance, time_limit=limit, workers=args.workers, seed=args.seed, binary=args.binary,
             warm_start=warm, master=args.master, iterations=args.iterations,
             cooperate=not args.no_cooperate, pool_limit=args.pool_limit, stats=stats,
-            pricing=args.pricing,
+            pricing=args.pricing, strategy=args.strategy,
         )
         _write_json(args.output, result)
         if args.stats is not None:
