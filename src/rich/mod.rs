@@ -47,6 +47,14 @@ pub struct Options {
     /// Enumerate all feasible route columns and solve a set partitioning
     /// master. The size guard does not guarantee completion within budget.
     pub exact: bool,
+    /// Keep restarting the heuristic until the work or time limit instead of
+    /// stopping after its fixed restart schedule. The first restarts are the
+    /// same as without it, so the result is never worse at equal work. Within
+    /// the exact size guard, work left after the restarts and recombination
+    /// goes to route enumeration, which may finish early with an optimal plan
+    /// (still reported as `feasible`). Ignored in exact mode. Set a finite
+    /// work or time limit.
+    pub until_limit: bool,
 }
 
 impl Default for Options {
@@ -56,6 +64,7 @@ impl Default for Options {
             max_work: 100_000,
             time_limit: None,
             exact: false,
+            until_limit: false,
         }
     }
 }
@@ -204,18 +213,23 @@ pub fn solve(p: &Problem, options: &Options, warm: Option<&[Route]>) -> Result<O
     } else if options.exact {
         exact::exact(p, &mut budget, &mut best)?
     } else {
+        let until_limit = options.until_limit;
         if small(p) {
-            budget.stage(8, |b| search::heuristic(p, options.seed, b, &mut best));
+            budget.stage(8, |b| {
+                search::heuristic(p, options.seed, until_limit, b, &mut best)
+            });
             if !budget.stopped() {
                 exact::recombine(p, &mut budget, &mut best);
             }
             // Insertion can fail if no partial route can return to its depot.
             // Try open prefixes with any remaining work. Proof is opt-in.
-            if best.plan.is_none() && !budget.stopped() {
+            // With `until_limit` the remaining work always goes to enumeration,
+            // which can only improve the incumbent.
+            if (best.plan.is_none() || until_limit) && !budget.stopped() {
                 exact::exact(p, &mut budget, &mut best)?;
             }
         } else {
-            search::heuristic(p, options.seed, &mut budget, &mut best);
+            search::heuristic(p, options.seed, until_limit, &mut budget, &mut best);
         }
         false
     };

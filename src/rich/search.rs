@@ -7,7 +7,13 @@ const REGRET_CANDIDATES: usize = 6;
 const REVERSAL_LENGTH: usize = 5;
 const REPAIR_EVALUATIONS: u64 = 12_000;
 
-pub(super) fn heuristic(p: &Problem, seed: u64, budget: &mut Budget, best: &mut Best) {
+pub(super) fn heuristic(
+    p: &Problem,
+    seed: u64,
+    until_limit: bool,
+    budget: &mut Budget,
+    best: &mut Best,
+) {
     if budget.stopped() || p.tasks.is_empty() {
         return;
     }
@@ -33,13 +39,23 @@ pub(super) fn heuristic(p: &Problem, seed: u64, budget: &mut Budget, best: &mut 
 
     // Small models have a separate route pool and open-prefix fallback. On
     // larger models spend spare work on first feasibility before giving up.
-    for attempt in 0..FEASIBILITY_ATTEMPTS {
-        if attempt >= ATTEMPTS && (best.plan.is_some() || small(p)) {
+    // With `until_limit` the same schedule simply continues until the budget
+    // is spent, so its first attempts match a run without it.
+    let mut spent = budget.used();
+    for attempt in 0.. {
+        let scheduled = attempt < FEASIBILITY_ATTEMPTS
+            && (attempt < ATTEMPTS || (best.plan.is_none() && !small(p)));
+        if !until_limit && !scheduled {
             break;
         }
         if budget.stopped() || best.cost == Some(0) {
             break;
         }
+        // An attempt evaluates at least one insertion unless no vehicle exists.
+        if attempt > 0 && budget.used() == spent {
+            break;
+        }
+        spent = budget.used();
         let mut pending = order.clone();
         let mut state = State::empty(p.vehicles.len());
         let work = budget.remaining_work();
@@ -612,7 +628,7 @@ mod tests {
         if let Some(warm) = warm {
             assert!(best.consider(problem, warm));
         }
-        heuristic(problem, options.seed, &mut budget, &mut best);
+        heuristic(problem, options.seed, false, &mut budget, &mut best);
         (best, budget.used())
     }
 

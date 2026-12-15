@@ -200,14 +200,17 @@ def solve(
     time_limit: float | None = None,
     exact: bool = False,
     warm: Sequence[Sequence[Visit]] | None = None,
+    until_limit: bool = False,
 ) -> Outcome:
     """Search within a work budget and optional wall limit in seconds.
 
     Exact mode accepts up to 12 tasks and 64 vehicles. A warm plan must pass the
-    checker and can be returned before any search work is performed.
+    checker and can be returned before any search work is performed. The
+    heuristic normally stops after a fixed restart schedule; ``until_limit=True``
+    keeps restarting until ``max_work`` or ``time_limit`` is reached.
     """
     plan, cost, work, improvements, status, stop = _native.rich_solve(
-        problem, seed, max_work, time_limit, exact, warm
+        problem, seed, max_work, time_limit, exact, warm, until_limit
     )
     if plan is not None:
         plan = [[Visit(*visit) for visit in route] for route in plan]

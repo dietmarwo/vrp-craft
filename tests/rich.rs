@@ -224,3 +224,130 @@ fn size_guard_and_empty_problem() {
     p.vehicles.clear();
     assert_eq!(solve(&p, &options, None).unwrap().status, "infeasible");
 }
+
+/// Twenty point tasks on a deterministic asymmetric matrix, four mixed vehicles.
+fn twenty_tasks() -> Problem {
+    let vertices = 21;
+    let mut state = 12_345_u64;
+    let mut next = |bound: i64| {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        ((state >> 33) % bound as u64) as i64
+    };
+    let matrix: Vec<Vec<i64>> = (0..vertices)
+        .map(|a| {
+            (0..vertices)
+                .map(|b| if a == b { 0 } else { 1 + next(30) })
+                .collect()
+        })
+        .collect();
+    let tasks = (1..vertices)
+        .map(|vertex| Task {
+            modes: vec![Mode {
+                entry: vertex,
+                exit: vertex,
+                cost: 0,
+                duration: 1,
+            }],
+            demand: 1 + next(4),
+            open: 0,
+            close: 400,
+            eligible: vec![],
+        })
+        .collect();
+    let vehicle = |capacity, fixed| Vehicle {
+        depot: 0,
+        capacity,
+        fixed,
+        rate: 1,
+        start: 0,
+        end: 500,
+    };
+    Problem {
+        cost: matrix.clone(),
+        time: matrix,
+        tasks,
+        vehicles: vec![
+            vehicle(20, 10),
+            vehicle(20, 10),
+            vehicle(12, 0),
+            vehicle(12, 0),
+        ],
+        uncertainty: Uncertainty::Nominal,
+    }
+}
+
+#[test]
+fn until_limit_spends_the_budget_and_never_loses_to_the_schedule() {
+    let p = twenty_tasks();
+    for seed in [0, 7, 41] {
+        let options = Options {
+            seed,
+            max_work: 400_000,
+            ..Default::default()
+        };
+        let scheduled = solve(&p, &options, None).unwrap();
+        assert_eq!(scheduled.stop, "search_exhausted");
+        assert!(scheduled.work < options.max_work);
+        let until = Options {
+            until_limit: true,
+            ..options.clone()
+        };
+        let full = solve(&p, &until, None).unwrap();
+        assert_eq!((full.status, full.stop), ("feasible", "work_limit"));
+        assert_eq!(full.work, until.max_work);
+        assert!(full.cost.unwrap() <= scheduled.cost.unwrap());
+        assert_eq!(
+            check(&p, full.plan.as_ref().unwrap()).unwrap().cost,
+            full.cost.unwrap()
+        );
+        let replay = solve(&p, &until, None).unwrap();
+        assert_eq!((replay.plan, replay.cost), (full.plan, full.cost));
+    }
+
+    let timed = Options {
+        max_work: u64::MAX,
+        time_limit: Some(Duration::from_millis(50)),
+        until_limit: true,
+        ..Default::default()
+    };
+    let start = std::time::Instant::now();
+    let out = solve(&p, &timed, None).unwrap();
+    assert_eq!((out.status, out.stop), ("feasible", "time_limit"));
+    assert!(start.elapsed() < Duration::from_secs(5));
+}
+
+#[test]
+fn until_limit_terminates_without_vehicles_and_leaves_exact_mode_alone() {
+    let mut p = example();
+    p.tasks[0].eligible.clear();
+    let exact_plain = exact(&p);
+    let exact_until = solve(
+        &p,
+        &Options {
+            exact: true,
+            until_limit: true,
+            ..Default::default()
+        },
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        (exact_until.plan, exact_until.cost, exact_until.work),
+        (exact_plain.plan, exact_plain.cost, exact_plain.work)
+    );
+
+    p.vehicles.clear();
+    let unlimited = Options {
+        max_work: u64::MAX,
+        until_limit: true,
+        ..Default::default()
+    };
+    let small = solve(&p, &unlimited, None).unwrap();
+    assert_eq!(small.status, "no_incumbent");
+    p.tasks = vec![p.tasks[0].clone(); 13];
+    p.uncertainty = Uncertainty::Nominal;
+    let large = solve(&p, &unlimited, None).unwrap();
+    assert_eq!((large.status, large.work), ("no_incumbent", 0));
+}

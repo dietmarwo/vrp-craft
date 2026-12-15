@@ -195,7 +195,8 @@ pub fn rich_check(
 }
 
 #[pyfunction]
-#[pyo3(signature = (problem, seed, max_work, time_limit, exact, warm))]
+#[pyo3(signature = (problem, seed, max_work, time_limit, exact, warm, until_limit))]
+#[allow(clippy::too_many_arguments)]
 pub fn rich_solve(
     py: Python<'_>,
     problem: &Bound<'_, PyAny>,
@@ -204,6 +205,7 @@ pub fn rich_solve(
     time_limit: Option<&Bound<'_, PyAny>>,
     exact: &Bound<'_, PyAny>,
     warm: Option<&Bound<'_, PyAny>>,
+    until_limit: &Bound<'_, PyAny>,
 ) -> PyResult<OutcomeRecord> {
     let Input(problem) = extract_input(problem, "problem")?;
     let Number(seed) = extract_input(seed, "seed")?;
@@ -217,11 +219,13 @@ pub fn rich_solve(
         .transpose()?;
     let exact = extract_input(exact, "exact")?;
     let warm = warm.map(|plan| plan_arg(plan, "warm")).transpose()?;
+    let until_limit = extract_input(until_limit, "until_limit")?;
     let options = model::Options {
         seed,
         max_work,
         time_limit,
         exact,
+        until_limit,
     };
     let outcome = py
         .detach(|| guarded(|| model::solve(&problem, &options, warm.as_deref())))?

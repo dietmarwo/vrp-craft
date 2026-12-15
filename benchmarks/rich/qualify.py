@@ -325,10 +325,16 @@ def check_outcome(problem, outcome, max_work, exact, warm_cost):
     return independent_cost, errors
 
 
+UNTIL_LIMIT = False
+
+
 def run(problem, seed, max_work, *, exact=False, warm=None, warm_cost=None):
     start = perf_counter()
     try:
-        outcome = rich.solve(problem, seed=seed, max_work=max_work, exact=exact, warm=warm)
+        outcome = rich.solve(
+            problem, seed=seed, max_work=max_work, exact=exact, warm=warm,
+            until_limit=UNTIL_LIMIT and not exact,
+        )
     except (RuntimeError, TypeError, ValueError) as exc:
         return {
             "seed": seed,
@@ -476,7 +482,13 @@ def main():
         "--stress", action="store_true",
         help="Run a separate 40-instance cold and warm sweep instead of the standard suite.",
     )
+    parser.add_argument(
+        "--until-limit", action="store_true",
+        help="Let heuristic runs continue until their work limit (until_limit=True).",
+    )
     args = parser.parse_args()
+    global UNTIL_LIMIT
+    UNTIL_LIMIT = args.until_limit
     if min(args.exact_work, args.tiny_heuristic_work, args.large_work) < 0:
         parser.error("work budgets must be nonnegative")
 
@@ -498,6 +510,7 @@ def main():
     summary = summarize(tiny, large)
     report = {
         "python": platform.python_version(),
+        "until_limit": args.until_limit,
         "platform": platform.platform(),
         "seconds": perf_counter() - start,
         "summary": summary,

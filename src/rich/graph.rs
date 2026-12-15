@@ -350,6 +350,7 @@ mod tests {
                 max_work: 10_000,
                 time_limit: None,
                 exact: true,
+                until_limit: false,
             },
             None,
         )

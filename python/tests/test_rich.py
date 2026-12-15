@@ -129,6 +129,29 @@ class RichRouting(unittest.TestCase):
         elapsed = rich.solve(self.problem, time_limit=0.0, warm=self.plan)
         self.assertEqual((elapsed.plan, elapsed.stop, elapsed.work), (self.plan, "time_limit", 0))
 
+    def test_until_limit_spends_the_work_budget(self):
+        size = 16
+        matrix = [
+            [0 if a == b else 1 + (7 * a + 11 * b) % 23 for b in range(size)] for a in range(size)
+        ]
+        tasks = [rich.Task([rich.Mode(v, v, 0, 1)], 1 + v % 3, 0, 500) for v in range(1, size)]
+        vehicles = [rich.Vehicle(0, 9, 5, 1, 0, 600) for _ in range(4)]
+        problem = rich.Problem(matrix, matrix, tasks, vehicles)
+        scheduled = rich.solve(problem, seed=59, max_work=300_000)
+        full = rich.solve(problem, seed=59, max_work=300_000, until_limit=True)
+        self.assertEqual(scheduled.stop, "search_exhausted")
+        self.assertLess(scheduled.work, 300_000)
+        self.assertEqual((full.status, full.stop, full.work), ("feasible", "work_limit", 300_000))
+        self.assertLessEqual(full.cost, scheduled.cost)
+        self.assertEqual(rich.check(problem, full.plan).cost, full.cost)
+        self.assertEqual(full, rich.solve(problem, seed=59, max_work=300_000, until_limit=True))
+        timed = rich.solve(problem, max_work=1 << 63, time_limit=0.02, until_limit=True)
+        self.assertEqual((timed.status, timed.stop), ("feasible", "time_limit"))
+
+        # Within the exact size guard, leftover work goes to route enumeration.
+        small = rich.solve(self.problem, seed=59, max_work=5_000, until_limit=True)
+        self.assertEqual((small.status, small.cost), ("feasible", 21))
+
     def test_rejects_invalid_plans_and_warm_starts(self):
         for plan in (
             [],
@@ -169,6 +192,8 @@ class RichRouting(unittest.TestCase):
             {"max_work": -1},
             {"max_work": 1 << 64},
             {"exact": 1},
+            {"until_limit": 1},
+            {"until_limit": None},
             {"time_limit": True},
             {"time_limit": -1},
             {"time_limit": float("nan")},
