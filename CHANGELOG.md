@@ -2,6 +2,11 @@
 
 Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are those of the Cargo package `ails-rust`, and a release tag is `v` followed by that version.
 
+## Unreleased
+
+- Add `ails_rust::rich` and `vrp_craft.rich` for hard service windows, a finite mixed fleet, required arcs, and budgeted or scenario delivery capacity.
+- Include a checked warm start, bounded insertion and local search, graph expansion, a small exact solver, and independent synthetic qualification.
+
 ## [0.3.0] - 2026-12-14
 
 Routing with divisible deliveries and pickups (VRPDDP), and the first release on PyPI. The CVRP solver is unchanged.

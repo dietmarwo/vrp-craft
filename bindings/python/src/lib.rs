@@ -1,4 +1,4 @@
-//! Python bindings for the vrp-craft CVRP and VRPDDP solvers.
+//! Python bindings for the vrp-craft routing solvers.
 //!
 //! The bindings call the public API of the `ails-rust` library and add no solver logic.
 //! Node IDs seen from Python are translated to the solver's internal node numbers here.
@@ -28,6 +28,7 @@ use pyo3::exceptions::{PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyList};
 
+mod rich;
 mod vrpddp;
 
 const DEFAULT_NEIGHBORS: usize = 100;
@@ -1745,6 +1746,9 @@ fn build_info(py: Python<'_>) -> PyResult<Py<PyDict>> {
 #[pymodule]
 mod _native {
     use pyo3::prelude::*;
+
+    #[pymodule_export]
+    use super::rich::{rich_check, rich_solve, RichNetwork};
 
     #[pymodule_export]
     use super::vrpddp::price_vrpddp;

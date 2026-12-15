@@ -2,6 +2,8 @@
 
 **Rust vehicle routing for Python**
 
+The development build adds `from vrp_craft import rich` for hard time windows, heterogeneous vehicles, required arcs and robust delivery capacity. See the [rich routing guide](https://github.com/dietmarwo/vrp-craft/blob/main/docs/rich.md). Build from this checkout with `python -m pip install .` to try it.
+
 Release 0.3.0 adds `from vrp_craft import vrpddp` for routing with divisible deliveries and pickups. Use `vrpddp.solve(data, workers=2, time_limit=5)` with a matrix instance. Add `master=True` for the HiGHS route master and, on instances with short routes, `pricing=True` for exact pricing with a certified lower bound. See the [VRPDDP guide](https://github.com/dietmarwo/vrp-craft/blob/main/docs/vrpddp.md).
 
 ## Fixed-fleet CVRP
@@ -78,9 +80,9 @@ print(report.cost, report.vehicles, report.loads)
 
 The [Python API reference](https://github.com/dietmarwo/vrp-craft/blob/main/docs/python-api.md) describes every function, argument and result field.
 
-## Limits
+## Fixed-fleet CVRP limits
 
-One depot, one vehicle capacity, mandatory single-visit customers and one trip per vehicle. Time windows, split deliveries and heterogeneous fleets are not supported. The search needs symmetric costs. A search that finds no plan proves nothing; only the status `proven_infeasible` is a proof.
+One depot, one vehicle capacity, mandatory single-visit customers and one trip per vehicle. For time windows or mixed fleets use the separate `rich` API. This CVRP solver does not split deliveries. The search needs symmetric costs. A search that finds no plan proves nothing; only the status `proven_infeasible` is a proof.
 
 ## License
 

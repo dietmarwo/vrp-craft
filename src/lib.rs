@@ -6,6 +6,7 @@ pub mod improvement;
 pub mod instance;
 pub mod moves;
 pub mod parallel;
+pub mod rich;
 pub mod selectors;
 pub mod solution;
 pub mod vrpddp;

@@ -1,6 +1,8 @@
 # Python API
 
-For divisible delivery and pickup routing, see the [VRPDDP API and examples](vrpddp.md). Use `python -m pip install .` in the patched checkout. The candidate source identifier is `vrp-craft@v0.3.0-rc.1` once tagged. The v0.2.0 installation below is for the existing CVRP API.
+For time windows, heterogeneous vehicles, required arcs and robust delivery capacity, see the [rich routing API](rich.md).
+
+For divisible delivery and pickup routing, see the [VRPDDP API and examples](vrpddp.md). Use `python -m pip install .` in the patched checkout. This development checkout uses the local identifier `vrp-craft@v0.4.0-alpha.1` pending release. The v0.2.0 installation below is for the existing CVRP API.
 
 ## CVRP
 

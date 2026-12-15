@@ -4,7 +4,9 @@
 
 # vrp-craft
 
-**Capacitated vehicle routing and routing with divisible deliveries and pickups in Rust.**
+**Vehicle routing in Rust with Python bindings.**
+
+**New in the development build.** [Rich routing](docs/rich.md) combines hard time windows, heterogeneous vehicles, required arcs and robust delivery capacity. Use `from vrp_craft import rich` after installing this checkout. The small exact solver and the bounded heuristic run without external solvers.
 
 **Divisible deliveries and pickups (VRPDDP).** A customer can receive goods on one route and return goods on another. Release 0.3.0 adds a search, a route master and, for short routes, exact pricing with a certified lower bound. See the [VRPDDP guide](docs/vrpddp.md) for `vrp_craft.vrpddp`, the `vrpddp` executable and `ails_rust::vrpddp`.
 
@@ -349,9 +351,9 @@ The records are historical and stay as they are. A change to `Cargo.toml`, `buil
 - [Packing guide](benchmarks/packing/README.md) · [Packing plan](benchmarks/packing/plan.md) · [Packing qualification log](evidence/packing/README.md) · [Publication checkpoint](evidence/packing/publication.md)
 - [Changelog](CHANGELOG.md) · [Releasing](RELEASING.md)
 
-## Limits
+## Fixed-fleet CVRP limits
 
-- One depot, homogeneous capacity, mandatory single-visit customers and one trip per vehicle. Time windows, split deliveries and heterogeneous fleets are not supported.
+- One depot, homogeneous capacity, mandatory single-visit customers and one trip per vehicle. For time windows or mixed fleets use the separate `rich` API. This CVRP solver does not split deliveries.
 - The search needs symmetric costs within the reference objective range. The checker also accepts directed explicit costs.
 - A heuristic search that finds no plan proves nothing; only exit code 4 is a proof of infeasibility.
 - Timing figures describe fresh-process runs on one host per study, an AMD EPYC 9V45 or 9V74 under Linux. They are not hardware-independent ratios.
