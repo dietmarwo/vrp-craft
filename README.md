@@ -6,6 +6,12 @@
 
 **Vehicle routing in Rust with Python bindings.**
 
+**Experimental VRPDDP warm starts.** The [warm-start guide](docs/vrpddp-warm.md) covers tour construction, independent service insertion and restarts.
+
+**Experimental VRPDDP population search.** The [population guide](docs/vrpddp-population.md) describes route inheritance, bidirectional path relinking and exact local repair with two workers.
+
+**Unreleased routing experiments.** This checkout adds continuous-time dial-a-ride, a cooperative VRPDDP strategy and a shared route pool. See [cooperative routing](docs/cooperative-routing.md) for a local build, examples and limitations.
+
 **Rich routing.** Release 0.4.0 adds [rich routing](docs/rich.md), a separate model that combines hard time windows, a finite heterogeneous fleet, required arcs and robust delivery capacity. Use `vrp_craft.rich` or `ails_rust::rich`. A bounded heuristic and, for up to 12 tasks, an exact solver run without external solvers.
 
 **Divisible deliveries and pickups (VRPDDP).** A customer can receive goods on one route and return goods on another. Release 0.3.0 adds a search, a route master and, for short routes, exact pricing with a certified lower bound. Release 0.5.0 adds an opt-in second search, a Rust port of PyVRP's iterated local search, selected with `strategy="dual"` and similar; the original search stays the default. See the [VRPDDP guide](docs/vrpddp.md) for `vrp_craft.vrpddp`, the `vrpddp` executable and `ails_rust::vrpddp`.

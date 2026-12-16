@@ -56,8 +56,13 @@ for worker in info.get("ils_workers", []):
 | `joint` | `Joint` | 1 | Delivery immediately followed by pickup at the same customer |
 | `separate` | `Separate` | 1 | Independently assignable pickup and delivery activities |
 | `dual` | `Dual` | 2 | Independent joint and separate searches on a shared clock |
+| `dual_elite` | `DualElite` | 2 | Joint and separate searches exchanging compatible checked covers |
 | `joint_classic` | `JointClassic` | 2 | Joint search alongside one classic worker |
 | `separate_classic` | `SeparateClassic` | 2 | Separate search alongside one classic worker |
+| `population` | `Population` | 2 | [Split-aware population and separate search](vrpddp-population.md) |
+| `population_joint` | `PopulationJoint` | 2 | Full population with an uninterrupted joint trajectory |
+| `population_inherit` | `PopulationInherit` | 2 | Inheritance, decoding and descent |
+| `population_relink` | `PopulationRelink` | 2 | Adds path relinking |
 | `adaptive` | `Adaptive` | 2 | Narrower neighborhoods and earlier penalty adjustment |
 
 Pass the matching `workers` count; any other count raises `ValueError`. On
@@ -66,8 +71,9 @@ Rust-only executable and an external executable passed as `binary` support
 only `classic`. From Rust call
 `solve_with_strategy(&instance, &options, warm, Strategy::Dual)` for a
 standard `Outcome` or `solve_traced` for an additional vector of ILS
-diagnostics. A paired run starts exactly one additional worker. Workers are
-independent during search. The original `cooperate` option applies to the
+diagnostics. A paired run starts exactly one additional worker. The `dual_elite` workers exchange checked covers. The other paired
+strategies search independently. For Python time allocation, see the
+[cooperative profiles](cooperative-routing.md#comparing-cooperative-search-profiles). The original `cooperate` option applies to the
 multiworker classic solver. The optional route master can combine checked
 routes from both archives after the workers return. Every incumbent cover is
 checked before it can replace the independent safety solution.
@@ -229,3 +235,5 @@ python -m venv /tmp/vrp-wheel-test
 ```
 
 For x86-64 Linux the candidate targets CPython 3.10+ using the stable ABI and glibc 2.34 or newer. Build and audit a matching wheel on each additional target before distribution. The source distribution uses Cargo's include list to avoid shipping the benchmark corpus. Review the contents and rebuild from the source archive before publishing. A PyPI upload is separate from these local checks.
+
+See [constructed warm starts](vrpddp-warm.md) for two-worker initialization and restart strategies.

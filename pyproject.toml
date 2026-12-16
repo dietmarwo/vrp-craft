@@ -41,6 +41,9 @@ locked = true
 include = [
     { path = "examples/rich.py", format = "sdist" },
     { path = "docs/rich.md", format = "sdist" },
+    { path = "docs/vrpddp-population.md", format = "sdist" },
+    { path = "docs/vrpddp-warm.md", format = "sdist" },
+    { path = "docs/cooperative-routing.md", format = "sdist" },
 ]
 
 [tool.ruff]

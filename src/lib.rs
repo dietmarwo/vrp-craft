@@ -1,5 +1,6 @@
 //! Native CVRP search engine and its independent solution checker.
 pub mod checker;
+pub mod darp;
 pub mod dispatch;
 pub mod engine;
 pub mod improvement;

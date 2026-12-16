@@ -24,6 +24,10 @@ jobs:
           python-version: '3.12'
       - name: Native load, conversion and move checks
         run: cargo test --locked --lib vrpddp
+      - name: Check paired routing and synthetic schedule validation
+        run: |
+          cargo test --locked --test darp --test vrpddp_elite --test vrpddp_population --test vrpddp_warm
+          python -m unittest benchmarks.darp.test_tools
       - name: Compare both fixed-work trajectories
         run: |
           python -m venv /tmp/reference

@@ -314,6 +314,45 @@ pub(super) struct State {
 }
 
 impl State {
+    /// Decode a checked cover only if it fits this worker's activity and
+    /// vehicle model. A split visit cannot be represented by a joint node.
+    pub fn from_solution(model: &Model, solution: &Solution) -> Result<Option<Self>, String> {
+        let checked = model.inst.evaluate(&solution.routes)?;
+        if checked.cost != solution.cost {
+            return Err("ILS elite objective mismatch".into());
+        }
+        let n = model.inst.n();
+        if checked.routes.len() > n {
+            return Ok(None);
+        }
+        let routes = match model.mode {
+            IlsMode::Separate => checked.routes,
+            IlsMode::Joint => {
+                let mut routes = Vec::with_capacity(checked.routes.len());
+                for route in checked.routes {
+                    if route.len() & 1 != 0 {
+                        return Ok(None);
+                    }
+                    let mut nodes = Vec::with_capacity(route.len() / 2);
+                    for pair in route.chunks(2) {
+                        if pair[0] > n || pair[1] != pair[0] + n {
+                            return Ok(None);
+                        }
+                        nodes.push(pair[0]);
+                    }
+                    routes.push(nodes);
+                }
+                routes
+            }
+        };
+        let state = Self::new(model, routes);
+        let score = state.score();
+        if !score.feasible() || score.distance != i128::from(checked.cost) {
+            return Err("ILS elite differs from the checked cover".into());
+        }
+        Ok(Some(state))
+    }
+
     pub fn random(model: &Model, rng: &mut Rng) -> Self {
         let mut activities: Vec<_> = (1..=model.activities).collect();
         rng.shuffle(&mut activities);

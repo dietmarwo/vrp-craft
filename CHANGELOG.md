@@ -2,6 +2,19 @@
 
 Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are those of the Cargo package `ails-rust`, and a release tag is `v` followed by that version.
 
+## [Unreleased]
+
+### Added
+
+- Added opt-in VRPDDP tour construction, selective splitting, regret insertion and restart profiles for two workers.
+- Opt-in VRPDDP population strategies with split-aware route inheritance, Bellman decoding, path relinking, exact local repair and per-worker diagnostics.
+- Opt-in extended cooperative VRPDDP search with local short-route enumeration, LP-guided complementary columns and 8–24 route repairs.
+
+- Native continuous-time dial-a-ride search, route scheduling and checked Python answers. Optional cold starts use empty-to-empty fragments or a two-worker portfolio.
+- Cooperative delivery profiles for measuring search and route recombination, a switch for restricted repairs and a reproducible paired comparison.
+- Optional `dual_elite` exchange and `vrpddp.solve_cooperative` with warm classic search and route repair.
+- Shared restricted route optimizer with optional HiGHS, independent DARP test cases and a paired development benchmark. See [cooperative routing](docs/cooperative-routing.md).
+
 ## [0.5.0] - 2026-12-15
 
 A second VRPDDP search: a Rust port of PyVRP 0.14.1's iterated local search. It is opt-in; the original search and every existing call are unchanged.

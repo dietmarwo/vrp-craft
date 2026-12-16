@@ -3,9 +3,11 @@
 mod ils;
 mod model;
 mod moves;
+mod population;
 mod portfolio;
 mod pricing;
 mod search;
+mod warm;
 
 pub use ils::{IlsMode, IlsTrace};
 pub use model::*;
