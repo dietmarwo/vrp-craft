@@ -50,7 +50,7 @@ PyPI has wheels for Linux on x86-64 and aarch64, for Python 3.10 or later.
 python -m pip install vrp-craft
 ```
 
-Elsewhere pip builds from source. You need Rust 1.85 or later and the `sha256sum` tool, which the solver's build script uses. It is tested on Linux. A tagged revision installs with `python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.5.0"`.
+Elsewhere pip builds from source. You need Rust 1.85 or later and the `sha256sum` tool, which the solver's build script uses. It is tested on Linux. A tagged revision installs with `python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.6.0"`.
 
 From a checkout:
 

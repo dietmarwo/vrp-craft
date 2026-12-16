@@ -6,11 +6,15 @@ use std::time::Duration;
 use super::{Route, Solution};
 
 mod controller;
+mod descent;
+mod elite;
+pub(super) use descent::Descent;
 mod local;
 mod rng;
 mod state;
 
-pub(super) use controller::{run, run_profile};
+pub(super) use controller::{run, run_elite, run_profile, run_warm};
+pub(super) use elite::Exchange;
 
 /// Activity encoding for the iterated local search worker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,6 +43,18 @@ pub struct IlsTrace {
     pub best_events: Vec<(u64, Duration, i64)>,
     pub penalty_updates: Vec<(u64, f64, u64)>,
     pub restarts: u64,
+    /// Whether the checked warm cover initialized the worker's trajectory.
+    pub warm_started: bool,
+    /// Number of improved mode-specific covers sent to the other worker.
+    pub elite_offers: u64,
+    /// Number of covers received from the other worker.
+    pub elite_received: u64,
+    /// Number of received covers that initialized a new trajectory.
+    pub elite_adoptions: u64,
+    /// Constructor and restart diagnostics for the warm strategies.
+    pub warm: Option<super::warm::Counters>,
+    /// Per-operator counters for the optional evolving population.
+    pub population: Option<std::collections::BTreeMap<&'static str, u64>>,
     #[cfg(test)]
     pub events: Vec<(usize, usize, usize, i128)>,
 }

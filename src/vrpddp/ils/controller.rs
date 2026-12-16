@@ -6,7 +6,8 @@ use std::time::Instant;
 use super::local::Local;
 use super::rng::Rng;
 use super::state::{Model, Score, State};
-use super::{IlsMode, IlsOutcome, IlsTrace};
+use super::{Exchange, IlsMode, IlsOutcome, IlsTrace};
+use crate::vrpddp::warm::{construct, Profile};
 use crate::vrpddp::{Instance, Route, Solution};
 
 const MIN_PENALTY: f64 = 0.1;
@@ -44,6 +45,86 @@ pub(in crate::vrpddp) fn run_profile(
     pool_limit: usize,
     neighborhood: Option<usize>,
 ) -> Result<IlsOutcome, String> {
+    run_controlled(
+        inst,
+        mode,
+        seed,
+        iterations,
+        end,
+        safety,
+        pool_limit,
+        neighborhood,
+        None,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(in crate::vrpddp) fn run_elite(
+    inst: &Instance,
+    mode: IlsMode,
+    seed: u64,
+    iterations: u64,
+    end: Option<Instant>,
+    safety: &Solution,
+    pool_limit: usize,
+    warm: Option<&Solution>,
+    exchange: Exchange,
+) -> Result<IlsOutcome, String> {
+    run_controlled(
+        inst,
+        mode,
+        seed,
+        iterations,
+        end,
+        safety,
+        pool_limit,
+        None,
+        Some((warm, exchange)),
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(in crate::vrpddp) fn run_warm(
+    inst: &Instance,
+    mode: IlsMode,
+    seed: u64,
+    iterations: u64,
+    end: Option<Instant>,
+    safety: &Solution,
+    pool_limit: usize,
+    warm: Option<&Solution>,
+    exchange: Exchange,
+    profile: Profile,
+) -> Result<IlsOutcome, String> {
+    run_controlled(
+        inst,
+        mode,
+        seed,
+        iterations,
+        end,
+        safety,
+        pool_limit,
+        None,
+        Some((warm, exchange)),
+        Some(profile),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_controlled(
+    inst: &Instance,
+    mode: IlsMode,
+    seed: u64,
+    iterations: u64,
+    end: Option<Instant>,
+    safety: &Solution,
+    pool_limit: usize,
+    neighborhood: Option<usize>,
+    elite: Option<(Option<&Solution>, Exchange)>,
+    profile: Option<Profile>,
+) -> Result<IlsOutcome, String> {
     let started = Instant::now();
     let mut outcome = IlsOutcome {
         best: safety.clone(),
@@ -57,8 +138,27 @@ pub(in crate::vrpddp) fn run_profile(
         return Ok(outcome);
     }
 
+    let mut offered = elite.as_ref().and_then(|(warm, _)| *warm);
+    let constructed = profile.and_then(|p| {
+        let counts = outcome.trace.warm.get_or_insert_with(Default::default);
+        construct(
+            inst,
+            mode,
+            p,
+            seed,
+            0,
+            offered,
+            end,
+            counts,
+            &mut outcome.best,
+        )
+    });
+    if let Some(s) = constructed.as_ref() {
+        offered = Some(s);
+        outcome.pool.clone_from(&outcome.best.routes);
+    }
     let model = Model::new(inst, mode);
-    let search = match neighborhood {
+    let search = match neighborhood.or(profile.map(|p| p.width)) {
         Some(limit) => Local::with_limit(&model, end, limit),
         None => Local::new(&model, end),
     };
@@ -66,7 +166,14 @@ pub(in crate::vrpddp) fn run_profile(
         return Ok(outcome);
     };
     let mut rng = Rng::new(seed);
-    let mut current = State::random(&model, &mut rng);
+    let seeded = match offered {
+        Some(warm) => State::from_solution(&model, warm)?,
+        None => None,
+    };
+    outcome.trace.warm_started = seeded.is_some();
+    let mut current = seeded
+        .clone()
+        .unwrap_or_else(|| State::random(&model, &mut rng));
     if !local.improve(
         &model,
         &mut current,
@@ -79,10 +186,19 @@ pub(in crate::vrpddp) fn run_profile(
         return Ok(outcome);
     }
 
-    let initial_score = current.score();
+    let mut initial_score = current.score();
     let mut current_score = initial_score.clone();
-    let mut search_best = current.clone();
-    let mut search_best_score = initial_score.clone();
+    let (mut search_best, mut search_best_score) = match seeded {
+        Some(seed) => {
+            let seed_score = seed.score();
+            if better_feasible(&initial_score, &seed_score) {
+                (current.clone(), initial_score.clone())
+            } else {
+                (seed, seed_score)
+            }
+        }
+        None => (current.clone(), initial_score.clone()),
+    };
     let mut candidate = current.clone();
     let mut penalties = PenaltyWindow::default();
     if neighborhood.is_some() {
@@ -94,9 +210,9 @@ pub(in crate::vrpddp) fn run_profile(
         penalties.batch = 64;
     }
     let mut history = LateAcceptance::new();
-    let mut stagnation = Stagnation::new(RESTART_AFTER);
+    let mut stagnation = Stagnation::new(profile.and_then(|p| p.restart).unwrap_or(RESTART_AFTER));
     let mut columns = CheckedColumns::new(inst, pool_limit);
-    if initial_score.feasible() {
+    if search_best_score.feasible() {
         outcome.trace.first_feasible = Some((0, started.elapsed()));
         publish_best(
             &model,
@@ -108,12 +224,95 @@ pub(in crate::vrpddp) fn run_profile(
         )?;
     }
 
+    let mut offered_cost = i128::MAX;
     while outcome.iterations < iterations && !expired(end) {
+        if let Some((_, exchange)) = elite
+            .as_ref()
+            .filter(|(_, exchange)| exchange.due(outcome.iterations))
+        {
+            let offer = if search_best_score.distance < offered_cost {
+                checked_solution(&model, &search_best, &search_best_score)?
+            } else {
+                None
+            };
+            let (sent, received) = exchange.share(offer);
+            if sent {
+                offered_cost = search_best_score.distance;
+                outcome.trace.elite_offers += 1;
+            }
+            outcome.trace.elite_received += u64::from(received.is_some());
+            let received = received.filter(|cover| {
+                !expired(end)
+                    && (!search_best_score.feasible()
+                        || i128::from(cover.cost) < search_best_score.distance)
+            });
+            let imported = match received {
+                Some(cover) => State::from_solution(&model, &cover)?,
+                None => None,
+            };
+            if let Some(imported) = imported {
+                current = imported;
+                current_score = current.score();
+                initial_score.clone_from(&current_score);
+                search_best.clone_from(&current);
+                search_best_score.clone_from(&current_score);
+                // The peer already holds this cover.
+                offered_cost = current_score.distance;
+                history.clear();
+                stagnation.observe(true);
+                outcome.trace.elite_adoptions += 1;
+                outcome
+                    .trace
+                    .first_feasible
+                    .get_or_insert_with(|| (outcome.iterations, started.elapsed()));
+                publish_best(
+                    &model,
+                    &search_best,
+                    &search_best_score,
+                    started,
+                    &mut columns,
+                    &mut outcome,
+                )?;
+            }
+        }
         if stagnation.restart_due() {
             current.clone_from(&search_best);
             current_score.clone_from(&search_best_score);
             history.clear();
             outcome.trace.restarts += 1;
+            if let Some(p) = profile.filter(|p| p.restart.is_some()) {
+                let source = checked_solution(&model, &search_best, &search_best_score)?;
+                let counters = outcome.trace.warm.as_mut().expect("warm counters");
+                if let Some(plan) = construct(
+                    inst,
+                    mode,
+                    p,
+                    seed,
+                    outcome.trace.restarts,
+                    source.as_ref(),
+                    end,
+                    counters,
+                    &mut outcome.best,
+                ) {
+                    if let Some(rebuilt) = State::from_solution(&model, &plan)? {
+                        current = rebuilt;
+                        current_score = current.score();
+                        initial_score.clone_from(&current_score);
+                        if better_feasible(&current_score, &search_best_score) {
+                            search_best.clone_from(&current);
+                            search_best_score.clone_from(&current_score);
+                            publish_best(
+                                &model,
+                                &search_best,
+                                &search_best_score,
+                                started,
+                                &mut columns,
+                                &mut outcome,
+                            )?;
+                        }
+                    }
+                }
+            }
         }
 
         let penalty = penalties.coefficient;

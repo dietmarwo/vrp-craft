@@ -28,6 +28,7 @@ use pyo3::exceptions::{PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyList};
 
+mod darp;
 mod rich;
 mod vrpddp;
 
@@ -1752,6 +1753,9 @@ mod _native {
 
     #[pymodule_export]
     use super::vrpddp::price_vrpddp;
+
+    #[pymodule_export]
+    use super::darp::{evaluate_darp, solve_darp};
 
     #[pymodule_export]
     use super::vrpddp::{solve_vrpddp, solve_vrpddp_traced};

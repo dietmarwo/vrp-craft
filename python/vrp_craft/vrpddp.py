@@ -25,7 +25,12 @@ except ImportError:
 
 _I64_MAX = (1 << 63) - 1
 # Search strategies; "classic" is the original search and the default.
-STRATEGIES = ("classic", "joint", "separate", "dual", "adaptive", "joint_classic", "separate_classic")
+STRATEGIES = (
+    "classic", "joint", "separate", "dual", "adaptive", "joint_classic", "separate_classic",
+    "warm_nn", "warm_tour", "warm_diverse", "warm_split",
+    "warm_regret", "warm_restart", "warm_trim", "warm_fast",
+    "dual_elite", "population", "population_joint", "population_inherit", "population_relink",
+)
 _U64_MAX = (1 << 64) - 1
 _MASTER_POOL_LIMIT = 16_000
 _MASTER_MIN_SECONDS = 0.16
@@ -764,6 +769,13 @@ def solve(
     The classic strategy preserves the original search. Joint and separate
     use one ILS worker. Dual, adaptive, joint_classic and separate_classic use exactly
     two independent workers. The latter two retain a classic search worker.
+    Dual_elite uses two ILS workers with checked elite exchange.
+    Warm strategies construct checked starts for both ILS workers. Warm_restart,
+    warm_trim and warm_fast also rebuild starts after stagnation.
+    Population pairs separate ILS with a split-aware population search.
+    Population_joint keeps the joint ILS trajectory instead.
+    Population_inherit and population_relink are diagnostic stages without
+    exact repair. The former also omits path relinking.
     Non-classic strategies need the in-process extension.
 
     Enable pricing, together with master, on instances whose routes hold few
@@ -862,6 +874,36 @@ def solve(
     return best
 
 
+def solve_cooperative(
+    instance, *, time_limit=1.0, workers=2, seed=530, warm_start=None, pool_limit=12_000,
+    stats=None, profile="standard", restricted_repair=True,
+):
+    """Search in epochs with checked warm starts and optional HiGHS route recombination.
+
+    With two workers, alternate dual ILS and classic search. With one worker,
+    use classic search. The current native extension enables elite exchange
+    between the two ILS workers. Older extensions retain the supplied dual
+    warm start as a safety incumbent. The standard profile uses the original
+    search, recombination, pricing and repair schedule. The extended profile
+    adds short-route enumeration for high demand, complementary pricing and
+    8–24 route repair when at least eight routes exist. The adaptive profile
+    allocates time from measured search gains and uses workload and pool
+    progress to schedule HiGHS recombination, pricing and restricted repair.
+    The search profile uses the adaptive search allocation with no master,
+    pricing or repair. Set restricted_repair=False to return the separate
+    repair slice to search without disabling the shared master.
+    Provide a dict in stats to collect work counts, phase
+    timings and checked incumbent costs.
+    """
+    from .vrpddp_coop import solve
+
+    return solve(
+        instance, time_limit=time_limit, workers=workers, seed=seed,
+        warm_start=warm_start, pool_limit=pool_limit, stats=stats, profile=profile,
+        restricted_repair=restricted_repair,
+    )
+
+
 def _read_json(path, *, warm=False):
     options = {"parse_float": Decimal} if warm else {}
     if path == "-":
@@ -893,7 +935,7 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--iterations", type=int)
     parser.add_argument("--strategy", choices=STRATEGIES, default="classic",
-                        help="search strategy; dual, adaptive, joint_classic and separate_classic "
+                        help="dual, adaptive, hybrid, dual_elite, warm and population strategies "
                              "need --workers 2")
     parser.add_argument("--no-cooperate", action="store_true")
     parser.add_argument("--binary")

@@ -101,6 +101,10 @@ pub(super) fn solve_vrpddp_traced(
     for worker in workers {
         let row = PyDict::new(py);
         let t = worker.trace;
+        row.set_item("warm_started", t.warm_started)?;
+        row.set_item("elite_offers", t.elite_offers)?;
+        row.set_item("elite_received", t.elite_received)?;
+        row.set_item("elite_adoptions", t.elite_adoptions)?;
         row.set_item(
             "mode",
             match worker.mode {
@@ -108,6 +112,13 @@ pub(super) fn solve_vrpddp_traced(
                 vrpddp::IlsMode::Separate => "separate",
             },
         )?;
+        if let Some(counters) = t.warm {
+            row.set_item("warm", counters)?;
+        }
+        if let Some(counters) = t.population {
+            row.set_item("mode", "population")?;
+            row.set_item("population", counters)?;
+        }
         row.set_item("cost", worker.cost)?;
         row.set_item("iterations", worker.iterations)?;
         row.set_item("attempted_moves", t.attempted_moves.to_vec())?;

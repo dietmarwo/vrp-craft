@@ -1,5 +1,5 @@
 //! Explicit strategies keep the existing solver and its configuration stable.
-use super::ils::{run, IlsMode};
+use super::ils::{run, run_elite, Exchange, IlsMode};
 use super::{solve, Instance, Options, Outcome, Solution};
 use std::collections::HashSet;
 use std::time::Instant;
@@ -11,6 +11,25 @@ pub enum Strategy {
     Joint,
     Separate,
     Dual,
+    /// Exchange checked feasible covers between joint and separate ILS.
+    DualElite,
+    WarmNn,
+    WarmTour,
+    WarmDiverse,
+    WarmSplit,
+    WarmRegret,
+    WarmRestart,
+    WarmTrim,
+    WarmFast,
+
+    /// Route inheritance, split decoding, path relinking and local exact repair.
+    Population,
+    /// Full population paired with an uninterrupted joint-service trajectory.
+    PopulationJoint,
+    /// Diagnostic variant without path relinking and exact repair.
+    PopulationInherit,
+    /// Diagnostic variant without exact repair.
+    PopulationRelink,
     /// Use an earlier capacity penalty update and narrower neighborhoods.
     Adaptive,
     JointClassic,
@@ -24,7 +43,20 @@ impl std::str::FromStr for Strategy {
             "classic" => Ok(Self::Classic),
             "joint" => Ok(Self::Joint),
             "separate" => Ok(Self::Separate),
+            "warm_nn" => Ok(Self::WarmNn),
+            "warm_tour" => Ok(Self::WarmTour),
+            "warm_diverse" => Ok(Self::WarmDiverse),
+            "warm_split" => Ok(Self::WarmSplit),
+            "warm_regret" => Ok(Self::WarmRegret),
+            "warm_restart" => Ok(Self::WarmRestart),
+            "warm_trim" => Ok(Self::WarmTrim),
+            "warm_fast" => Ok(Self::WarmFast),
             "dual" => Ok(Self::Dual),
+            "population" => Ok(Self::Population),
+            "population_joint" => Ok(Self::PopulationJoint),
+            "population_inherit" => Ok(Self::PopulationInherit),
+            "population_relink" => Ok(Self::PopulationRelink),
+            "dual_elite" => Ok(Self::DualElite),
             "adaptive" => Ok(Self::Adaptive),
             "joint_classic" => Ok(Self::JointClassic),
             "separate_classic" => Ok(Self::SeparateClassic),
@@ -33,7 +65,7 @@ impl std::str::FromStr for Strategy {
     }
 }
 
-/// Run one or two independent searches on a shared deadline. No external solver
+/// Run one or two searches on a shared deadline. No external solver
 /// is invoked. Only checked routes are released to the optional route master.
 pub fn solve_with_strategy(
     inst: &Instance,
@@ -44,7 +76,8 @@ pub fn solve_with_strategy(
     solve_traced(inst, options, warm, strategy).map(|(outcome, _)| outcome)
 }
 
-/// One ILS worker before choosing the portfolio incumbent.
+/// One portfolio worker before choosing the incumbent. For population workers
+/// `mode` is the initial encoding and `trace.population` carries the diagnostics.
 #[derive(Debug)]
 pub struct WorkerTrace {
     pub mode: IlsMode,
@@ -65,10 +98,21 @@ pub fn solve_traced(
     if strategy == Classic {
         return solve(inst, options, warm).map(|r| (r, vec![]));
     }
-    let paired = matches!(strategy, Dual | Adaptive | JointClassic | SeparateClassic);
+    let evolving = matches!(
+        strategy,
+        Population | PopulationJoint | PopulationInherit | PopulationRelink
+    );
+    let profile = super::warm::Profile::for_strategy(strategy);
+    let paired = profile.is_some()
+        || evolving
+        || matches!(
+            strategy,
+            Dual | DualElite | Adaptive | JointClassic | SeparateClassic
+        );
     if options.workers != if paired { 2 } else { 1 } {
         return Err(
-            "dual and hybrid strategies require two workers, joint and separate require one".into(),
+            "dual, dual_elite, warm, population and hybrid strategies require two workers, joint and separate require one"
+                .into(),
         );
     }
     if options.time_limit.is_none() && options.iterations == u64::MAX {
@@ -99,8 +143,43 @@ pub fn solve_traced(
         return Ok((idle(), vec![]));
     }
     let traces = std::sync::Mutex::new(Vec::new());
-    let ils = |mode, second: bool| -> Result<Outcome, String> {
-        let r = if strategy == Adaptive {
+    let ils = |mode, second: bool, exchange: Option<Exchange>| -> Result<Outcome, String> {
+        let r = if evolving && !second {
+            super::population::run(
+                inst,
+                options,
+                strategy,
+                end,
+                &safety,
+                warm,
+                exchange.expect("paired worker"),
+            )?
+        } else if let Some(profile) = profile {
+            super::ils::run_warm(
+                inst,
+                mode,
+                options.seed.wrapping_add(u64::from(second)),
+                options.iterations,
+                end,
+                &safety,
+                options.pool_limit,
+                warm,
+                exchange.expect("warm pairing"),
+                profile,
+            )?
+        } else if let Some(exchange) = exchange {
+            run_elite(
+                inst,
+                mode,
+                options.seed.wrapping_add(u64::from(second && !evolving)),
+                options.iterations,
+                end,
+                &safety,
+                options.pool_limit,
+                warm,
+                exchange,
+            )?
+        } else if strategy == Adaptive {
             let limit = if second { 24 } else { 16 };
             let seed = if second || mode == IlsMode::Joint {
                 options.seed
@@ -150,7 +229,7 @@ pub fn solve_traced(
             improvements: r.improvements,
         })
     };
-    let main = || {
+    let main = |exchange| {
         // Joint stops are most useful on light loads. With larger loads use
         // independent split searches and diversify the neighborhood and seed.
         let split_both = strategy == Adaptive
@@ -166,29 +245,45 @@ pub fn solve_traced(
                 IlsMode::Joint
             },
             false,
+            exchange,
         )
     };
     let (mut result, second) = if paired {
+        let (first_exchange, second_exchange) =
+            if strategy == DualElite || evolving || profile.is_some() {
+                let (first, second) = Exchange::pair(options.iterations, end.is_none());
+                (Some(first), Some(second))
+            } else {
+                (None, None)
+            };
         std::thread::scope(|scope| -> Result<_, String> {
+            let safety = &safety;
+            let ils = &ils;
             let other = std::thread::Builder::new()
-                .spawn_scoped(scope, || {
-                    if matches!(strategy, Dual | Adaptive) {
-                        return ils(IlsMode::Separate, true);
+                .spawn_scoped(scope, move || {
+                    if strategy == PopulationJoint {
+                        return ils(IlsMode::Joint, true, second_exchange);
+                    }
+                    if profile.is_some()
+                        || evolving
+                        || matches!(strategy, Dual | DualElite | Adaptive)
+                    {
+                        return ils(IlsMode::Separate, true, second_exchange);
                     }
                     let single = Options {
                         workers: 1,
                         time_limit: end.map(|t| t.saturating_duration_since(Instant::now())),
                         ..options.clone()
                     };
-                    solve(inst, &single, Some(&safety))
+                    solve(inst, &single, Some(safety))
                 })
                 .map_err(|e| format!("cannot start second worker: {e}"))?;
-            let first = main();
+            let first = main(first_exchange);
             let second = other.join().map_err(|_| "portfolio worker panicked")??;
             Ok((first?, Some(second)))
         })?
     } else {
-        (main()?, None)
+        (main(None)?, None)
     };
     if let Some(mut other) = second {
         if other.best.cost < result.best.cost {
