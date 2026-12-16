@@ -82,7 +82,7 @@ The first published release creates the project on PyPI. A version cannot be upl
 
 ```toml
 [dependencies]
-ails-rust = { git = "https://github.com/dietmarwo/vrp-craft", tag = "v0.5.0" }
+ails-rust = { git = "https://github.com/dietmarwo/vrp-craft", tag = "v0.6.0" }
 ```
 
 Add `features = ["repair-candidate"]` for the faster repair scan.

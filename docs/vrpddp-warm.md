@@ -4,7 +4,7 @@ All eight opt-in strategies require the in-process extension and exactly two wor
 
 ## Run
 
-Build and install a wheel from this checkout. Use an instance in the [matrix format](vrpddp.md).
+Install vrp-craft 0.6.0 or later. Use an instance in the [matrix format](vrpddp.md).
 
 ```python
 from vrp_craft import vrpddp

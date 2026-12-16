@@ -1,14 +1,12 @@
 # Cooperative routing and dial-a-ride
 
-These APIs are opt-in additions to the source tree. Use a disposable environment and build this checkout. A wheel for release 0.5.0 lacks the new functions, even though this development branch retains that version number.
+Release 0.6.0 adds these opt-in APIs. Install the package with HiGHS for the route master:
 
 ```sh
-python -m venv .venv
-. .venv/bin/activate
-python -m pip install '.[master]'
+python -m pip install 'vrp-craft[master]>=0.6.0'
 ```
 
-Use `python -m pip install .` for a build without HiGHS. Run the examples from the checkout so the benchmark generators are available. They are test tools and are separate from the installed package.
+Use `python -m pip install vrp-craft` for an installation without HiGHS. Run the examples from a checkout of the repository so the benchmark generators are available. They are test tools and are separate from the installed package.
 
 ## Divisible deliveries and pickups
 

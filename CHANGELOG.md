@@ -2,18 +2,32 @@
 
 Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are those of the Cargo package `ails-rust`, and a release tag is `v` followed by that version.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-15
+
+Opt-in VRPDDP experiments, a cooperative VRPDDP search with a shared route pool, and a dial-a-ride solver. Every default and every existing call are unchanged: fixed-work answers of the seven 0.5.0 strategies are identical to release 0.5.0.
 
 ### Added
 
-- Added opt-in VRPDDP tour construction, selective splitting, regret insertion and restart profiles for two workers.
-- Opt-in VRPDDP population strategies with split-aware route inheritance, Bellman decoding, path relinking, exact local repair and per-worker diagnostics.
-- Opt-in extended cooperative VRPDDP search with local short-route enumeration, LP-guided complementary columns and 8–24 route repairs.
+- **Constructed starts for VRPDDP.** Eight two-worker strategies, `warm_nn`, `warm_tour`, `warm_diverse`, `warm_split`, `warm_regret`, `warm_restart`, `warm_trim` and `warm_fast`: nearest-neighbour and improved tours with optimal route cuts by dynamic programming, selective service splitting, regret insertion of independent services and restarts on stagnation. See [warm starts](docs/vrpddp-warm.md).
+- **Population search for VRPDDP.** `population`, `population_joint`, `population_inherit` and `population_relink`: split-aware route inheritance, Bellman decoding, bidirectional path relinking, exact local repair and per-worker diagnostics. See [population search](docs/vrpddp-population.md).
+- **`dual_elite`.** Joint and separate workers that exchange compatible checked covers.
+- **`vrpddp.solve_cooperative`.** Time-shared dual and classic search with route recombination; profiles `standard`, `extended`, `adaptive` and `search`; LP-guided complementary columns, short-route enumeration and restricted repairs of 8 to 24 routes.
+- **`vrp_craft.route_pool.RoutePool`.** A shared restricted route optimizer with optional HiGHS.
+- **Dial-a-ride, `vrp_craft.darp` and `ails_rust::darp`.** Continuous-time search with paired insertions, route scheduling against ride and duration limits, fragment and portfolio cold starts and checked answers. An unsuccessful cold search returns `None`, which does not prove infeasibility.
+- Generators, validators and paired development benchmarks under `benchmarks/` (`darp/`, `vrpddp/warm_starts.py`, `vrpddp/population.py`, `vrpddp/extended.py`, `cooperative.py`, `routing_followup.py`). See [cooperative routing](docs/cooperative-routing.md).
 
-- Native continuous-time dial-a-ride search, route scheduling and checked Python answers. Optional cold starts use empty-to-empty fragments or a two-worker portfolio.
-- Cooperative delivery profiles for measuring search and route recombination, a switch for restricted repairs and a reproducible paired comparison.
-- Optional `dual_elite` exchange and `vrpddp.solve_cooperative` with warm classic search and route repair.
-- Shared restricted route optimizer with optional HiGHS, independent DARP test cases and a paired development benchmark. See [cooperative routing](docs/cooperative-routing.md).
+### Results
+
+Development measurements, two workers per solve, generated instances. They describe these instances and hosts only.
+
+- **Constructed starts.** On 12 freshly generated instances with 100 to 199 customers at about 52 seconds, `warm_trim` was cheaper than `dual` on 3 and dearer on 9 (mean 0.17% dearer, 95% interval −0.45% to +0.12%). `warm_nn` was cheaper on 6, equal on 1 and dearer on 5 (mean 0.04% cheaper, interval spanning zero).
+- **Population search.** Against `dual` at the same budget, `population` won all six moderate-demand instances (mean 0.10% cheaper) and lost on light demands (mean 0.37% dearer). `population_joint` lost two of six fresh light-demand instances and won none.
+- **Recommendation.** Keep `strategy="dual"` for VRPDDP. The new strategies are for experiments.
+
+### Notes
+
+- Version 0.6.0 in both crates and lockfiles. `evidence/repair8/build.json` describes an earlier solver revision; the CVRP search is unchanged.
+- The package workflow additionally runs the dial-a-ride, elite, population and warm-start Rust tests and the dial-a-ride tool tests.
 
 ## [0.5.0] - 2026-12-15
 
@@ -140,6 +154,7 @@ First release.
 - Three records pin the solver sources of the timed studies. `evidence/repair8/build.json` matches this release. The two earlier records describe earlier revisions; see "Reproducing the evidence" in the README.
 - Timed results apply to the hosts, budgets and instances named in each log.
 
+[0.6.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.6.0
 [0.5.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.5.0
 [0.4.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.4.0
 [0.3.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.3.0

@@ -1,6 +1,6 @@
 # Population search for divisible deliveries and pickups
 
-Use the opt-in population strategy to search over visits that may be joined at one stop, split within a route or assigned to different vehicles. It uses the in-process Rust extension. Build the wheel from this checkout before running the examples. The package default remains `classic`.
+Use the opt-in population strategy to search over visits that may be joined at one stop, split within a route or assigned to different vehicles. It uses the in-process Rust extension. It needs vrp-craft 0.6.0 or later. The package default remains `classic`.
 
 ## Running it
 

@@ -33,6 +33,11 @@ The JSON output contains `objective_value`, depot-wrapped `routes` and `routes_d
 
 ## Native iterated local search
 
+Release 0.6.0 adds more opt-in strategies to the table below: constructed
+starts (`warm_*`, see [warm starts](vrpddp-warm.md)), population search
+(`population*`, see [population search](vrpddp-population.md)) and
+`dual_elite`. None of them has beaten `dual` reliably so far.
+
 Release 0.5.0 adds a second, experimental search: a Rust port of the iterated
 local search of PyVRP 0.14.1 for this problem. Choose it with `strategy`. The
 default, `"classic"`, runs the original search unchanged. The installed
