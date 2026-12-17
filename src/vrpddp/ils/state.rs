@@ -11,6 +11,59 @@ pub(super) struct Model<'a> {
     pub activities: usize,
     mode: IlsMode,
     pub atoms: Vec<Fragment>,
+    /// Arc lengths for the batched move screen. Absent when an eight-term
+    /// sum could leave the i64 range or an index could leave the u32 range.
+    pub arcs: Option<Arcs>,
+}
+
+/// A compact copy of the distance matrix addressed by activity IDs. The
+/// depot-to-depot entry is zero, so an empty route needs no special case.
+pub(super) struct Arcs {
+    table: Vec<i64>,
+    row: Vec<u32>,
+    column: Vec<u32>,
+}
+
+impl Arcs {
+    fn new(inst: &Instance, activities: usize) -> Option<Self> {
+        let size = inst.n() + 1;
+        let cells = size.checked_mul(size)?;
+        if u32::try_from(cells).is_err() || u32::try_from(activities).is_err() {
+            return None;
+        }
+        let mut table = Vec::with_capacity(cells);
+        for from in 0..size {
+            for to in 0..size {
+                let distance = inst.dist(from, to);
+                if distance >= 1 << 58 {
+                    return None;
+                }
+                table.push(distance);
+            }
+        }
+        table[0] = 0;
+        let location = |activity: usize| {
+            if activity > inst.n() {
+                activity - inst.n()
+            } else {
+                activity
+            }
+        };
+        Some(Self {
+            table,
+            row: (0..=activities)
+                .map(|activity| (location(activity) * size) as u32)
+                .collect(),
+            column: (0..=activities)
+                .map(|activity| location(activity) as u32)
+                .collect(),
+        })
+    }
+
+    #[inline(always)]
+    pub fn get(&self, from: u32, to: u32) -> i64 {
+        self.table[(self.row[from as usize] + self.column[to as usize]) as usize]
+    }
 }
 
 impl<'a> Model<'a> {
@@ -23,6 +76,7 @@ impl<'a> Model<'a> {
             },
             mode,
             atoms: Vec::new(),
+            arcs: None,
         };
 
         // Every distance/load term has an i64 bound, and each activity
@@ -35,6 +89,7 @@ impl<'a> Model<'a> {
         model.atoms = std::iter::once(Fragment::default())
             .chain((1..=model.activities).map(|node| model.atom(node)))
             .collect();
+        model.arcs = Arcs::new(inst, model.activities);
         model
     }
 
@@ -216,6 +271,9 @@ impl Score {
 #[derive(Default)]
 pub(super) struct Profile {
     pub nodes: Vec<usize>,
+    /// The nodes between two leading and three trailing depot sentinels, so
+    /// that the move screen reads neighbours without testing positions.
+    pub padded: Vec<u32>,
     pub score: RouteScore,
     pub prefix: Vec<Fragment>,
     pub suffix: Vec<Fragment>,
@@ -251,7 +309,12 @@ impl Profile {
             half *= 2;
         }
         let score = prefix[len].score(model);
+        let mut padded = Vec::with_capacity(len + 5);
+        padded.extend([0, 0]);
+        padded.extend(nodes.iter().map(|&node| node as u32));
+        padded.extend([0, 0, 0]);
         Self {
+            padded,
             nodes,
             score,
             prefix,
