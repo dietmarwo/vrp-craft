@@ -6,7 +6,9 @@
 
 **Vehicle routing in Rust with Python bindings.**
 
-**Release 0.6.1** makes VRPDDP pricing, the priced VRPDDP master, rich routing and dial-a-ride faster. Every default and public result key is unchanged; see the [changelog](CHANGELOG.md).
+**Release 0.6.2** makes the VRPDDP iterated local search 2.1 to 2.8 times faster at a fixed iteration budget, with identical answers. Every default and public result key is unchanged; see the [changelog](CHANGELOG.md).
+
+**Release 0.6.1** made VRPDDP pricing, the priced VRPDDP master, rich routing and dial-a-ride faster.
 
 **Release 0.6.0** added opt-in experiments; every default is unchanged.
 

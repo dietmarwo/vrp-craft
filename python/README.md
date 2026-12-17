@@ -2,7 +2,7 @@
 
 **Rust vehicle routing for Python**
 
-Release 0.6.1 makes VRPDDP pricing, rich routing and dial-a-ride faster; defaults and result keys are unchanged.
+Release 0.6.2 makes the VRPDDP iterated local search about twice as fast; answers at a fixed iteration budget, defaults and result keys are unchanged.
 
 Release 0.6.0 adds opt-in VRPDDP strategies (`warm_*` constructed starts, `population*` and `dual_elite`, all with `workers=2`), `vrpddp.solve_cooperative`, the shared route pool `vrp_craft.route_pool` and a dial-a-ride solver, `vrp_craft.darp`. Every default is unchanged. See [warm starts](https://github.com/dietmarwo/vrp-craft/blob/main/docs/vrpddp-warm.md), [population search](https://github.com/dietmarwo/vrp-craft/blob/main/docs/vrpddp-population.md) and [cooperative routing and dial-a-ride](https://github.com/dietmarwo/vrp-craft/blob/main/docs/cooperative-routing.md).
 
@@ -24,7 +24,7 @@ PyPI has wheels for Linux on x86-64 and aarch64, for Python 3.10 or later. The `
 python -m pip install "vrp-craft[master]"
 ```
 
-Elsewhere pip builds from source, which needs Rust 1.85 or later and the `sha256sum` tool. To install a tagged revision from GitHub, use `python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.6.1"`.
+Elsewhere pip builds from source, which needs Rust 1.85 or later and the `sha256sum` tool. To install a tagged revision from GitHub, use `python -m pip install "git+https://github.com/dietmarwo/vrp-craft@v0.6.2"`.
 
 ## Solve from arrays
 

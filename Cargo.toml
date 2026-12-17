@@ -1,6 +1,6 @@
 [package]
 name = "ails-rust"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2021"
 description = "Native Rust AILS-II with reference replay for the AILS-AHD port"
 default-run = "ails-rust"
