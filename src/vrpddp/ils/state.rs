@@ -12,7 +12,7 @@ pub(super) struct Model<'a> {
     mode: IlsMode,
     pub atoms: Vec<Fragment>,
     /// Arc lengths for the batched move screen. Absent when an eight-term
-    /// sum could leave the i64 range or an index could leave the u32 range.
+    /// sum could leave the i64 range, or when the table would be too large.
     pub arcs: Option<Arcs>,
 }
 
@@ -25,10 +25,14 @@ pub(super) struct Arcs {
 }
 
 impl Arcs {
+    /// Each search worker owns one table. Larger instances keep the
+    /// operator loop without the screen, at 32 MiB per table at most.
+    pub const MAX_CELLS: usize = 1 << 22;
+
     fn new(inst: &Instance, activities: usize) -> Option<Self> {
         let size = inst.n() + 1;
         let cells = size.checked_mul(size)?;
-        if u32::try_from(cells).is_err() || u32::try_from(activities).is_err() {
+        if cells > Self::MAX_CELLS {
             return None;
         }
         let mut table = Vec::with_capacity(cells);

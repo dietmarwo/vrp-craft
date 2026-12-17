@@ -6,7 +6,7 @@ Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keep
 
 ### Changed
 
-- **VRPDDP native iterated local search** (every strategy except `classic`) screens each candidate position before it builds a move. One pass computes the exact distance change of all six operators from closed forms. The operator loop runs only when one of them could beat the current load penalties. Answers, iteration counts and move counters at a fixed work budget are unchanged. Instances with a distance of 2^58 or more keep the previous path.
+- **VRPDDP native iterated local search** (every strategy except `classic`) screens each candidate position before it builds a move. One pass computes the exact distance change of all six operators from closed forms. The operator loop runs only when one of them could beat the current load penalties. Answers, iteration counts and move counters at a fixed work budget are unchanged. Instances with more than 2,047 customers or with a distance of 2^58 or more keep the previous path.
 
 ### Results
 

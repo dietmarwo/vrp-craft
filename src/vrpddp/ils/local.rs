@@ -904,6 +904,68 @@ mod tests {
         assert!(refused.iter().all(|&count| count >= 10_000), "{refused:?}");
     }
 
+    #[test]
+    fn screen_distances_hold_for_loops_and_tiny_instances() {
+        // Nonzero diagonal entries are the arc between the two services of
+        // one customer in the separate encoding. The depot loop is never
+        // travelled. Every position of every small state is enumerated.
+        let mut rng = Rng::new(86243);
+        let mut planned = 0usize;
+        for customers in 1..=6 {
+            for _ in 0..12 {
+                let size = customers + 1;
+                let mut distance = vec![vec![0i64; size]; size];
+                for from in 0..size {
+                    for to in from..size {
+                        let length = 1 + rng.index(60) as i64;
+                        distance[from][to] = length;
+                        distance[to][from] = length;
+                    }
+                }
+                let demand =
+                    |rng: &mut Rng| (0..customers).map(|_| 1 + rng.index(3) as i64).collect();
+                let instance =
+                    Instance::new(4, demand(&mut rng), demand(&mut rng), distance).unwrap();
+                for mode in [IlsMode::Joint, IlsMode::Separate] {
+                    let model = Model::new(&instance, mode);
+                    let arcs = model.arcs.as_ref().unwrap();
+                    let mut ids = (1..=model.activities).collect::<Vec<_>>();
+                    for _ in 0..6 {
+                        rng.shuffle(&mut ids);
+                        let per_route = model.activities.div_ceil(customers);
+                        let route_len = per_route + rng.index(model.activities);
+                        let routes = ids.chunks(route_len).map(<[usize]>::to_vec).collect();
+                        let state = State::new(&model, routes);
+                        for node in 1..=model.activities {
+                            let u = state.positions[node].unwrap();
+                            for vr in 0..instance.n() {
+                                for v in 0..=state.routes[vr].nodes.len() {
+                                    let deltas = distance_deltas(arcs, &state, u, vr, v);
+                                    for operator in ALL {
+                                        let expected =
+                                            operator.plan(&state, u, vr, v).map(|movement| {
+                                                movement.first.distance_delta(&state, &model)
+                                                    + movement.second.as_ref().map_or(0, |patch| {
+                                                        patch.distance_delta(&state, &model)
+                                                    })
+                                            });
+                                        let actual = deltas[operator as usize];
+                                        assert_eq!(
+                                            expected,
+                                            (actual != NO_MOVE).then_some(i128::from(actual)),
+                                        );
+                                        planned += usize::from(expected.is_some());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(planned >= 20_000, "{planned}");
+    }
+
     fn descend(
         model: &Model,
         seed: u64,
@@ -997,6 +1059,8 @@ mod tests {
         let far = wide(1 << 58);
         assert!(Model::new(&near, IlsMode::Separate).arcs.is_some());
         assert!(Model::new(&far, IlsMode::Separate).arcs.is_none());
+        // 2,047 customers fill the largest table that is still built.
+        assert_eq!(Arcs::MAX_CELLS, 2_048 * 2_048);
         let outcome =
             super::super::run(&far, IlsMode::Separate, 13, 50, None, &far.fallback(), 0).unwrap();
         assert_eq!(outcome.best, far.evaluate(&outcome.best.routes).unwrap());
