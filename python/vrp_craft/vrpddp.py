@@ -560,9 +560,17 @@ def _pricing_worker(deadline, checkpoint=None):
     generation_end = started + _PRICING_GENERATION_SHARE * (deadline - started)
     relaxation = model(order, False)
     value, prices, converged = None, None, False
+    last_pricing, last_truncated = 0.0, False
     while True:
         remaining = generation_end - time.monotonic()
-        if remaining <= 0.05 or relaxation.setOptionValue("time_limit", remaining) != ok:
+        # A truncated pass cannot be the converging one. When the next pass
+        # would get less time than the last one took, keep that time for the
+        # integer masters instead of starting a pass that cannot finish.
+        if (
+            remaining <= 0.05
+            or (last_truncated and remaining <= last_pricing)
+            or relaxation.setOptionValue("time_limit", remaining) != ok
+        ):
             break
         if relaxation.run() == highspy.HighsStatus.kError:
             return {"status": "rejected", "stats": stats}
@@ -579,14 +587,17 @@ def _pricing_worker(deadline, checkpoint=None):
         remaining = generation_end - time.monotonic()
         if remaining <= 0.05:
             break
+        pricing_started = time.monotonic()
         priced = price(
             *data, prices, threshold=-_PRICING_TOLERANCE, limit=_PRICING_COLUMNS,
             workers=workers, time_limit=remaining,
         )
+        last_pricing = time.monotonic() - pricing_started
         if priced is None:
             return {"status": "unavailable", "stats": stats}
         stats["pricing_iterations"] += 1
         routes, costs, _, _, truncated, complete = priced
+        last_truncated = truncated
         if not merge(routes, costs, relaxation):
             # An unchanged column below the cutoff still violates the
             # tolerance used to certify the bound, even if due to rounding.
