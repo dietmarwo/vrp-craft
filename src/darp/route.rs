@@ -100,74 +100,151 @@ impl Route {
 /// give reverse edges. Relaxation from the window lower bounds checks every
 /// constraint and detects an improving cycle after the simple-path bound.
 pub(super) fn schedule(problem: &DarpProblem, route: &Route) -> Option<Vec<f64>> {
-    if route.nodes.is_empty() {
-        return Some(Vec::new());
-    }
-    let last = route.nodes.len() + 1;
-    if !route.valid_load || !route.prefix_ok[last] || !route.cost.is_finite() {
-        return None;
-    }
-    let mut pickups = vec![0; problem.requests];
-    let mut rides = Vec::with_capacity(route.nodes.len() / 2);
-    let mut delivery_from = vec![None; last + 1];
-    for (offset, &node) in route.nodes.iter().enumerate() {
-        let pos = offset + 1;
-        if node <= problem.requests {
-            pickups[node - 1] = pos;
-        } else {
-            let request = node - problem.requests - 1;
-            let pickup = std::mem::take(&mut pickups[request]);
-            if pickup == 0 {
-                return None;
-            }
-            let pickup_node = problem.pickup(request);
-            delivery_from[pos] = Some((pickup, pickup_node, problem.travel[pickup_node][node]));
-            if problem.travel[pickup_node][node] > problem.max_ride[request] + EPS {
-                return None;
-            }
-            if problem.max_ride[request].is_finite() {
-                let lag = problem.service[problem.pickup(request)] + problem.max_ride[request];
-                rides.push((pickup, pos, lag));
-            }
+    let mut scratch = ScheduleScratch::default();
+    scratch.check(problem, route).then_some(scratch.starts)
+}
+
+#[derive(Default)]
+pub(super) struct ScheduleScratch {
+    pickups: Vec<usize>,
+    rides: Vec<(usize, usize, f64)>,
+    delivery_from: Vec<Option<(usize, usize, f64)>>,
+    pub(super) starts: Vec<f64>,
+}
+
+impl ScheduleScratch {
+    pub fn check(&mut self, problem: &DarpProblem, route: &Route) -> bool {
+        if route.nodes.is_empty() {
+            self.starts.clear();
+            return true;
         }
-    }
-    if pickups.iter().any(|&pos| pos != 0) {
-        return None;
-    }
-    if problem.max_duration.is_finite() {
-        rides.push((0, last, problem.max_duration));
+        let last = route.nodes.len() + 1;
+        if !route.valid_load || !route.prefix_ok[last] || !route.cost.is_finite() {
+            return false;
+        }
+        self.starts.clone_from(&route.earliest);
+        self.relax(problem, last, |pos| route.node(problem, pos))
     }
 
-    let mut starts = route.earliest.clone();
-    for _ in 0..=last {
-        if starts[0] > problem.windows[0].1 + EPS {
-            return None;
+    fn relax(
+        &mut self,
+        problem: &DarpProblem,
+        last: usize,
+        node_at: impl Fn(usize) -> usize,
+    ) -> bool {
+        self.pickups.resize(problem.requests, 0);
+        self.rides.clear();
+        self.rides.reserve(last / 2 + 1);
+        self.delivery_from.clear();
+        self.delivery_from.resize(last + 1, None);
+        let mut unpaired = 0;
+        for pos in 1..last {
+            let node = node_at(pos);
+            if node <= problem.requests {
+                let pickup = &mut self.pickups[node - 1];
+                if *pickup != 0 {
+                    self.pickups.fill(0);
+                    return false;
+                }
+                *pickup = pos;
+                unpaired += 1;
+            } else {
+                let request = node - problem.requests - 1;
+                let pickup = std::mem::take(&mut self.pickups[request]);
+                let pickup_node = problem.pickup(request);
+                let direct = problem.travel[pickup_node][node];
+                if pickup == 0 || direct > problem.max_ride[request] + EPS {
+                    self.pickups.fill(0);
+                    return false;
+                }
+                unpaired -= 1;
+                self.delivery_from[pos] = Some((pickup, pickup_node, direct));
+                if problem.max_ride[request].is_finite() {
+                    let lag = problem.service[pickup_node] + problem.max_ride[request];
+                    self.rides.push((pickup, pos, lag));
+                }
+            }
         }
-        for pos in 1..=last {
-            let previous = route.node(problem, pos - 1);
-            let node = route.node(problem, pos);
-            starts[pos] = starts[pos]
-                .max(starts[pos - 1] + problem.service[previous] + problem.travel[previous][node]);
-            if let Some((pickup, pickup_node, direct)) = delivery_from[pos] {
-                starts[pos] =
-                    starts[pos].max(starts[pickup] + problem.service[pickup_node] + direct);
-            }
-            if !starts[pos].is_finite() || starts[pos] > problem.windows[node].1 + EPS {
-                return None;
-            }
+        if unpaired != 0 {
+            self.pickups.fill(0);
+            return false;
+        }
+        if problem.max_duration.is_finite() {
+            self.rides.push((0, last, problem.max_duration));
         }
 
-        let mut changed = false;
-        for &(from, to, lag) in &rides {
-            let required = starts[to] - lag;
-            if required > starts[from] + EPS {
-                starts[from] = required;
-                changed = true;
+        let starts = &mut self.starts;
+        for _ in 0..=last {
+            if starts[0] > problem.windows[0].1 + EPS {
+                return false;
+            }
+            for pos in 1..=last {
+                let previous = node_at(pos - 1);
+                let node = node_at(pos);
+                starts[pos] = starts[pos].max(
+                    starts[pos - 1] + problem.service[previous] + problem.travel[previous][node],
+                );
+                if let Some((pickup, pickup_node, direct)) = self.delivery_from[pos] {
+                    starts[pos] =
+                        starts[pos].max(starts[pickup] + problem.service[pickup_node] + direct);
+                }
+                if !starts[pos].is_finite() || starts[pos] > problem.windows[node].1 + EPS {
+                    return false;
+                }
+            }
+
+            let mut changed = false;
+            for &(from, to, lag) in &self.rides {
+                let required = starts[to] - lag;
+                if required > starts[from] + EPS {
+                    starts[from] = required;
+                    changed = true;
+                }
+            }
+            if !changed {
+                return true;
             }
         }
-        if !changed {
-            return Some(starts);
-        }
+        false
     }
-    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scratch_recovers_from_unpaired_routes_and_reuses_closed_window_clocks() {
+        let problem = DarpProblem {
+            requests: 2,
+            vehicles: 1,
+            capacity: 1,
+            travel: (0..6)
+                .map(|from| (0..6).map(|to| f64::from(from != to)).collect())
+                .collect(),
+            windows: vec![
+                (0.0, 0.0),
+                (1.0, 1.0),
+                (3.0, 3.0),
+                (2.0, 2.0),
+                (4.0, 4.0),
+                (5.0, 5.0),
+            ],
+            service: vec![0.0; 6],
+            demands: vec![0, 1],
+            max_ride: vec![1.0, 1.0],
+            max_duration: 5.0,
+        };
+        let valid = Route::new(&problem, vec![1, 3, 2, 4]);
+        let missing_delivery = Route::new(&problem, vec![1, 2, 4]);
+        let duplicate_pickups = Route::new(&problem, vec![1, 1, 3, 2, 4]);
+        let mut scratch = ScheduleScratch::default();
+        assert!(!scratch.check(&problem, &missing_delivery));
+        assert!(scratch.check(&problem, &valid));
+        assert!(!scratch.check(&problem, &duplicate_pickups));
+        assert!(scratch.check(&problem, &valid));
+        assert_eq!(scratch.starts, vec![0.0, 1.0, 2.0, 3.0, 4.0, 5.0]);
+        assert!(scratch.check(&problem, &Route::new(&problem, Vec::new())));
+        assert!(scratch.starts.is_empty());
+    }
 }

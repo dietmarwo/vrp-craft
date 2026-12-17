@@ -72,6 +72,15 @@ class RoutePoolTests(unittest.TestCase):
         unrestricted = route_pool.optimize(routes, incumbent, seconds=1, use_highs=False)
         self.assertEqual(set(unrestricted), {(3, (1,)), (2, (2,)), (1, (3,))})
 
+    def test_repartition_fleet_bound_preserves_first_equal_cover(self):
+        costs = [20, 20, 0, 1, 1, 1]
+        masks = [0b00111, 0b11000, 0b00001, 0b10011, 0b01100, 0b10011]
+        warm = [0, 1]
+        self.assertEqual(
+            route_pool._repartition(costs, masks, range(6), 0b11111, 2, warm, float("inf")),
+            [3, 4],
+        )
+
     def test_discards_invalid_worker_selection(self):
         incumbent = [(4, (1, 2, 3))]
         candidates = [(0, (1, 2)), (0, (2, 3))]
@@ -178,3 +187,15 @@ class HighsRoutePoolTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_repartition_traces_winning_column_and_preserves_fallback():
+    from vrp_craft.route_pool import _repartition
+
+    costs = [10, 10, 3, 4, 3, 4]
+    masks = [3, 12, 5, 10, 9, 6]
+    warm = [0, 1]
+    args = (costs, masks, range(6), 15)
+    assert _repartition(*args, 2, warm, float("inf")) == [2, 3]
+    assert _repartition(*args, 1, warm, float("inf")) == warm
+    assert _repartition(*args, 2, warm, 0) == warm

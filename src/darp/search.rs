@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 use std::time::Instant;
 
-use super::route::{schedule, Route, EPS};
+use super::route::{Route, ScheduleScratch, EPS};
 use super::{exact, fragments};
 use super::{DarpOptions, DarpProblem, DarpResult, DarpRoute, DarpSolution, DarpStats};
 
@@ -13,6 +13,7 @@ pub(super) struct Search<'a> {
     deadline: Option<Instant>,
     rng: Random,
     pub stats: DarpStats,
+    scratch: ScheduleScratch,
 }
 
 pub(super) fn run(
@@ -30,6 +31,7 @@ pub(super) fn run(
             .and_then(|limit| started.checked_add(limit)),
         rng: Random(options.seed),
         stats: DarpStats::default(),
+        scratch: ScheduleScratch::default(),
     };
     let mut pool = Pool::new(problem, options.pool_size);
     let mut current = warm.map(|solution| {
@@ -223,7 +225,14 @@ impl<'a> Search<'a> {
 
     pub fn check(&mut self, route: &Route) -> Option<Vec<f64>> {
         self.stats.route_checks += 1;
-        schedule(self.problem, route)
+        self.scratch
+            .check(self.problem, route)
+            .then(|| self.scratch.starts.clone())
+    }
+
+    pub fn feasible(&mut self, route: &Route) -> bool {
+        self.stats.route_checks += 1;
+        self.scratch.check(self.problem, route)
     }
 
     fn dual(&self, request: usize) -> f64 {
@@ -349,7 +358,7 @@ impl<'a> Search<'a> {
             nodes.push(delivery);
             nodes.extend_from_slice(&route.nodes[d..]);
             let candidate = Route::new(problem, nodes);
-            search.check(&candidate).map(|_| candidate)
+            search.feasible(&candidate).then_some(candidate)
         };
         if positions.is_empty() || self.expired() {
             return None;
@@ -500,7 +509,7 @@ impl<'a> Search<'a> {
         // Routes without a reinsertion have not gone through the scheduler.
         for (route, revision) in plan.iter().zip(revisions) {
             if revision == 0 && !route.nodes.is_empty() {
-                self.check(route)?;
+                self.feasible(route).then_some(())?;
             }
         }
         cost(&plan).is_finite().then_some(plan)
@@ -586,7 +595,7 @@ impl<'a> Search<'a> {
         let source = self.random_route(plan, None)?;
         let request = self.random_request(&plan[source]);
         let reduced = plan[source].without(self.problem, request);
-        let can_remove = self.check(&reduced).is_some();
+        let can_remove = self.feasible(&reduced);
         let mut best: Option<(f64, usize, Route)> = None;
         let mut empty_checked = false;
         for (target, route) in plan.iter().enumerate() {
@@ -666,7 +675,7 @@ impl<'a> Search<'a> {
         let target = self.random_route(plan, Some(source))?;
         let incoming = self.random_request(&plan[source]);
         let source_route = plan[source].without(self.problem, incoming);
-        self.check(&source_route)?;
+        self.feasible(&source_route).then_some(())?;
         let mut best = None;
         let mut best_delta = -EPS;
         let ejections: Vec<_> = plan[target].requests(self.problem).collect();

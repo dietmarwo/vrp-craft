@@ -418,3 +418,43 @@ fn reads_ags_style_bare_name_and_latin1_comment() {
     assert_eq!(instance.size(), 6);
     assert_eq!(instance.dist(1, 3), 0.0);
 }
+
+#[test]
+fn dense_neighbor_prefix_preserves_ties_and_matrix_statistics() {
+    use ails_rust::instance::Instance;
+    let n = 90;
+    let matrix: Vec<Vec<u64>> = (0..n)
+        .map(|i| {
+            (0..n)
+                .map(|j| {
+                    if i == j {
+                        0
+                    } else {
+                        1 + ((3 * i + 7 * j) % 11) as u64
+                    }
+                })
+                .collect()
+        })
+        .collect();
+    let mut demand = vec![1; n];
+    demand[0] = 0;
+    let points: Vec<_> = (0..n).map(|i| ((i % 5) as f64, (i % 7) as f64)).collect();
+    for kind in 0..3 {
+        let build = |k| match kind {
+            0 => Instance::from_matrix(20, demand.clone(), matrix.clone(), k).unwrap(),
+            _ => {
+                Instance::from_euclidean(20, demand.clone(), points.clone(), kind == 1, k).unwrap()
+            }
+        };
+        let full = build(n);
+        for k in [0, 1, 16, 64, n - 1, n] {
+            let reduced = build(k);
+            for (a, b) in full.knn.iter().zip(&reduced.knn) {
+                assert_eq!(&a[..k.min(n - 1)], b);
+            }
+            assert_eq!(full.min_dist, reduced.min_dist);
+            assert_eq!(full.largest_dist, reduced.largest_dist);
+            assert_eq!(full.is_symmetric(), reduced.is_symmetric());
+        }
+    }
+}

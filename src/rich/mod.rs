@@ -211,7 +211,7 @@ pub fn solve(p: &Problem, options: &Options, warm: Option<&[Route]>) -> Result<O
     } else if budget.stopped() {
         false
     } else if options.exact {
-        exact::exact(p, &mut budget, &mut best)?
+        exact::exact(p, &mut budget, &mut best, true)?
     } else {
         let until_limit = options.until_limit;
         if small(p) {
@@ -226,7 +226,7 @@ pub fn solve(p: &Problem, options: &Options, warm: Option<&[Route]>) -> Result<O
             // With `until_limit` the remaining work always goes to enumeration,
             // which can only improve the incumbent.
             if (best.plan.is_none() || until_limit) && !budget.stopped() {
-                exact::exact(p, &mut budget, &mut best)?;
+                exact::exact(p, &mut budget, &mut best, false)?;
             }
         } else {
             search::heuristic(p, options.seed, until_limit, &mut budget, &mut best);

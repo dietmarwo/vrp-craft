@@ -14,6 +14,7 @@
 
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
+use std::sync::{mpsc, RwLock};
 use std::time::Instant;
 
 use super::{Instance, Route};
@@ -92,6 +93,8 @@ fn most_services(quantities: &[i64], capacity: i64) -> usize {
         })
         .count()
 }
+
+type LoadState = (usize, usize);
 
 /// Reusable tables for pricing one instance.
 pub struct Pricer<'a> {
@@ -222,11 +225,61 @@ impl<'a> Pricer<'a> {
         }
     }
 
+    fn wave(&self, sum: usize) -> impl Iterator<Item = LoadState> + '_ {
+        (sum.saturating_sub(self.levels)..=sum / 2).map(move |picked| (picked, sum - picked))
+    }
+
+    /// Visit repeat-allowed states in increasing order, because each step adds
+    /// positive demand and therefore increases the state sum.
+    fn reachable(&self, end: Option<Instant>) -> Option<Vec<bool>> {
+        let mut marked = vec![false; self.offsets[self.levels + 1]];
+        marked[0] = true;
+        for sum in 0..=2 * self.levels {
+            if end.is_some_and(|end| Instant::now() >= end) {
+                return None;
+            }
+            for (picked, peak) in self.wave(sum) {
+                if marked[self.state(picked, peak)] {
+                    for node in 1..=self.services {
+                        if let Some((p, q)) = self.next(node, picked, peak) {
+                            marked[self.state(p, q)] = true;
+                        }
+                    }
+                }
+            }
+        }
+        Some(marked)
+    }
+
+    fn fill_wave(&self, table: &mut [f32], wave: &[LoadState], fresh: &[f32]) {
+        let width = self.services + 1;
+        for (&(picked, peak), values) in wave.iter().zip(fresh.chunks_exact(width)) {
+            let base = self.state(picked, peak) * width;
+            table[base..base + width].copy_from_slice(values);
+        }
+    }
+
+    fn block(&self, table: &[f32], prices: &[f32], states: &[LoadState], out: &mut [f32]) {
+        let width = self.services + 1;
+        for (&(picked, peak), row) in states.iter().zip(out.chunks_exact_mut(width)) {
+            self.completion(table, prices, picked, peak, row);
+        }
+    }
+
+    fn wave_share(&self, states: usize, threads: usize) -> usize {
+        let width = self.services + 1;
+        // This estimate counts the full dense minimum's lane comparisons.
+        if states * width * width < 256_000 {
+            states
+        } else {
+            states.div_ceil(threads.clamp(1, states))
+        }
+    }
+
     /// Best completion from every node in every state, allowing repeated services.
     ///
     /// Serving a node raises the sum of the picked-up amount and the peak
-    /// load. States with equal sums are therefore independent, and each such
-    /// wave is shared among the threads.
+    /// load. States with equal sums are therefore independent.
     fn completions(
         &self,
         prices: &[f32],
@@ -234,42 +287,112 @@ impl<'a> Pricer<'a> {
         end: Option<Instant>,
     ) -> Option<Vec<f32>> {
         let width = self.services + 1;
-        let levels = self.levels;
-        let mut table = vec![f32::INFINITY; self.offsets[levels + 1] * width];
+        let marked = self.reachable(end)?;
+        let waves = (0..=2 * self.levels).rev().map(|sum| {
+            self.wave(sum)
+                .filter(|&(picked, peak)| marked[self.state(picked, peak)])
+                .collect::<Vec<_>>()
+        });
+        let table = vec![f32::INFINITY; self.offsets[self.levels + 1] * width];
+        if threads > 1 {
+            return self.team_completions(prices, threads, end, table, waves.collect());
+        }
+
+        let mut table = table;
         let mut fresh = Vec::new();
-        for sum in (0..=2 * levels).rev() {
+        for wave in waves {
             if end.is_some_and(|end| Instant::now() >= end) {
                 return None;
             }
-            let wave: Vec<_> = (sum.saturating_sub(levels)..=sum / 2)
-                .map(|picked| (picked, sum - picked))
-                .collect();
-            fresh.clear();
+            if wave.is_empty() {
+                continue;
+            }
             fresh.resize(wave.len() * width, f32::INFINITY);
-            let share = wave.len().div_ceil(threads.clamp(1, wave.len()));
-            let done = &table;
-            if share == wave.len() {
-                for (&(picked, peak), out) in wave.iter().zip(fresh.chunks_mut(width)) {
-                    self.completion(done, prices, picked, peak, out);
-                }
-            } else {
-                std::thread::scope(|scope| {
-                    for (states, block) in wave.chunks(share).zip(fresh.chunks_mut(share * width)) {
-                        scope.spawn(move || {
-                            for (&(picked, peak), out) in states.iter().zip(block.chunks_mut(width))
-                            {
-                                self.completion(done, prices, picked, peak, out);
-                            }
-                        });
-                    }
-                });
-            }
-            for (&(picked, peak), values) in wave.iter().zip(fresh.chunks(width)) {
-                let base = self.state(picked, peak) * width;
-                table[base..base + width].copy_from_slice(values);
-            }
+            self.block(&table, prices, &wave, &mut fresh);
+            self.fill_wave(&mut table, &wave, &fresh);
         }
         Some(table)
+    }
+
+    /// The coordinator computes the first chunk. Scoped workers reuse output
+    /// buffers, and each response allows the coordinator to publish that chunk
+    /// after the worker has dropped its read lock. No next wave is sent until
+    /// every chunk of the current one is present.
+    fn team_completions(
+        &self,
+        prices: &[f32],
+        threads: usize,
+        end: Option<Instant>,
+        table: Vec<f32>,
+        waves: Vec<Vec<LoadState>>,
+    ) -> Option<Vec<f32>> {
+        let width = self.services + 1;
+        let table = RwLock::new(table);
+        type Block = (usize, std::ops::Range<usize>, Vec<f32>);
+        let finished = std::thread::scope(|scope| {
+            let mut workers = Vec::new();
+            let max_chunks = waves
+                .iter()
+                .map(|wave| {
+                    if wave.is_empty() {
+                        0
+                    } else {
+                        wave.len().div_ceil(self.wave_share(wave.len(), threads))
+                    }
+                })
+                .max()
+                .unwrap_or(0);
+            for _ in 1..max_chunks {
+                let (send, receive) = mpsc::channel::<Block>();
+                let (complete, result) = mpsc::channel();
+                let table = &table;
+                let waves = &waves;
+                scope.spawn(move || {
+                    while let Ok((index, range, mut out)) = receive.recv() {
+                        out.resize(range.len() * width, f32::INFINITY);
+                        self.block(
+                            &table.read().unwrap(),
+                            prices,
+                            &waves[index][range],
+                            &mut out,
+                        );
+                        if complete.send(out).is_err() {
+                            break;
+                        }
+                    }
+                });
+                workers.push((send, result, Vec::new()));
+            }
+            let mut fresh = Vec::new();
+            for (index, wave) in waves.iter().enumerate() {
+                if end.is_some_and(|end| Instant::now() >= end) {
+                    return false;
+                }
+                if wave.is_empty() {
+                    continue;
+                }
+                let share = self.wave_share(wave.len(), threads);
+                let chunks = wave.len().div_ceil(share);
+                for (offset, (send, _, out)) in workers[..chunks - 1].iter_mut().enumerate() {
+                    let start = (offset + 1) * share;
+                    let range = start..(start + share).min(wave.len());
+                    send.send((index, range, std::mem::take(out)))
+                        .expect("pricing worker stopped");
+                }
+                fresh.resize(share * width, f32::INFINITY);
+                self.block(&table.read().unwrap(), prices, &wave[..share], &mut fresh);
+                for (_, receive, out) in &mut workers[..chunks - 1] {
+                    *out = receive.recv().expect("pricing worker stopped");
+                }
+                let mut table = table.write().unwrap();
+                self.fill_wave(&mut table, &wave[..share], &fresh);
+                for (states, (_, _, out)) in wave[share..].chunks(share).zip(&workers) {
+                    self.fill_wave(&mut table, states, out);
+                }
+            }
+            true
+        });
+        finished.then(|| table.into_inner().unwrap())
     }
 
     /// Finds the routes whose reduced cost is below `threshold`.
@@ -390,6 +513,8 @@ impl Search<'_> {
                 return;
             };
             if candidate.reduced_cost >= *worst {
+                self.threshold = self.threshold.min(*worst);
+                self.bound = self.threshold + self.slack;
                 return;
             }
             let Worst(_, dropped) = self.worst.pop().expect("a held route has a heap entry");
@@ -397,7 +522,9 @@ impl Search<'_> {
         }
         self.worst.push(Worst(candidate.reduced_cost, key.clone()));
         self.found.insert(key, candidate);
-        if self.found.len() == self.limit {
+        // Until a distinct qualifying key has actually been omitted, keep
+        // the original cutoff. Tightening at equality can hide truncation.
+        if self.truncated && self.found.len() == self.limit {
             // Only routes better than the worst held one can still enter.
             while let Some(Worst(reduced, top)) = self.worst.peek() {
                 if self.found.get(top).map(|route| route.reduced_cost) == Some(*reduced) {
@@ -438,6 +565,12 @@ impl Search<'_> {
             if next_reduced + f64::from(rest) >= self.bound {
                 continue;
             }
+            // Exhausting the last node is fine only when no viable
+            // sibling remains. Check before publishing another route.
+            if self.nodes_left == 0 {
+                self.complete = false;
+                return;
+            }
             let next_cost = cost + distance;
             self.route.push(node);
             self.visited[node] = true;
@@ -456,7 +589,7 @@ impl Search<'_> {
             self.extend(node, next_picked, next_peak, next_reduced, next_cost);
             self.visited[node] = false;
             self.route.pop();
-            if self.nodes_left == 0 {
+            if !self.complete {
                 return;
             }
         }
@@ -573,6 +706,98 @@ mod tests {
                     .routes
                     .windows(2)
                     .all(|pair| pair[0].reduced_cost <= pair[1].reduced_cost));
+            }
+        }
+    }
+
+    #[test]
+    fn reachable_waves_match_dense_reference() {
+        for (seed, n, capacity) in [(71, 6, 11), (74, 7, 19), (82, 8, 33), (91, 7, 54)] {
+            let instance = instance(seed, n, capacity);
+            let pricer = Pricer::new(&instance).unwrap();
+            let width = pricer.services + 1;
+            let prices: Vec<f32> = (0..width)
+                .map(|node| (node as f32 * 11.75) - 23.0)
+                .collect();
+            let marked = pricer.reachable(None).unwrap();
+            assert!(marked[0]);
+            assert!(marked.iter().any(|&state| !state));
+            let mut dense = vec![f32::INFINITY; marked.len() * width];
+            let mut row = vec![f32::INFINITY; width];
+            for sum in (0..=2 * pricer.levels).rev() {
+                for (picked, peak) in pricer.wave(sum) {
+                    pricer.completion(&dense, &prices, picked, peak, &mut row);
+                    let state = pricer.state(picked, peak);
+                    dense[state * width..(state + 1) * width].copy_from_slice(&row);
+                    if marked[state] {
+                        for node in 1..=pricer.services {
+                            if let Some((p, q)) = pricer.next(node, picked, peak) {
+                                assert!(marked[pricer.state(p, q)]);
+                            }
+                        }
+                    }
+                }
+            }
+            let serial = pricer.completions(&prices, 1, None).unwrap();
+            let parallel = pricer.completions(&prices, 2, None).unwrap();
+            for (state, &reachable) in marked.iter().enumerate() {
+                let row = state * width..(state + 1) * width;
+                for (s, (p, dense)) in serial[row.clone()]
+                    .iter()
+                    .zip(parallel[row.clone()].iter().zip(&dense[row]))
+                {
+                    assert_eq!(s.to_bits(), p.to_bits());
+                    if reachable {
+                        assert_eq!(s.to_bits(), dense.to_bits());
+                    } else {
+                        assert_eq!(*s, f32::INFINITY);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn last_node_and_column_limits_preserve_coverage_flags() {
+        let inst = Instance::new(1, vec![1, 1], vec![1, 1], vec![vec![0; 3]; 3]).unwrap();
+        let pricer = Pricer::new(&inst).unwrap();
+        for workers in [1, 2] {
+            for prices in [[10., 1., 0., 0.], [1., 1., 0., 0.]] {
+                for limit in 1..=7 {
+                    let r = pricer
+                        .price(&prices, 0., limit, 100, workers, None)
+                        .unwrap();
+                    assert!(r.complete);
+                    assert_eq!(r.routes.len(), limit.min(6));
+                    assert_eq!(r.truncated, limit < 6);
+                }
+                for nodes in 0..=10 {
+                    let r = pricer
+                        .price(&prices, 0., 100, nodes, workers, None)
+                        .unwrap();
+                    if r.complete {
+                        assert_eq!(r.routes.len(), 6);
+                    }
+                    if nodes == 3 {
+                        assert!(!r.complete);
+                    }
+                }
+                let all = pricer.price(&prices, 0., 100, 100, workers, None).unwrap();
+                let exact = (1..100)
+                    .find(|&n| {
+                        pricer
+                            .price(&prices, 0., 100, n, workers, None)
+                            .unwrap()
+                            .complete
+                    })
+                    .unwrap();
+                assert_eq!(
+                    pricer
+                        .price(&prices, 0., 100, exact, workers, None)
+                        .unwrap()
+                        .routes,
+                    all.routes
+                );
             }
         }
     }

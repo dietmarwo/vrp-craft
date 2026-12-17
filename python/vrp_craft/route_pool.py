@@ -246,38 +246,58 @@ class _NeighborhoodTimeout(Exception):
 
 def _repartition(costs, masks, candidates, target, slots, warm, deadline):
     by_service = defaultdict(list)
+    # Every chosen column covers at least one service. When there are at
+    # least as many slots as services, this bound cannot reject any state.
+    use_cover_bound = slots < target.bit_count()
+    max_services = 0
     for index in candidates:
         if time.monotonic() >= deadline:
             return warm
-        for service in _service_bits(masks[index]):
+        mask = masks[index]
+        if use_cover_bound:
+            max_services = max(max_services, mask.bit_count())
+        for service in _service_bits(mask):
             by_service[service].append(index)
 
+    # Cache only the winning column. Trace the chosen cover before clearing the cache.
     @cache
     def best(uncovered, remaining):
         if time.monotonic() >= deadline:
             raise _NeighborhoodTimeout
         if not uncovered:
-            return 0, ()
-        if not remaining:
-            return math.inf, ()
-        result = math.inf, ()
+            return 0, None
+        if not remaining or (
+            use_cover_bound and uncovered.bit_count() > max_services * remaining
+        ):
+            return math.inf, None
+        result = math.inf, None
         for offset, index in enumerate(by_service[uncovered & -uncovered]):
             if offset % 64 == 0 and time.monotonic() >= deadline:
                 raise _NeighborhoodTimeout
             if masks[index] & uncovered != masks[index]:
                 continue
-            tail, selected = best(uncovered ^ masks[index], remaining - 1)
+            tail, _ = best(uncovered ^ masks[index], remaining - 1)
             if costs[index] + tail < result[0]:
-                result = costs[index] + tail, (index,) + selected
+                result = costs[index] + tail, index
         return result
 
     try:
-        _, selected = best(target, slots)
+        selected = []
+        uncovered, remaining = target, slots
+        while uncovered:
+            if time.monotonic() >= deadline:
+                return warm
+            _, index = best(uncovered, remaining)
+            if index is None:
+                return warm
+            selected.append(index)
+            uncovered ^= masks[index]
+            remaining -= 1
     except (_NeighborhoodTimeout, RecursionError):
         return warm
     finally:
         best.cache_clear()
-    return list(selected) if selected and _cost(costs, selected) < _cost(costs, warm) else warm
+    return selected if selected and _cost(costs, selected) < _cost(costs, warm) else warm
 
 
 def _neighborhoods(costs, masks, warm, max_routes, deadline, rng, stats):

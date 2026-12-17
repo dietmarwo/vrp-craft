@@ -1,4 +1,4 @@
-use super::model::route_cost_capped;
+use super::model::protected_load;
 use super::*;
 
 pub(super) const MAX_TASKS: usize = 12;
@@ -11,6 +11,8 @@ struct Prefix {
     vertex: usize,
     clock: i64,
     nominal: i64,
+    protected: Option<i64>,
+    travel_cost: Option<i64>,
 }
 
 impl Prefix {
@@ -31,21 +33,23 @@ impl Prefix {
 struct Enumeration<'a> {
     problem: &'a Problem,
     vehicle_index: usize,
+    eligible: u64,
     budget: &'a mut Budget,
     columns: &'a mut Columns,
+    loads: &'a mut [Option<Option<i64>>],
+    prune_protected_load: bool,
 }
 
 impl Enumeration<'_> {
     fn run(&mut self, prefix: Prefix, route: &mut Route) -> bool {
         let p = self.problem;
         let vehicle = &p.vehicles[self.vehicle_index];
-        for (task_index, task) in p.tasks.iter().enumerate() {
+        let mut unvisited = self.eligible & !prefix.mask;
+        while unvisited != 0 {
+            let task_index = unvisited.trailing_zeros() as usize;
+            unvisited &= unvisited - 1;
             let bit = 1 << task_index;
-            if prefix.mask & bit != 0
-                || !(task.eligible.is_empty() || task.eligible.contains(&self.vehicle_index))
-            {
-                continue;
-            }
+            let task = &p.tasks[task_index];
             let Some(nominal) = prefix.nominal.checked_add(task.demand) else {
                 continue;
             };
@@ -59,19 +63,36 @@ impl Enumeration<'_> {
                 let Some(clock) = prefix.extend(p, task, mode, vehicle.end) else {
                     continue;
                 };
-                let next = Prefix {
+                let mut next = Prefix {
                     mask: prefix.mask | bit,
                     vertex: mode.exit,
                     clock,
                     nominal,
+                    protected: Some(nominal),
+                    travel_cost: if vehicle.rate == 0 {
+                        Some(0)
+                    } else {
+                        prefix
+                            .travel_cost
+                            .and_then(|cost| cost.checked_add(p.cost[prefix.vertex][mode.entry]))
+                            .and_then(|cost| cost.checked_add(mode.cost))
+                    },
                 };
                 route.push(Visit {
                     task: task_index,
                     mode: mode_index,
                 });
+                if let Some(cached) = self.loads.get_mut(next.mask as usize) {
+                    next.protected =
+                        *cached.get_or_insert_with(|| protected_load(p, route, nominal));
+                }
                 self.record(next, route);
                 // A nonmetric return leg can become reachable or shorter after more service.
-                let complete = self.run(next, route);
+                // Validated demands, deviations and scenario loads are nonnegative.
+                // Neither an overloaded protected load nor its overflow can recover.
+                let complete = (self.prune_protected_load
+                    && next.protected.is_none_or(|load| load > vehicle.capacity))
+                    || self.run(next, route);
                 route.pop();
                 if !complete {
                     return false;
@@ -88,14 +109,25 @@ impl Enumeration<'_> {
         if travel < 0 || travel > vehicle.end - prefix.clock {
             return;
         }
-        if let Some(cost) = route_cost_capped(p, self.vehicle_index, route) {
-            if self
-                .columns
-                .get(&prefix.mask)
-                .is_none_or(|old| cost < old.0)
-            {
-                self.columns.insert(prefix.mask, (cost, route.to_vec()));
-            }
+        if prefix.protected.is_none_or(|load| load > vehicle.capacity) {
+            return;
+        }
+        let cost = if vehicle.rate == 0 {
+            vehicle.fixed as u64
+        } else {
+            prefix
+                .travel_cost
+                .and_then(|cost| cost.checked_add(p.cost[prefix.vertex][vehicle.depot]))
+                .and_then(|cost| cost.checked_mul(vehicle.rate))
+                .and_then(|cost| cost.checked_add(vehicle.fixed))
+                .map_or(COST_OVERFLOW, |cost| cost as u64)
+        };
+        if self
+            .columns
+            .get(&prefix.mask)
+            .is_none_or(|old| cost < old.0)
+        {
+            self.columns.insert(prefix.mask, (cost, route.to_vec()));
         }
     }
 }
@@ -221,23 +253,49 @@ impl Master {
     }
 }
 
-pub(super) fn exact(p: &Problem, budget: &mut Budget, best: &mut Best) -> Result<bool, String> {
+pub(super) fn exact(
+    p: &Problem,
+    budget: &mut Budget,
+    best: &mut Best,
+    prove: bool,
+) -> Result<bool, String> {
     if p.tasks.len() > MAX_TASKS || p.vehicles.len() > MAX_VEHICLES {
         return Err("rich exact solver supports up to 12 tasks and 64 vehicles".to_owned());
     }
     let mut master = Master::new(p.tasks.len());
+    // Protected load depends only on the served task set, so all vehicles
+    // and orientations can share the subset results.
+    let mut loads = match p.uncertainty {
+        Uncertainty::Nominal | Uncertainty::Budgeted { gamma: 0, .. } => Vec::new(),
+        _ => vec![None; 1 << p.tasks.len()],
+    };
+    // Keep the bounded heuristic's established work order.
+    let prune_protected_load = prove && !loads.is_empty();
     for (v, vehicle) in p.vehicles.iter().enumerate() {
         let mut routes = Enumeration {
             problem: p,
             vehicle_index: v,
+            eligible: {
+                p.tasks.iter().enumerate().fold(0, |mask, (index, task)| {
+                    if task.eligible.is_empty() || task.eligible.contains(&v) {
+                        mask | (1 << index)
+                    } else {
+                        mask
+                    }
+                })
+            },
             budget,
             columns: &mut best.pool[v],
+            loads: &mut loads,
+            prune_protected_load,
         };
         let prefix = Prefix {
             mask: 0,
             vertex: vehicle.depot,
             clock: vehicle.start,
             nominal: 0,
+            protected: Some(0),
+            travel_cost: Some(0),
         };
         if !routes.run(prefix, &mut Route::with_capacity(p.tasks.len())) {
             if let Some((cost, route)) = best.pool[v].get(&(master.full as u64)) {
@@ -326,10 +384,31 @@ mod tests {
             let mut budget = Budget::new(&Options::default());
             let mut best = Best::new(&p);
 
-            assert!(exact(&p, &mut budget, &mut best).unwrap());
+            assert!(exact(&p, &mut budget, &mut best, true).unwrap());
             assert_eq!(best.plan, Some(vec![vec![visit(0), visit(1)]]));
             assert_eq!(best.cost, Some(3));
         }
+    }
+
+    #[test]
+    fn robust_prefix_pruning_preserves_the_proof_and_reduces_work() {
+        let p = Problem {
+            cost: vec![vec![0]],
+            time: vec![vec![0]],
+            tasks: vec![point(0); 4],
+            vehicles: vec![vehicle(0, 5, 1), vehicle(0, 6, 1)],
+            uncertainty: Uncertainty::Scenarios(vec![vec![2, 3, 2, 3], vec![2, 2, 3, 3]]),
+        };
+        validate(&p).unwrap();
+        let mut exhaustive_budget = Budget::new(&Options::default());
+        let mut exhaustive = Best::new(&p);
+        assert!(exact(&p, &mut exhaustive_budget, &mut exhaustive, false).unwrap());
+        let mut pruned_budget = Budget::new(&Options::default());
+        let mut pruned = Best::new(&p);
+        assert!(exact(&p, &mut pruned_budget, &mut pruned, true).unwrap());
+        assert_eq!(pruned.cost, Some(2));
+        assert_eq!(pruned.plan, exhaustive.plan);
+        assert!(pruned_budget.used() < exhaustive_budget.used());
     }
 
     #[test]
@@ -370,7 +449,7 @@ mod tests {
         let mut options = Options::default();
         let mut budget = Budget::new(&options);
         let mut best = Best::new(&p);
-        assert!(exact(&p, &mut budget, &mut best).unwrap());
+        assert!(exact(&p, &mut budget, &mut best, true).unwrap());
         let work = budget.used();
 
         for (max_work, complete) in [(work - 1, false), (work, true)] {
@@ -378,7 +457,7 @@ mod tests {
             let mut budget = Budget::new(&options);
             let mut best = Best::new(&p);
             assert!(best.consider(&p, &warm));
-            assert_eq!(exact(&p, &mut budget, &mut best).unwrap(), complete);
+            assert_eq!(exact(&p, &mut budget, &mut best, true).unwrap(), complete);
             assert_eq!(best.plan.as_ref(), Some(&warm));
             assert_eq!(budget.used(), max_work);
         }
@@ -401,7 +480,7 @@ mod tests {
         let mut budget = Budget::new(&Options::default());
         let mut best = Best::new(&p);
 
-        assert!(exact(&p, &mut budget, &mut best).unwrap());
+        assert!(exact(&p, &mut budget, &mut best, true).unwrap());
         assert_eq!(best.cost, Some(1));
         assert_eq!(best.plan.unwrap()[0][0].mode, 1);
     }
@@ -418,14 +497,14 @@ mod tests {
         validate(&p).unwrap();
         let mut budget = Budget::new(&Options::default());
         let mut best = Best::new(&p);
-        assert!(exact(&p, &mut budget, &mut best)
+        assert!(exact(&p, &mut budget, &mut best, true)
             .unwrap_err()
             .contains("overflow"));
 
         p.vehicles[1].fixed = 0;
         let mut budget = Budget::new(&Options::default());
         let mut best = Best::new(&p);
-        assert!(exact(&p, &mut budget, &mut best).unwrap());
+        assert!(exact(&p, &mut budget, &mut best, true).unwrap());
         assert_eq!(best.cost, Some(i64::MAX));
     }
 }
