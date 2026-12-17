@@ -88,7 +88,7 @@ impl Enumeration<'_, '_> {
             let total = committed + prefix.travel + final_leg;
             if total.is_finite() && total < self.upper - EPS {
                 let route = Route::new(problem, self.prefix.clone());
-                if self.search.check(&route).is_some() {
+                if self.search.feasible(&route) {
                     self.completed.push(std::mem::take(&mut self.prefix));
                     if all_delivered {
                         self.upper = total;

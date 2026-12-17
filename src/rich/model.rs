@@ -197,10 +197,38 @@ impl fmt::Display for RouteError {
     }
 }
 
-fn route_load(p: &Problem, route: &[Visit], nominal: i64) -> Result<i64, RouteError> {
+#[derive(Clone, Copy)]
+pub(super) struct ScenarioDelta<'a> {
+    pub totals: &'a [i64],
+    pub removed: Option<usize>,
+    pub added: Option<usize>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum LoadDelta<'a> {
+    Scenarios(ScenarioDelta<'a>),
+    Budgeted { protected_deviation: i128 },
+}
+
+fn route_load(
+    p: &Problem,
+    route: &[Visit],
+    nominal: i64,
+    delta: Option<LoadDelta<'_>>,
+) -> Result<i64, RouteError> {
     let add = |total: i64, quantity| total.checked_add(quantity).ok_or(RouteError::LoadOverflow);
     match &p.uncertainty {
         Uncertainty::Nominal | Uncertainty::Budgeted { gamma: 0, .. } => Ok(nominal),
+        Uncertainty::Budgeted { .. } if matches!(delta, Some(LoadDelta::Budgeted { .. })) => {
+            let Some(LoadDelta::Budgeted {
+                protected_deviation,
+            }) = delta
+            else {
+                unreachable!()
+            };
+            i64::try_from(i128::from(nominal) + protected_deviation)
+                .map_err(|_| RouteError::LoadOverflow)
+        }
         Uncertainty::Budgeted { gamma, deviations } if *gamma >= route.len() => route
             .iter()
             .try_fold(nominal, |total, visit| add(total, deviations[visit.task])),
@@ -218,10 +246,17 @@ fn route_load(p: &Problem, route: &[Visit], nominal: i64) -> Result<i64, RouteEr
         }
         Uncertainty::Scenarios(scenarios) => {
             let mut load = nominal;
-            for scenario in scenarios {
-                let total = route
-                    .iter()
-                    .try_fold(0, |total, visit| add(total, scenario[visit.task]))?;
+            for (index, scenario) in scenarios.iter().enumerate() {
+                let total = if let Some(LoadDelta::Scenarios(delta)) = delta {
+                    let old = delta.totals[index];
+                    let removed = delta.removed.map_or(0, |task| scenario[task]);
+                    let added = delta.added.map_or(0, |task| scenario[task]);
+                    add(old - removed, added)?
+                } else {
+                    route
+                        .iter()
+                        .try_fold(0, |total, visit| add(total, scenario[visit.task]))?
+                };
                 load = load.max(total);
             }
             Ok(load)
@@ -233,6 +268,7 @@ fn evaluate<const STOPS: bool>(
     p: &Problem,
     v: usize,
     route: &[Visit],
+    delta: Option<LoadDelta<'_>>,
 ) -> Result<RouteInfo, RouteError> {
     let vehicle = p.vehicles.get(v).ok_or(RouteError::Vehicle(v))?;
     let mut info = RouteInfo {
@@ -310,7 +346,7 @@ fn evaluate<const STOPS: bool>(
     if info.finish > vehicle.end {
         return Err(RouteError::Shift);
     }
-    info.load = route_load(p, route, info.nominal)?;
+    info.load = route_load(p, route, info.nominal, delta)?;
     if info.load > vehicle.capacity {
         return Err(RouteError::Capacity);
     }
@@ -340,21 +376,24 @@ pub fn evaluate_route(p: &Problem, v: usize, route: &[Visit]) -> Result<RouteInf
             return Err(format!("task {} is visited more than once", visit.task));
         }
     }
-    evaluate::<true>(p, v, route).map_err(|err| err.to_string())
+    evaluate::<true>(p, v, route, None).map_err(|err| err.to_string())
 }
 
 /// Evaluate an internal candidate from a validated instance with unique task visits.
-pub(super) fn route_cost(p: &Problem, v: usize, route: &[Visit]) -> Option<i64> {
-    evaluate::<false>(p, v, route).ok().map(|info| info.cost)
+pub(super) fn route_cost_with_delta(
+    p: &Problem,
+    v: usize,
+    route: &[Visit],
+    delta: Option<LoadDelta<'_>>,
+) -> Option<i64> {
+    evaluate::<false>(p, v, route, delta)
+        .ok()
+        .map(|info| info.cost)
 }
 
-/// Preserve feasible overflow routes for exact search using a capped objective.
-pub(super) fn route_cost_capped(p: &Problem, v: usize, route: &[Visit]) -> Option<u64> {
-    match evaluate::<false>(p, v, route) {
-        Ok(info) => Some(info.cost as u64),
-        Err(RouteError::CostOverflow) => Some(i64::MAX as u64 + 1),
-        Err(_) => None,
-    }
+/// Protected load of an exact-search prefix whose nominal load was checked.
+pub(super) fn protected_load(p: &Problem, route: &[Visit], nominal: i64) -> Option<i64> {
+    route_load(p, route, nominal, None).ok()
 }
 
 /// Check a full plan for exact task coverage, feasible routes and total cost.
@@ -384,7 +423,8 @@ pub(super) fn check_validated(p: &Problem, plan: &[Route]) -> Result<Audit, Stri
             }
             *covered = true;
         }
-        let info = evaluate::<true>(p, v, route).map_err(|err| format!("vehicle {v}: {err}"))?;
+        let info =
+            evaluate::<true>(p, v, route, None).map_err(|err| format!("vehicle {v}: {err}"))?;
         cost = cost.checked_add(info.cost).ok_or("plan cost overflow")?;
         routes.push(info);
     }
@@ -462,7 +502,10 @@ mod tests {
                 stops: vec![],
             }
         );
-        assert_eq!(route_cost(&p, 0, &plan[0]), Some(audit.cost));
+        assert_eq!(
+            route_cost_with_delta(&p, 0, &plan[0], None),
+            Some(audit.cost)
+        );
         assert!(evaluate_route(&p, 1, &plan[0]).is_err());
         assert!(check(&p, &[vec![visit(0)]]).is_err());
         assert!(check(&p, &[vec![], vec![]]).is_err());
@@ -516,7 +559,7 @@ mod tests {
             assert_eq!(info.load, load);
         }
         p.vehicles[0].capacity = 17;
-        assert_eq!(route_cost(&p, 0, &route), None);
+        assert_eq!(route_cost_with_delta(&p, 0, &route, None), None);
 
         p.uncertainty = Uncertainty::Scenarios(vec![vec![0, 3, 90, 0], vec![2, 10, 90, 5]]);
         assert_eq!(evaluate_route(&p, 0, &route).unwrap().load, 17);
@@ -532,6 +575,39 @@ mod tests {
     }
 
     #[test]
+    fn scenario_delta_preserves_the_nominal_floor_and_load_overflow() {
+        let mut p = problem();
+        p.tasks = vec![p.tasks[0].clone(); 3];
+        p.uncertainty = Uncertainty::Scenarios(vec![vec![i64::MAX, 1, 0]; 32]);
+        let totals = [i64::MAX; 32];
+        let addition = ScenarioDelta {
+            totals: &totals,
+            removed: None,
+            added: Some(1),
+        };
+        let both = [visit(0), visit(1)];
+        assert!(matches!(
+            route_load(&p, &both, 2, Some(LoadDelta::Scenarios(addition))),
+            Err(RouteError::LoadOverflow)
+        ));
+        assert!(matches!(
+            route_load(&p, &both, 2, None),
+            Err(RouteError::LoadOverflow)
+        ));
+
+        let replacement = ScenarioDelta {
+            totals: &totals,
+            removed: Some(0),
+            added: Some(2),
+        };
+        assert_eq!(
+            route_load(&p, &[visit(2)], 2, Some(LoadDelta::Scenarios(replacement))).unwrap(),
+            2
+        );
+        assert_eq!(route_load(&p, &[visit(2)], 2, None).unwrap(), 2);
+    }
+
+    #[test]
     fn check_rejects_overflow_and_preserves_zero_rate() {
         let mut p = problem();
         let route = [visit(0)];
@@ -539,9 +615,15 @@ mod tests {
         assert!(evaluate_route(&p, 0, &route)
             .unwrap_err()
             .contains("cost overflow"));
-        assert_eq!(route_cost_capped(&p, 0, &route), Some(i64::MAX as u64 + 1));
+        assert!(matches!(
+            evaluate::<false>(&p, 0, &route, None),
+            Err(RouteError::CostOverflow)
+        ));
         p.vehicles[0].capacity = 1;
-        assert_eq!(route_cost_capped(&p, 0, &route), None);
+        assert!(matches!(
+            evaluate::<false>(&p, 0, &route, None),
+            Err(RouteError::Capacity)
+        ));
         p.vehicles[0].capacity = 2;
         p.vehicles[0].rate = 0;
         assert_eq!(evaluate_route(&p, 0, &route).unwrap().cost, 11);

@@ -1,4 +1,4 @@
-use super::model::route_cost;
+use super::model::{route_cost_with_delta, LoadDelta, ScenarioDelta};
 use super::*;
 
 const ATTEMPTS: usize = 24;
@@ -17,6 +17,10 @@ pub(super) fn heuristic(
     if budget.stopped() || p.tasks.is_empty() {
         return;
     }
+    let time_cache = p
+        .tasks
+        .windows(2)
+        .any(|tasks| (tasks[0].open, tasks[0].close) != (tasks[1].open, tasks[1].close));
     let mut random = Random(seed);
     let mut order: Vec<_> = (0..p.tasks.len()).collect();
     order.sort_unstable_by_key(|&id| {
@@ -31,7 +35,7 @@ pub(super) fn heuristic(
 
     if let Some(plan) = best.plan.clone() {
         let work = (budget.remaining_work() / 2).max(1);
-        let mut scan = Scan::new(p, budget, best, work);
+        let mut scan = Scan::new(p, budget, best, work, time_cache);
         if let Ok(mut state) = State::load(plan, &mut scan) {
             improve(&mut state, &mut scan);
         }
@@ -57,9 +61,9 @@ pub(super) fn heuristic(
         }
         spent = budget.used();
         let mut pending = order.clone();
-        let mut state = State::empty(p.vehicles.len());
+        let mut state = State::empty(p, time_cache);
         let work = budget.remaining_work();
-        let mut scan = Scan::new(p, budget, best, work);
+        let mut scan = Scan::new(p, budget, best, work, time_cache);
         if attempt % 3 == 0 {
             if let Some(plan) = scan.best.plan.clone() {
                 random.shuffle(&mut pending);
@@ -80,7 +84,7 @@ pub(super) fn heuristic(
         }
         scan.best.consider(p, &state.plan);
         let work = (budget.remaining_work() / 2).max(1);
-        let mut scan = Scan::new(p, budget, best, work);
+        let mut scan = Scan::new(p, budget, best, work, time_cache);
         improve(&mut state, &mut scan);
     }
 }
@@ -110,24 +114,45 @@ struct Scan<'a> {
     budget: &'a mut Budget,
     best: &'a mut Best,
     end: u64,
+    time_cache: bool,
 }
 
 impl<'a> Scan<'a> {
-    fn new(problem: &'a Problem, budget: &'a mut Budget, best: &'a mut Best, work: u64) -> Self {
+    fn new(
+        problem: &'a Problem,
+        budget: &'a mut Budget,
+        best: &'a mut Best,
+        work: u64,
+        time_cache: bool,
+    ) -> Self {
         let end = budget.used().saturating_add(work);
         Self {
             problem,
             budget,
             best,
             end,
+            time_cache,
         }
     }
 
     fn evaluate(&mut self, vehicle: usize, route: &[Visit]) -> Result<Option<i64>, Halt> {
+        self.evaluate_candidate(vehicle, route, true, None)
+    }
+
+    fn evaluate_candidate(
+        &mut self,
+        vehicle: usize,
+        route: &[Visit],
+        time_feasible: bool,
+        delta: Option<LoadDelta<'_>>,
+    ) -> Result<Option<i64>, Halt> {
         if self.budget.used() >= self.end || !self.budget.tick() {
             return Err(Halt);
         }
-        let cost = route_cost(self.problem, vehicle, route);
+        if !time_feasible {
+            return Ok(None);
+        }
+        let cost = route_cost_with_delta(self.problem, vehicle, route, delta);
         if let Some(cost) = cost {
             self.best.remember(vehicle, route, cost);
         }
@@ -145,14 +170,155 @@ impl<'a> Scan<'a> {
 struct State {
     plan: Plan,
     costs: Vec<i64>,
+    scenarios: Option<Vec<Vec<i64>>>,
+    times: Option<Vec<SectionTimes>>,
+    deviations: Option<(usize, Vec<Deviations>)>,
+}
+
+#[derive(Default)]
+struct Deviations {
+    ordered: Vec<i64>,
+    sums: Vec<i128>,
+}
+
+impl Deviations {
+    fn refresh(&mut self, route: &[Visit], deviations: &[i64]) {
+        self.ordered.clear();
+        self.ordered
+            .extend(route.iter().map(|visit| deviations[visit.task]));
+        self.ordered.sort_unstable_by(|left, right| right.cmp(left));
+        self.sums.clear();
+        self.sums.push(0);
+        for &deviation in &self.ordered {
+            self.sums
+                .push(self.sums.last().unwrap() + i128::from(deviation));
+        }
+    }
+
+    fn after(&self, gamma: usize, removed: Option<i64>, added: Option<i64>) -> i128 {
+        let len = self.ordered.len() - usize::from(removed.is_some());
+        let count = gamma.min(len);
+        let removal = removed.map(|value| self.ordered.partition_point(|&other| other > value));
+        debug_assert!(removal.is_none_or(|rank| rank < self.ordered.len()));
+        let top_without = |count| {
+            if removal.is_some_and(|rank| rank < count) {
+                self.sums[count + 1] - i128::from(removed.unwrap())
+            } else {
+                self.sums[count]
+            }
+        };
+        if let Some(added) = added {
+            let keep = gamma.saturating_sub(1).min(len);
+            top_without(count).max(top_without(keep) + i128::from(added))
+        } else {
+            top_without(count)
+        }
+    }
 }
 
 impl State {
-    fn empty(vehicles: usize) -> Self {
-        Self {
-            plan: vec![Vec::new(); vehicles],
-            costs: vec![0; vehicles],
+    fn empty(problem: &Problem, time_cache: bool) -> Self {
+        let vehicles = problem.vehicles.len();
+        Self::with_costs(
+            vec![Vec::new(); vehicles],
+            vec![0; vehicles],
+            problem,
+            time_cache,
+        )
+    }
+
+    fn with_costs(plan: Plan, costs: Vec<i64>, problem: &Problem, time_cache: bool) -> Self {
+        let scenarios = match &problem.uncertainty {
+            Uncertainty::Scenarios(loads) if loads.len() >= 32 => {
+                Some(vec![vec![0; loads.len()]; plan.len()])
+            }
+            _ => None,
+        };
+        let times = time_cache.then(|| {
+            plan.iter()
+                .enumerate()
+                .map(|(vehicle, route)| SectionTimes::new(problem, vehicle, route))
+                .collect()
+        });
+        let deviations = match &problem.uncertainty {
+            Uncertainty::Budgeted { gamma, .. } if *gamma > 1 && *gamma < problem.tasks.len() => {
+                Some((
+                    *gamma,
+                    (0..plan.len()).map(|_| Deviations::default()).collect(),
+                ))
+            }
+            _ => None,
+        };
+        let mut state = Self {
+            plan,
+            costs,
+            scenarios,
+            times,
+            deviations,
+        };
+        if state.scenarios.is_some() || state.deviations.is_some() {
+            for vehicle in 0..state.plan.len() {
+                state.refresh_load(vehicle, problem);
+            }
         }
+        state
+    }
+
+    fn refresh(&mut self, vehicle: usize, problem: &Problem) {
+        self.refresh_load(vehicle, problem);
+        if let Some(times) = &mut self.times {
+            times[vehicle].update(problem, vehicle, &self.plan[vehicle]);
+        }
+    }
+
+    fn refresh_load(&mut self, vehicle: usize, problem: &Problem) {
+        if let (Some((_, cache)), Uncertainty::Budgeted { deviations, .. }) =
+            (&mut self.deviations, &problem.uncertainty)
+        {
+            cache[vehicle].refresh(&self.plan[vehicle], deviations);
+        }
+        if let (Some(totals), Uncertainty::Scenarios(loads)) =
+            (&mut self.scenarios, &problem.uncertainty)
+        {
+            // Only accepted routes enter State, so every nonnegative sum
+            // fits in i64 and is at most the vehicle's capacity.
+            for (total, scenario) in totals[vehicle].iter_mut().zip(loads) {
+                *total = self.plan[vehicle]
+                    .iter()
+                    .map(|visit| scenario[visit.task])
+                    .sum();
+            }
+        }
+    }
+
+    fn delta(
+        &self,
+        problem: &Problem,
+        vehicle: usize,
+        removed: Option<usize>,
+        added: Option<usize>,
+    ) -> Option<LoadDelta<'_>> {
+        if let (Some((gamma, cache)), Uncertainty::Budgeted { deviations, .. }) =
+            (&self.deviations, &problem.uncertainty)
+        {
+            let len = self.plan[vehicle].len() - usize::from(removed.is_some())
+                + usize::from(added.is_some());
+            if len > *gamma {
+                return Some(LoadDelta::Budgeted {
+                    protected_deviation: cache[vehicle].after(
+                        *gamma,
+                        removed.map(|task| deviations[task]),
+                        added.map(|task| deviations[task]),
+                    ),
+                });
+            }
+        }
+        let totals = &self.scenarios.as_ref()?[vehicle];
+        Some(LoadDelta::Scenarios(ScenarioDelta {
+            totals,
+            removed,
+            added,
+        }))
     }
 
     fn load(plan: Plan, scan: &mut Scan<'_>) -> Result<Self, Halt> {
@@ -164,10 +330,10 @@ impl State {
         {
             costs[vehicle] = scan.evaluate(vehicle, route)?.ok_or(Halt)?;
         }
-        Ok(Self { plan, costs })
+        Ok(Self::with_costs(plan, costs, scan.problem, scan.time_cache))
     }
 
-    fn insert(&mut self, task: usize, insertion: Insertion) {
+    fn insert(&mut self, task: usize, insertion: Insertion, problem: &Problem) {
         self.plan[insertion.vehicle].insert(
             insertion.position,
             Visit {
@@ -176,6 +342,7 @@ impl State {
             },
         );
         self.costs[insertion.vehicle] = insertion.cost;
+        self.refresh(insertion.vehicle, problem);
     }
 
     fn remove(mut plan: Plan, pending: &mut Vec<usize>, scan: &mut Scan<'_>) -> Result<Self, Halt> {
@@ -194,7 +361,7 @@ impl State {
                 None => pending.extend(route.drain(..).map(|visit| visit.task)),
             }
         }
-        Ok(Self { plan, costs })
+        Ok(Self::with_costs(plan, costs, scan.problem, scan.time_cache))
     }
 }
 
@@ -256,12 +423,18 @@ fn insertions(
     };
     for index in 0..count {
         let vehicle = data.eligible.get(index).copied().unwrap_or(index);
-        let mut route = state.plan[vehicle].clone();
+        let original = &state.plan[vehicle];
+        let times = state.times.as_ref().map(|times| &times[vehicle]);
+        let mut route = original.clone();
+        let delta = state.delta(scan.problem, vehicle, None, Some(task));
         for position in 0..=route.len() {
             route.insert(position, Visit { task, mode: 0 });
             for mode in 0..data.modes.len() {
                 route[position].mode = mode;
-                if let Some(cost) = scan.evaluate(vehicle, &route)? {
+                let feasible = times.as_ref().is_none_or(|times| {
+                    times.insert(scan.problem, vehicle, position, route[position])
+                });
+                if let Some(cost) = scan.evaluate_candidate(vehicle, &route, feasible, delta)? {
                     choices.add(Insertion {
                         delta: i128::from(cost) - i128::from(state.costs[vehicle]),
                         vehicle,
@@ -304,7 +477,7 @@ fn construct(
             }
         }
         if let Some((index, _, insertion)) = selected {
-            state.insert(pending.remove(index), insertion);
+            state.insert(pending.remove(index), insertion, scan.problem);
         } else if !interrupted {
             // Limit this repair so later constructions can still try a different order.
             let end = scan.end;
@@ -342,19 +515,23 @@ fn eject_and_insert(
                     route.insert(position, visit);
                     for mode in 0..p.tasks[task].modes.len() {
                         route[position].mode = mode;
-                        let Some(cost) = scan.evaluate(vehicle, &route)? else {
+                        let delta = state.delta(scan.problem, vehicle, Some(evicted), Some(task));
+                        let Some(cost) = scan.evaluate_candidate(vehicle, &route, true, delta)?
+                        else {
                             continue;
                         };
                         let original = std::mem::replace(&mut state.plan[vehicle], route);
                         let old_cost = std::mem::replace(&mut state.costs[vehicle], cost);
+                        state.refresh(vehicle, p);
                         let mut choices = Choices::default();
                         let reinsertion = insertions(state, evicted, scan, &mut choices);
                         if let Some(insertion) = choices.first {
-                            state.insert(evicted, insertion);
+                            state.insert(evicted, insertion, p);
                             return Ok(Some(index));
                         }
                         route = std::mem::replace(&mut state.plan[vehicle], original);
                         state.costs[vehicle] = old_cost;
+                        state.refresh(vehicle, p);
                         reinsertion?;
                     }
                     route.remove(position);
@@ -372,9 +549,10 @@ struct UpdatedRoute {
 }
 
 impl UpdatedRoute {
-    fn apply(self, state: &mut State) {
+    fn apply(self, state: &mut State, problem: &Problem) {
         state.plan[self.vehicle] = self.route;
         state.costs[self.vehicle] = self.cost;
+        state.refresh(self.vehicle, problem);
     }
 }
 
@@ -393,13 +571,38 @@ impl Improvement {
         route: &[Visit],
         second: Option<(usize, &[Visit])>,
     ) -> Result<(), Halt> {
-        let Some(cost) = scan.evaluate(vehicle, route)? else {
+        let first_delta = state.delta(scan.problem, vehicle, None, None);
+        self.consider_timed(
+            state,
+            scan,
+            vehicle,
+            route,
+            second,
+            (true, true),
+            (first_delta, None),
+        )
+    }
+
+    fn consider_timed(
+        &mut self,
+        state: &State,
+        scan: &mut Scan<'_>,
+        vehicle: usize,
+        route: &[Visit],
+        second: Option<(usize, &[Visit])>,
+        time_feasible: (bool, bool),
+        delta_loads: (Option<LoadDelta<'_>>, Option<LoadDelta<'_>>),
+    ) -> Result<(), Halt> {
+        let Some(cost) = scan.evaluate_candidate(vehicle, route, time_feasible.0, delta_loads.0)?
+        else {
             return Ok(());
         };
         let mut delta = i128::from(cost) - i128::from(state.costs[vehicle]);
         let mut second_cost = 0;
         if let Some((other, other_route)) = second {
-            let Some(cost) = scan.evaluate(other, other_route)? else {
+            let Some(cost) =
+                scan.evaluate_candidate(other, other_route, time_feasible.1, delta_loads.1)?
+            else {
                 return Ok(());
             };
             second_cost = cost;
@@ -431,9 +634,9 @@ fn improve(state: &mut State, scan: &mut Scan<'_>) {
         let Some((first, second)) = best.routes else {
             return;
         };
-        first.apply(state);
+        first.apply(state, scan.problem);
         if let Some(second) = second {
-            second.apply(state);
+            second.apply(state, scan.problem);
         }
         scan.best.consider(scan.problem, &state.plan);
         if !completed {
@@ -498,22 +701,154 @@ fn can_serve(p: &Problem, vehicle: usize, visit: Visit) -> bool {
     eligible.is_empty() || eligible.contains(&vehicle)
 }
 
+/// Time feasibility of an unchanged prefix or suffix. The two are
+/// independent because travel times may be directed and nonmetric.
+struct SectionTimes {
+    sections: Vec<Boundary>,
+}
+
+#[derive(Clone, Copy)]
+struct Boundary {
+    departure: Option<i64>,
+    from: usize,
+    latest: Option<i64>,
+    to: usize,
+}
+
+impl SectionTimes {
+    fn new(p: &Problem, vehicle: usize, route: &[Visit]) -> Self {
+        let mut times = Self {
+            sections: Vec::new(),
+        };
+        times.update(p, vehicle, route);
+        times
+    }
+
+    fn update(&mut self, p: &Problem, vehicle: usize, route: &[Visit]) {
+        let v = &p.vehicles[vehicle];
+        let initial = Boundary {
+            departure: Some(v.start),
+            from: v.depot,
+            latest: Some(v.end),
+            to: v.depot,
+        };
+        self.sections.resize(route.len() + 1, initial);
+        self.sections[0].departure = initial.departure;
+        self.sections[0].from = initial.from;
+        for (i, &visit) in route.iter().enumerate() {
+            let task = &p.tasks[visit.task];
+            let mode = &task.modes[visit.mode];
+            let before = self.sections[i];
+            let next = &mut self.sections[i + 1];
+            next.departure = before
+                .departure
+                .and_then(|ready| Self::service(p, v, before.from, ready, task, mode));
+            next.from = mode.exit;
+        }
+
+        self.sections[route.len()].latest = initial.latest;
+        self.sections[route.len()].to = initial.to;
+        for (i, visit) in route.iter().enumerate().rev() {
+            let task = &p.tasks[visit.task];
+            let mode = &task.modes[visit.mode];
+            let after = self.sections[i + 1];
+            let travel = p.time[mode.exit][after.to];
+            self.sections[i].latest = after
+                .latest
+                .filter(|_| travel >= 0)
+                .and_then(|arrival| arrival.checked_sub(travel)?.checked_sub(mode.duration))
+                .map(|limit| limit.min(task.close))
+                .filter(|&limit| limit >= task.open);
+            self.sections[i].to = mode.entry;
+        }
+    }
+
+    fn service(
+        p: &Problem,
+        vehicle: &Vehicle,
+        from: usize,
+        ready: i64,
+        task: &Task,
+        mode: &Mode,
+    ) -> Option<i64> {
+        let travel = p.time[from][mode.entry];
+        if travel < 0 {
+            return None;
+        }
+        let start = ready.checked_add(travel)?.max(task.open);
+        if start > task.close {
+            return None;
+        }
+        start
+            .checked_add(mode.duration)
+            .filter(|&finish| finish <= vehicle.end)
+    }
+
+    fn connect(p: &Problem, boundary: Boundary, from: usize, departure: i64) -> bool {
+        let travel = p.time[from][boundary.to];
+        travel >= 0
+            && boundary.latest.is_some_and(|latest| {
+                departure
+                    .checked_add(travel)
+                    .is_some_and(|arrival| arrival <= latest)
+            })
+    }
+
+    fn insert(&self, p: &Problem, vehicle: usize, position: usize, visit: Visit) -> bool {
+        let boundary = self.sections[position];
+        let task = &p.tasks[visit.task];
+        let mode = &task.modes[visit.mode];
+        boundary
+            .departure
+            .and_then(|ready| {
+                Self::service(p, &p.vehicles[vehicle], boundary.from, ready, task, mode)
+            })
+            .is_some_and(|ready| Self::connect(p, boundary, mode.exit, ready))
+    }
+
+    fn remove(&self, p: &Problem, position: usize) -> bool {
+        let before = self.sections[position];
+        before
+            .departure
+            .is_some_and(|ready| Self::connect(p, self.sections[position + 1], before.from, ready))
+    }
+}
+
 fn relocations(state: &State, scan: &mut Scan<'_>, best: &mut Improvement) -> Result<(), Halt> {
     let p = scan.problem;
+    let times = &state.times;
+    let mut reduced_times = SectionTimes {
+        sections: Vec::new(),
+    };
     for (source, route) in state.plan.iter().enumerate() {
         for (index, &visit) in route.iter().enumerate() {
             scan.available()?;
             let mut reduced = route.clone();
             reduced.remove(index);
+            let reduced_times = scan.time_cache.then(|| {
+                reduced_times.update(p, source, &reduced);
+                &reduced_times
+            });
+            let removal_feasible = times
+                .as_ref()
+                .is_none_or(|times| times[source].remove(p, index));
             for (target, target_route) in state.plan.iter().enumerate() {
                 if !can_serve(p, target, visit) {
                     continue;
                 }
-                let mut candidate = if source == target {
-                    reduced.clone()
+                let (original, target_times) = if source == target {
+                    (&reduced, reduced_times)
                 } else {
-                    target_route.clone()
+                    (target_route, times.as_ref().map(|times| &times[target]))
                 };
+                let mut candidate = original.clone();
+                let target_delta = state.delta(
+                    scan.problem,
+                    target,
+                    None,
+                    (source != target).then_some(visit.task),
+                );
+                let source_delta = state.delta(scan.problem, source, Some(visit.task), None);
                 for position in 0..=candidate.len() {
                     if source == target && position == index {
                         continue;
@@ -522,7 +857,18 @@ fn relocations(state: &State, scan: &mut Scan<'_>, best: &mut Improvement) -> Re
                     for mode in 0..p.tasks[visit.task].modes.len() {
                         candidate[position].mode = mode;
                         let second = (source != target).then_some((source, reduced.as_slice()));
-                        best.consider(state, scan, target, &candidate, second)?;
+                        let feasible = target_times.is_none_or(|times| {
+                            times.insert(p, target, position, candidate[position])
+                        });
+                        best.consider_timed(
+                            state,
+                            scan,
+                            target,
+                            &candidate,
+                            second,
+                            (feasible, removal_feasible),
+                            (target_delta, source_delta),
+                        )?;
                     }
                     candidate.remove(position);
                 }
@@ -564,12 +910,18 @@ fn exchanges(state: &State, scan: &mut Scan<'_>, best: &mut Improvement) -> Resu
                                 best.consider(state, scan, first, &candidate, None)?;
                             } else {
                                 other_candidate[j] = moved;
-                                best.consider(
+                                let first_delta =
+                                    state.delta(scan.problem, first, Some(a.task), Some(b.task));
+                                let second_delta =
+                                    state.delta(scan.problem, second, Some(b.task), Some(a.task));
+                                best.consider_timed(
                                     state,
                                     scan,
                                     first,
                                     &candidate,
                                     Some((second, &other_candidate)),
+                                    (true, true),
+                                    (first_delta, second_delta),
                                 )?;
                             }
                         }
@@ -630,6 +982,75 @@ mod tests {
         }
         heuristic(problem, options.seed, false, &mut budget, &mut best);
         (best, budget.used())
+    }
+
+    #[test]
+    fn ranked_deviations_match_sorting_after_edits() {
+        let deviations = [4, 4, 8, i64::MAX, i64::MAX, 0, 2];
+        let mut cache = Deviations::default();
+        for len in 0..deviations.len() {
+            let route: Vec<_> = (0..len).map(|task| Visit { task, mode: 0 }).collect();
+            cache.refresh(&route, &deviations);
+            for gamma in 2..=deviations.len() + 1 {
+                for removed in std::iter::once(None).chain((0..len).map(Some)) {
+                    for added in std::iter::once(None).chain((len..deviations.len()).map(Some)) {
+                        let mut scalar: Vec<_> = (0..len)
+                            .filter(|&index| Some(index) != removed)
+                            .chain(added)
+                            .map(|index| deviations[index])
+                            .collect();
+                        scalar.sort_unstable_by(|a, b| b.cmp(a));
+                        let expected = scalar
+                            .iter()
+                            .take(gamma)
+                            .map(|&x| i128::from(x))
+                            .sum::<i128>();
+                        assert_eq!(
+                            cache.after(
+                                gamma,
+                                removed.map(|i| deviations[i]),
+                                added.map(|i| deviations[i])
+                            ),
+                            expected
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn time_sections_can_repair_a_missing_direct_leg() {
+        let mut middle = point(1);
+        middle.open = 10;
+        middle.close = 10;
+        let mut last = point(2);
+        last.open = 12;
+        last.close = 12;
+        let mut van = vehicle(0, 17, 0);
+        van.capacity = 10;
+        van.end = 14;
+        let problem = Problem {
+            cost: vec![
+                vec![0, i64::MAX, -1],
+                vec![5, 0, i64::MAX],
+                vec![i64::MAX, 2, 0],
+            ],
+            time: vec![vec![0, 1, -1], vec![1, 0, 1], vec![1, 3, 0]],
+            tasks: vec![middle, last],
+            vehicles: vec![van],
+            uncertainty: Uncertainty::Nominal,
+        };
+        let a = Visit { task: 0, mode: 0 };
+        let b = Visit { task: 1, mode: 0 };
+        assert_eq!(route_cost_with_delta(&problem, 0, &[b], None), None);
+        let times = SectionTimes::new(&problem, 0, &[b]);
+        assert!(times.insert(&problem, 0, 0, a));
+        assert!(!times.insert(&problem, 0, 1, a));
+        assert_eq!(route_cost_with_delta(&problem, 0, &[a, b], None), Some(17));
+        let times = SectionTimes::new(&problem, 0, &[a, b]);
+        assert!(!times.remove(&problem, 0));
+        assert!(times.remove(&problem, 1));
     }
 
     #[test]
@@ -718,8 +1139,8 @@ mod tests {
         };
         let mut budget = Budget::new(&options);
         let mut best = Best::new(&problem);
-        let mut scan = Scan::new(&problem, &mut budget, &mut best, 30);
-        let mut state = State::empty(2);
+        let mut scan = Scan::new(&problem, &mut budget, &mut best, 30, true);
+        let mut state = State::empty(&problem, true);
         assert!(construct(&mut state, vec![0, 1, 2], false, &mut scan));
         assert_eq!(state.plan[0], vec![Visit { task: 2, mode: 0 }]);
         assert_eq!(check(&problem, &state.plan).unwrap().cost, 3);

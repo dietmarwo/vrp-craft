@@ -53,6 +53,20 @@ pub struct Instance {
     min_number_routes: usize,
 }
 
+fn rank_neighbors(
+    row: &mut Vec<usize>,
+    limit: usize,
+    compare: impl Fn(&usize, &usize) -> std::cmp::Ordering,
+) {
+    if limit < row.len() {
+        row.select_nth_unstable_by(limit, &compare);
+        row.truncate(limit);
+        row.sort_unstable_by(compare);
+    } else {
+        row.sort_by(compare);
+    }
+}
+
 impl Instance {
     pub fn size(&self) -> usize {
         self.external.len()
@@ -325,16 +339,25 @@ impl Instance {
                     _ => instance.dist(i, j) == instance.dist(j, i),
                 };
             }
+            if knn_limit == 0 {
+                instance.knn.push(Vec::new());
+                continue;
+            }
             let mut row: Vec<_> = (0..n).filter(|&j| j != i).collect();
-            // The Java row starts at ascending node IDs and its sort is stable.
+            // Include the node ID in both comparisons to reproduce the stable
+            // Java ordering even when the cutoff splits an equal-distance group.
             match &instance.weights {
-                Weights::Integer(matrix) => row.sort_by_key(|&j| (matrix[i * n + j], j)),
+                Weights::Integer(matrix) => {
+                    rank_neighbors(&mut row, knn_limit, |&a, &b| {
+                        (matrix[i * n + a], a).cmp(&(matrix[i * n + b], b))
+                    });
+                }
                 _ => {
                     let distance = |j| {
                         ranking_weights
                             .map_or_else(|| instance.dist(i, j), |matrix| matrix[i * n + j])
                     };
-                    row.sort_by(|&a, &b| {
+                    rank_neighbors(&mut row, knn_limit, |&a, &b| {
                         distance(a)
                             .partial_cmp(&distance(b))
                             .expect("finite distances")
@@ -342,7 +365,6 @@ impl Instance {
                     });
                 }
             }
-            row.truncate(knn_limit);
             instance.knn.push(row);
         }
         Ok(instance)

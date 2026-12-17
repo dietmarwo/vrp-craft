@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use super::route::{schedule, Route, EPS};
+use super::route::{Route, ScheduleScratch, EPS};
 use super::{DarpProblem, DarpStats};
 
 const MAX_GROUP: usize = 4;
@@ -394,6 +394,7 @@ pub(super) fn construct(
     order.sort_unstable_by_key(|&index| (graph[index].len(), index));
     let mut seen = vec![false; n];
     let mut stack = Vec::new();
+    let mut scratch = ScheduleScratch::default();
     for repair in 0..12 {
         let mut predecessor = vec![None; n];
         let mut links = 0;
@@ -447,7 +448,7 @@ pub(super) fn construct(
             }
             let route = Route::new(problem, nodes);
             stats.route_checks += 1;
-            if schedule(problem, &route).is_some() {
+            if scratch.check(problem, &route) {
                 routes.push(route.nodes);
             } else if path.len() > 1 {
                 // A pairwise link can fail after accumulated delays or a
