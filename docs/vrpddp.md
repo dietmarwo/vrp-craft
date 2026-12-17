@@ -130,6 +130,13 @@ search was added):
   than 40% of the capacity on average. `dual` did better on average on the
   other three patterns. Compare both on representative instances.
 
+*Move screen.* Before it builds a move, the search computes the exact
+distance change of all six operators for a candidate position in one pass. It
+runs the operator loop only when one of them could beat the current load
+penalties. Almost all positions end there. Answers and counters at a fixed
+iteration budget are the same as in 0.6.1. On generated instances with 100
+to 199 customers a 51 second run completed 1.8 to 2.2 times the iterations.
+
 The ILS implementation adapts the [upstream search](https://github.com/PyVRP/PyVRP/tree/v0.14.1/pyvrp).
 See the [MIT notices](../src/vrpddp/ils/PYVRP-LICENSE.md), which the wheel
 includes as a license file.

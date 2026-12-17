@@ -2,6 +2,20 @@
 
 Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are those of the Cargo package `ails-rust`, and a release tag is `v` followed by that version.
 
+## [Unreleased]
+
+### Changed
+
+- **VRPDDP native iterated local search** (every strategy except `classic`) screens each candidate position before it builds a move. One pass computes the exact distance change of all six operators from closed forms. The operator loop runs only when one of them could beat the current load penalties. Answers, iteration counts and move counters at a fixed work budget are unchanged. Instances with more than 2,047 customers or with a distance of 2^58 or more keep the previous path.
+
+### Results
+
+Development measurements on generated instances and one two-core host. They describe these instances and this host only.
+
+- **Fixed work**, `separate` and `joint`, 100 to 199 customers, five cases, best of three runs: 2.1 to 2.8 times the iterations per second of 0.6.1.
+- **51 seconds**, `separate`, one worker, four cases: 1.8 to 2.2 times the iterations. Checked cost was lower on all four, by 0.02% to 0.74%. The trajectory is the same, so a longer run cannot end worse.
+- **Replay against 0.6.1** at fixed work: 240 runs over the 19 strategies built on this search and the single-worker `classic` search, six instances, with and without a route pool. Routes, cost, pool size and every per-worker counter are identical. The two-worker `classic` search does not repeat between two runs of the same build and is not touched.
+
 ## [0.6.1] - 2026-12-16
 
 Faster VRPDDP pricing and priced masters, rich routing, dial-a-ride and the route pool, from three rounds of paired performance experiments. No public function, argument or result key changes, and every default is unchanged.

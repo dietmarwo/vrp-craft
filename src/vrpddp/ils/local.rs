@@ -4,7 +4,7 @@
 use std::time::Instant;
 
 use super::rng::Rng;
-use super::state::{trunc_penalty, Loads, Model, Position, State};
+use super::state::{trunc_penalty, Arcs, Loads, Model, Position, State};
 use super::IlsTrace;
 use crate::vrpddp::Route;
 
@@ -280,6 +280,74 @@ pub(super) struct Local {
     last_test: Vec<u64>,
     last_update: Vec<u64>,
     stamp: u64,
+    #[cfg(test)]
+    cross_check: bool,
+}
+
+/// Marks an operator that `Operator::plan` would not build.
+const NO_MOVE: i64 = i64::MAX;
+
+/// The exact distance change of every operator for one candidate position,
+/// indexed by `Operator`, or `NO_MOVE`.
+///
+/// `u` is the node index in route `ur`, and `v` counts the activities of
+/// route `vr` through the anchor, as in `Operator::plan`. The closed forms
+/// hold in one route too: `plan` only builds a move there when the changed
+/// arcs are disjoint.
+#[inline(always)]
+fn distance_deltas(arcs: &Arcs, state: &State, (ur, u): Position, vr: usize, v: usize) -> [i64; 6] {
+    let source = &state.routes[ur];
+    let target = &state.routes[vr];
+    let a = &source.padded[u + 1..u + 5];
+    let b = &target.padded[v..v + 4];
+    // pu x0 x1 n2 are the predecessor of u, u and its two successors.
+    let (pu, x0, x1, n2) = (a[0], a[1], a[2], a[3]);
+    // y0 is the anchor before the insertion gap, y1 and y2 follow it.
+    let (ppv, y0, y1, y2) = (b[0], b[1], b[2], b[3]);
+    let d = |from, to| arcs.get(from, to);
+
+    let pu_x0 = d(pu, x0);
+    let x0_x1 = d(x0, x1);
+    let x1_n2 = d(x1, n2);
+    let y0_y1 = d(y0, y1);
+    let x0_y1 = d(x0, y1);
+    let x1_y1 = d(x1, y1);
+    let y0_x1 = d(y0, x1);
+    let insert = d(y0, x0) - y0_y1;
+    let exchange = d(pu, y0) - pu_x0 + d(ppv, x0) - d(ppv, y0);
+
+    let same = ur == vr;
+    let two = x1 != 0;
+    let anchor = y0 != 0;
+    let ordered = x0 < y0;
+    let before = v < u;
+    let pick = |valid: bool, delta: i64| if valid { delta } else { NO_MOVE };
+    [
+        pick(
+            !same | before | (v > u + 1),
+            d(pu, x1) - pu_x0 - x0_x1 + insert + x0_y1,
+        ),
+        pick(
+            two & (!same | before | (v > u + 2)),
+            d(pu, n2) - pu_x0 - x1_n2 + insert + x1_y1,
+        ),
+        pick(
+            anchor & ordered & (!same | before | (v > u + 2)),
+            exchange + y0_x1 - x0_x1 + x0_y1 - y0_y1,
+        ),
+        pick(
+            anchor & two & (!same | before | (v > u + 3)),
+            exchange + d(y0, n2) - x1_n2 + x1_y1 - y0_y1,
+        ),
+        pick(
+            anchor & two & ordered & (y1 != 0) & (!same | (v + 1 < u) | (v > u + 3)),
+            exchange + d(y1, n2) - x1_n2 + d(x1, y2) - d(y1, y2),
+        ),
+        pick(
+            !same & !(ur > vr && !target.nodes.is_empty()) & ((x1 != 0) | (y1 != 0)),
+            x0_y1 + y0_x1 - x0_x1 - y0_y1,
+        ),
+    ]
 }
 
 pub(super) fn expired(end: Option<Instant>) -> bool {
@@ -311,6 +379,8 @@ impl Local {
             last_test: vec![0; model.activities + 1],
             last_update: vec![1; model.inst.n()],
             stamp: 1,
+            #[cfg(test)]
+            cross_check: false,
         })
     }
 
@@ -380,6 +450,30 @@ impl Local {
         }
     }
 
+    /// Whether any operator can still be accepted at this position. The
+    /// load penalty of a proposed route is never negative, so a move whose
+    /// distance change does not beat the current penalties cannot improve.
+    #[inline(always)]
+    fn promising(
+        &self,
+        arcs: &Arcs,
+        state: &State,
+        source: Position,
+        (vr, v): Position,
+        coefficient: f64,
+    ) -> bool {
+        let mut deltas = distance_deltas(arcs, state, source, vr, v);
+        if self.operators.len() < deltas.len() {
+            deltas[Operator::SwapTails as usize] = NO_MOVE;
+        }
+        let best = deltas.into_iter().fold(NO_MOVE, i64::min);
+        let mut old = trunc_penalty(state.routes[source.0].score.excess, coefficient);
+        if source.0 != vr {
+            old += trunc_penalty(state.routes[vr].score.excess, coefficient);
+        }
+        best != NO_MOVE && i128::from(best) < old
+    }
+
     #[inline]
     fn try_moves(
         &mut self,
@@ -392,6 +486,36 @@ impl Local {
     ) -> bool {
         trace.candidate_positions += 1;
         let source = state.positions[u].unwrap();
+        if let Some(arcs) = &model.arcs {
+            let promising = self.promising(arcs, state, source, (vr, v), coefficient);
+            #[cfg(test)]
+            if self.cross_check {
+                let accepted = self.try_each(model, state, u, source, (vr, v), coefficient, trace);
+                assert!(promising || !accepted, "the screen hid an improving move");
+                return accepted;
+            }
+            if !promising {
+                // Count what the operator loop would have attempted.
+                for &operator in &self.operators {
+                    trace.attempted_moves[operator as usize] += 1;
+                }
+                return false;
+            }
+        }
+        self.try_each(model, state, u, source, (vr, v), coefficient, trace)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn try_each(
+        &mut self,
+        model: &Model,
+        state: &mut State,
+        #[cfg_attr(not(test), allow(unused_variables))] u: usize,
+        source: Position,
+        (vr, v): Position,
+        coefficient: f64,
+        trace: &mut IlsTrace,
+    ) -> bool {
         for &operator in &self.operators {
             trace.attempted_moves[operator as usize] += 1;
             let Some(movement) = operator.plan(state, source, vr, v) else {
@@ -701,6 +825,245 @@ mod tests {
             (1..=51).filter(|&v| v != 32).collect::<Vec<_>>()
         );
         assert_eq!(neighbours[62], (1..=50).collect::<Vec<_>>());
+    }
+
+    fn scattered(customers: usize, seed: u64) -> Instance {
+        let mut rng = Rng::new(seed);
+        let points: Vec<(i64, i64)> = (0..=customers)
+            .map(|_| (rng.index(200) as i64, rng.index(200) as i64))
+            .collect();
+        let distance = points
+            .iter()
+            .map(|a| {
+                points
+                    .iter()
+                    .map(|b| (a.0 - b.0).abs() + (a.1 - b.1).abs())
+                    .collect()
+            })
+            .collect();
+        let demand = |rng: &mut Rng| (0..customers).map(|_| 1 + rng.index(5) as i64).collect();
+        Instance::new(14, demand(&mut rng), demand(&mut rng), distance).unwrap()
+    }
+
+    const ALL: [Operator; 6] = [
+        Operator::RelocateOne,
+        Operator::RelocateTwo,
+        Operator::Swap11,
+        Operator::Swap21,
+        Operator::Swap22,
+        Operator::SwapTails,
+    ];
+
+    #[test]
+    fn screen_distances_match_every_planned_move() {
+        let mut rng = Rng::new(4127);
+        let mut planned = [0usize; 6];
+        let mut refused = [0usize; 6];
+        for (instance, mode) in [
+            (trace_instance(), IlsMode::Joint),
+            (trace_instance(), IlsMode::Separate),
+            (scattered(23, 5), IlsMode::Joint),
+            (scattered(23, 6), IlsMode::Separate),
+        ] {
+            let model = Model::new(&instance, mode);
+            let arcs = model.arcs.as_ref().unwrap();
+            let mut ids = (1..=model.activities).collect::<Vec<_>>();
+            for _ in 0..120 {
+                rng.shuffle(&mut ids);
+                let route_len = 2 + rng.index(8);
+                let routes = ids.chunks(route_len).map(<[usize]>::to_vec).collect();
+                let state = State::new(&model, routes);
+                for _ in 0..2_000 {
+                    let u = state.positions[1 + rng.index(model.activities)].unwrap();
+                    // Half of the samples stay in the source route.
+                    let vr = if rng.index(2) == 0 {
+                        u.0
+                    } else {
+                        rng.index(instance.n())
+                    };
+                    let v = rng.index(state.routes[vr].nodes.len() + 1);
+                    let deltas = distance_deltas(arcs, &state, u, vr, v);
+                    for operator in ALL {
+                        let Some(movement) = operator.plan(&state, u, vr, v) else {
+                            assert_eq!(deltas[operator as usize], NO_MOVE);
+                            refused[operator as usize] += 1;
+                            continue;
+                        };
+                        let expected = movement.first.distance_delta(&state, &model)
+                            + movement
+                                .second
+                                .as_ref()
+                                .map_or(0, |patch| patch.distance_delta(&state, &model));
+                        assert_eq!(i128::from(deltas[operator as usize]), expected);
+                        planned[operator as usize] += 1;
+                    }
+                }
+            }
+        }
+        assert!(planned.iter().all(|&count| count >= 10_000), "{planned:?}");
+        assert!(refused.iter().all(|&count| count >= 10_000), "{refused:?}");
+    }
+
+    #[test]
+    fn screen_distances_hold_for_loops_and_tiny_instances() {
+        // Nonzero diagonal entries are the arc between the two services of
+        // one customer in the separate encoding. The depot loop is never
+        // travelled. Every position of every small state is enumerated.
+        let mut rng = Rng::new(86243);
+        let mut planned = 0usize;
+        for customers in 1..=6 {
+            for _ in 0..12 {
+                let size = customers + 1;
+                let mut distance = vec![vec![0i64; size]; size];
+                for from in 0..size {
+                    for to in from..size {
+                        let length = 1 + rng.index(60) as i64;
+                        distance[from][to] = length;
+                        distance[to][from] = length;
+                    }
+                }
+                let demand =
+                    |rng: &mut Rng| (0..customers).map(|_| 1 + rng.index(3) as i64).collect();
+                let instance =
+                    Instance::new(4, demand(&mut rng), demand(&mut rng), distance).unwrap();
+                for mode in [IlsMode::Joint, IlsMode::Separate] {
+                    let model = Model::new(&instance, mode);
+                    let arcs = model.arcs.as_ref().unwrap();
+                    let mut ids = (1..=model.activities).collect::<Vec<_>>();
+                    for _ in 0..6 {
+                        rng.shuffle(&mut ids);
+                        let per_route = model.activities.div_ceil(customers);
+                        let route_len = per_route + rng.index(model.activities);
+                        let routes = ids.chunks(route_len).map(<[usize]>::to_vec).collect();
+                        let state = State::new(&model, routes);
+                        for node in 1..=model.activities {
+                            let u = state.positions[node].unwrap();
+                            for vr in 0..instance.n() {
+                                for v in 0..=state.routes[vr].nodes.len() {
+                                    let deltas = distance_deltas(arcs, &state, u, vr, v);
+                                    for operator in ALL {
+                                        let expected =
+                                            operator.plan(&state, u, vr, v).map(|movement| {
+                                                movement.first.distance_delta(&state, &model)
+                                                    + movement.second.as_ref().map_or(0, |patch| {
+                                                        patch.distance_delta(&state, &model)
+                                                    })
+                                            });
+                                        let actual = deltas[operator as usize];
+                                        assert_eq!(
+                                            expected,
+                                            (actual != NO_MOVE).then_some(i128::from(actual)),
+                                        );
+                                        planned += usize::from(expected.is_some());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(planned >= 20_000, "{planned}");
+    }
+
+    fn descend(
+        model: &Model,
+        seed: u64,
+        cross_check: bool,
+    ) -> (Vec<Vec<Route>>, [u64; 6], [u64; 6], u64, u64) {
+        let mut rng = Rng::new(seed);
+        let mut search = Local::new(model, None).unwrap();
+        search.cross_check = cross_check;
+        let mut state = State::random(model, &mut rng);
+        let mut trace = IlsTrace::default();
+        let mut visited = Vec::new();
+        // Low coefficients keep overloaded routes, which exercises the old
+        // penalty terms of the screen.
+        for (round, coefficient) in [100_000.0, 0.1, 1.25, 7.5, 100_000.0, 0.4, 40.0, 3.0]
+            .into_iter()
+            .cycle()
+            .take(400)
+            .enumerate()
+        {
+            assert!(search.improve(
+                model,
+                &mut state,
+                coefficient,
+                round % 8 == 0,
+                &mut rng,
+                None,
+                &mut trace,
+            ));
+            visited.push(
+                state
+                    .routes
+                    .iter()
+                    .filter(|profile| !profile.nodes.is_empty())
+                    .map(|profile| profile.nodes.clone())
+                    .collect(),
+            );
+        }
+        (
+            visited,
+            trace.attempted_moves,
+            trace.accepted_moves,
+            trace.candidate_positions,
+            trace.fragment_queries,
+        )
+    }
+
+    #[test]
+    fn screen_never_hides_an_improving_move() {
+        for (instance, mode, seed) in [
+            (scattered(31, 11), IlsMode::Separate, 530),
+            (scattered(47, 12), IlsMode::Joint, 71),
+            (trace_instance(), IlsMode::Separate, 1279),
+        ] {
+            let model = Model::new(&instance, mode);
+            assert!(model.arcs.is_some());
+            let (_, _, accepted, ..) = descend(&model, seed, true);
+            assert!(accepted.iter().sum::<u64>() > 1_000);
+        }
+    }
+
+    #[test]
+    fn screen_leaves_states_and_counters_unchanged() {
+        for (instance, mode, seed) in [
+            (scattered(31, 21), IlsMode::Separate, 530),
+            (scattered(47, 22), IlsMode::Joint, 71),
+            (scattered(2, 23), IlsMode::Separate, 9),
+            (trace_instance(), IlsMode::Joint, 1279),
+        ] {
+            let screened = Model::new(&instance, mode);
+            let mut plain = Model::new(&instance, mode);
+            plain.arcs = None;
+            assert_eq!(
+                descend(&screened, seed, false),
+                descend(&plain, seed, false)
+            );
+        }
+    }
+
+    #[test]
+    fn screen_is_withheld_when_a_sum_could_overflow() {
+        let wide = |distance: i64| {
+            Instance::new(
+                2,
+                vec![1, 1],
+                vec![1, 1],
+                vec![vec![0, 1, 1], vec![1, 0, distance], vec![1, distance, 0]],
+            )
+            .unwrap()
+        };
+        let near = wide((1 << 58) - 1);
+        let far = wide(1 << 58);
+        assert!(Model::new(&near, IlsMode::Separate).arcs.is_some());
+        assert!(Model::new(&far, IlsMode::Separate).arcs.is_none());
+        // 2,047 customers fill the largest table that is still built.
+        assert_eq!(Arcs::MAX_CELLS, 2_048 * 2_048);
+        let outcome =
+            super::super::run(&far, IlsMode::Separate, 13, 50, None, &far.fallback(), 0).unwrap();
+        assert_eq!(outcome.best, far.evaluate(&outcome.best.routes).unwrap());
     }
 
     #[test]
