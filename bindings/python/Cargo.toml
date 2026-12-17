@@ -1,6 +1,6 @@
 [package]
 name = "vrp-craft-python"
-version = "0.6.0"
+version = "0.6.1"
 edition = "2021"
 description = "Python bindings for the vrp-craft CVRP, VRPDDP and rich routing solvers"
 license = "MIT"

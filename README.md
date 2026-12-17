@@ -6,7 +6,9 @@
 
 **Vehicle routing in Rust with Python bindings.**
 
-**Release 0.6.0** adds opt-in experiments; every default is unchanged.
+**Release 0.6.1** makes VRPDDP pricing, the priced VRPDDP master, rich routing and dial-a-ride faster. Every default and public result key is unchanged; see the [changelog](CHANGELOG.md).
+
+**Release 0.6.0** added opt-in experiments; every default is unchanged.
 
 - **VRPDDP constructed starts.** Tour construction with optimal route cuts, selective splitting, regret insertion and restarts. See the [warm-start guide](docs/vrpddp-warm.md).
 - **VRPDDP population search.** Route inheritance, bidirectional path relinking and exact local repair with two workers. See the [population guide](docs/vrpddp-population.md).

@@ -2,6 +2,44 @@
 
 Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are those of the Cargo package `ails-rust`, and a release tag is `v` followed by that version.
 
+## [0.6.1] - 2026-12-16
+
+Faster VRPDDP pricing and priced masters, rich routing, dial-a-ride and the route pool, from three rounds of paired performance experiments. No public function, argument or result key changes, and every default is unchanged.
+
+### Changed
+
+- **VRPDDP exact pricing** (`price_vrpddp`) is faster. Round one measured 11.76% less time over 24 complete pricing-worker comparisons.
+- **Priced VRPDDP master** (`vrpddp.solve(..., pricing=True)`):
+  - An integral linear-programming cover, checked independently, proves optimality without an integer master.
+  - After complete, untruncated pricing, the exact integer master holds only the priced service sets and the incumbent.
+  - A restricted incumbent ends the search only when it closes the global gap.
+- **Rich routing.** Exact search abandons route prefixes that provably cannot be completed. Round two measured 92% less time on exact robust routing with 8 to 10 tasks and 19% less on warm budgeted robust loads. Fixed-work heuristic answers are unchanged.
+- **Dial-a-ride and the route pool.** Route scheduling and fragment construction are faster, and fixed-iteration dial-a-ride answers are unchanged. The route pool bounds how many services the available routes can cover.
+- A `stats` mapping reused across `vrpddp.solve` calls no longer keeps pricing keys from an earlier call.
+
+### Fixed
+
+- Native pricing could report `truncated=False` when the threshold tightening hit a tie, and `complete=True` when its node limit ran out exactly.
+- The certified VRPDDP lower bound now allows for floating-point rounding. It takes the smaller of the dual sum and the linear value, and it needs a complete, untruncated pass that found no route.
+- Every integer-master cover is rechecked with independently computed route costs before it is used. A checked cover below the bound drops the bound and sets `pricing_status` to `"inconsistent"`.
+- A pricing worker that outlives its budget returns its last checked improvement, marked by `pricing_checkpoint`, instead of nothing.
+- After a truncated pricing pass, the worker skips another pass that could not finish in the remaining generation time and keeps that time for the integer masters. Without this, the delivered patch did worse than 0.6.0 on clustered 199-customer instances: the round-three log has 1 win and 6 losses in 7 equal-time pairs.
+
+### Results
+
+Development measurements on generated instances. They describe these instances and hosts only.
+
+- **Round three, public VRPDDP calls:** 18.5% less time with one worker and 16.7% with two.
+- **Equal-time recheck after the last fix.** 6.75 seconds, two workers, priced master, on a shared two-core host, compared with 0.6.0 in alternating order. Over 31 paired runs on the eight standard pricing cases and five extra seeds for three of them, checked cost was better in 12, equal in 12 and worse in 7.
+  - band10-c199: mean 7,149 compared with 7,157 over 7 seeds.
+  - band20-c199: mean 8,752 compared with 8,739, within the run-to-run spread.
+  - high-60: optimal in every run; optimality proved in 6 of 7 compared with 5 of 7; mean time 2.9 s compared with 4.0 s.
+
+### Notes
+
+- Version 0.6.1 in both crates and lockfiles. Install the Python package and its extension together.
+- `evidence/repair8/build.json` describes an earlier solver revision; the CVRP search is unchanged.
+
 ## [0.6.0] - 2026-12-15
 
 Opt-in VRPDDP experiments, a cooperative VRPDDP search with a shared route pool, and a dial-a-ride solver. Every default and every existing call are unchanged: fixed-work answers of the seven 0.5.0 strategies are identical to release 0.5.0.
@@ -154,6 +192,7 @@ First release.
 - Three records pin the solver sources of the timed studies. `evidence/repair8/build.json` matches this release. The two earlier records describe earlier revisions; see "Reproducing the evidence" in the README.
 - Timed results apply to the hosts, budgets and instances named in each log.
 
+[0.6.1]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.6.1
 [0.6.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.6.0
 [0.5.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.5.0
 [0.4.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.4.0
