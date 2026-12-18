@@ -1,3 +1,6 @@
+// The copied native module is compiled whole; most of it is unused here.
+#![allow(dead_code, unused_imports)]
+
 mod dp;
 mod regions;
 mod vrpddp;

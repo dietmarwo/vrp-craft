@@ -8,13 +8,16 @@ descent from the unchanged starting cover. E1, E2 and E3 use at most zero, one
 and two successive displacements. ER0, ER1 and ER use randomly ordered donors
 with the same corresponding limits and a fixed independent seed.
 
-Build from the repository root with the same Rust compiler as the control:
+Build from the repository root with the same Rust compiler as the control.
+Keep build products outside the checkout, as the root SHA256SUMS covers every
+untracked file that Git does not ignore:
 
+    out=$(mktemp -d)
     rustc --edition=2021 -C opt-level=3 -D warnings \
-      benchmarks/vrpddp/elimination/main.rs -o elimination-driver
+      benchmarks/vrpddp/elimination/main.rs -o "$out/elimination-driver"
     rustc --edition=2021 -C opt-level=3 -D warnings --test \
-      benchmarks/vrpddp/elimination/main.rs -o elimination-tests
-    ./elimination-tests --nocapture --test-threads=1
+      benchmarks/vrpddp/elimination/main.rs -o "$out/elimination-tests"
+    "$out/elimination-tests" --nocapture --test-threads=1
 
 The tests retain the native solver regressions and include an independent
 exhaustive tiny traversal, checked placement equivalence, deadline and
@@ -23,7 +26,7 @@ interruption injection, and explicit capacity, adjacency and overflow cases.
 Run with the vrp_craft Python package installed and a single pinned CPU:
 
     taskset -c CPU python benchmarks/vrpddp/elimination/run.py \
-      --binary elimination-driver --checker NAGY_CHECKER.py \
+      --binary "$out/elimination-driver" --checker NAGY_CHECKER.py \
       --panel PANEL --output RESULTS
 
 PANEL contains a directory per case with input.json and full.json.
@@ -62,7 +65,7 @@ To replay only the 200 ms budget on separately generated matched controls,
 the repeated panel needs input.json, full.json and short200.json:
 
     taskset -c CPU python benchmarks/vrpddp/elimination/run.py \
-      --binary elimination-driver --checker NAGY_CHECKER.py \
+      --binary "$out/elimination-driver" --checker NAGY_CHECKER.py \
       --panel REPEATED_PANEL --output REPEATED_RESULTS \
       --blocks gross net --budgets 200 --arms E0 E1 E2 E3 ER0 ER1 ER
 
