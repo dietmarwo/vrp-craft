@@ -1,6 +1,6 @@
 //! Candidate graphs and transactional rounds for the experimental initializer.
 use super::{interleave, Instance, Route, Solution};
-use std::{cmp::Reverse, fmt::Write, time::Instant};
+use std::{fmt::Write, time::Instant};
 
 const NEAREST: usize = 12;
 const MEMORY: usize = 32 * 1024 * 1024;
