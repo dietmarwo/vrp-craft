@@ -128,6 +128,7 @@ impl Data<'_> {
                 .any(|&service| self.site(service) != self.site(piece[0]))
     }
 
+    #[cfg(test)]
     pub fn rank(
         &self,
         route: &[usize],

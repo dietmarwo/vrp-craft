@@ -60,6 +60,11 @@ requires an external process supervisor and independent validation.
 Fragment-guided reassignment
 ----------------------------
 
+Status: kept for reproduction only. Neither this reassignment (P6) nor the
+complete exchanges below (P7) changes the released solver. P7 missed its
+quality gate on 18 December 2026 (0.003% mean saving at two seconds against
+a required 0.10%), so the incumbent controller C0 stays the default.
+
 Run the same standalone executable with
 
     /tmp/assignment reassign r 500 0 530 0 0 0 < input.txt
@@ -110,7 +115,7 @@ same sequence-length slots. They vary which pieces fill the slots.
 Complete exchange benchmark
 ---------------------------
 
-Build with python benchmarks/vrpddp/assignment/build.py /tmp/assignment
+Build with python3 benchmarks/vrpddp/assignment/build.py /tmp/assignment
 or add --test to create the native test executable. The exchange and oracle
 modes use the same instance, reference and safety cover as terminal mode.
 For a two-second editable-receiver run, use
@@ -118,7 +123,8 @@ For a two-second editable-receiver run, use
     /tmp/assignment exchange j 2000 0 530 0 0 0 < input.txt
 
 j revisits the recipient while protecting the incoming ordered block. f
-freezes the entire recipient. l allows only singleton transfers and at most
+freezes the entire recipient (unlike reassign mode, where f means free
+singleton insertion). l allows only singleton transfers and at most
 one ejection in each edit, including the first displacement. The common
 start stream uses canonical, globally distinct windows. Each proposal
 carries its pending IDs, route orders and remaining edits. Complete covers
