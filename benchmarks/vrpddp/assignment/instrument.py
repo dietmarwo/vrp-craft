@@ -160,12 +160,13 @@ def instrument(source):
                 .ok_or("experiment initial cover does not fit the vehicle model")?,
         ),""",
     )
-    body = body.replace("    if !local.improve(", r'''    if let Some(original) = initial {
+    body = replace_once(body, "\n    if !local.improve(", r'''
+    if let Some(original) = initial {
         let checked = current.export(&model)?;
         if &checked != original {return Err("initial state mismatch".into());}
         eprintln!("{{\"event\":\"imported\",\"hash\":\"{:016x}\",\"cost\":{}}}",experiment_state_hash(&current),checked.cost);
     }
-    if !local.improve(''', 1)
+    if !local.improve(''')
     first = body.index("    let mut penalties =")
     last = body.index("    if search_best_score.feasible()", first)
     body = body[:first] + """    let mut penalties = PenaltyWindow::default();
@@ -226,7 +227,10 @@ def instrument(source):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mirror", type=Path)
-    controller = parser.parse_args().mirror / "src/vrpddp/ils/controller.rs"
+    mirror = parser.parse_args().mirror.resolve()
+    if mirror == Path(__file__).resolve().parents[3]:
+        parser.error("refusing to modify this checkout; pass a disposable source mirror")
+    controller = mirror / "src/vrpddp/ils/controller.rs"
     source = controller.read_text()
     patched = instrument(source)
     if patched != source:
