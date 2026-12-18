@@ -1,9 +1,17 @@
 //! Standalone research driver. Never linked into the installed solver.
+mod columns;
 mod construct;
 mod controls;
 mod cycles;
 mod decode;
+mod exchange;
+mod fragments;
+mod packing;
+mod partition;
+mod reassign;
+mod repair;
 mod search;
+mod starts;
 
 use super::{Instance, Route, Solution};
 use std::io::Read;
@@ -177,6 +185,65 @@ pub(crate) fn main() {
     };
     let reference = read_cover();
     let floor = read_cover();
+    if mode == "frozen" {
+        exchange::frozen(&inst, &reference, work);
+        return;
+    }
+    if mode == "exchange" {
+        exchange::run(
+            &inst,
+            &reference,
+            arm,
+            ms,
+            work as usize,
+            checkpoint as usize,
+            count,
+        );
+        // Linux diagnostics only, outside of the search clock.
+        if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
+            if let Some(row) = status.lines().find(|l| l.starts_with("VmHWM:")) {
+                eprintln!("{row}");
+            }
+        }
+        return;
+    }
+    if mode == "oracle" {
+        let slots: Vec<_> = (0..3).map(|_| pop() as usize).collect();
+        let ids: Vec<_> = (0..pop()).map(|_| pop() as usize).collect();
+        exchange::oracle(&inst, &reference, arm, &slots, &ids);
+        return;
+    }
+    // Fragment histories are trusted benchmark inputs, never read by the released solver.
+    if mode == "reassign" {
+        let early = read_cover();
+        let late = read_cover();
+        let begin = Instant::now();
+        let end = (ms > 0).then(|| begin + Duration::from_millis(ms));
+        let report = reassign::run(
+            &inst,
+            &reference,
+            &early,
+            &late,
+            arm,
+            seed,
+            end,
+            count as u64,
+        );
+        let result = &report.result;
+        assert_eq!(inst.evaluate(&result.routes).unwrap(), *result);
+        let elapsed = begin.elapsed().as_micros();
+        let movement = search::distance(&reference, result);
+        println!(
+            r#"{{"cost":{},"routes":{:?},"completed":{},"fallback":false,"us":{},"distance":{},"detail":{}}}"#,
+            result.cost,
+            result.routes,
+            report.pool.proposals,
+            elapsed,
+            movement,
+            report.log()
+        );
+        return;
+    }
     let begin = Instant::now();
     let end = (ms > 0).then(|| begin + Duration::from_millis(ms));
     let mut fallback = false;
@@ -186,6 +253,14 @@ pub(crate) fn main() {
             fallback = sol.is_none();
             (sol.unwrap_or_else(|| floor.clone()), done, info)
         }
+        "p7control" => terminal(
+            &inst,
+            &reference,
+            arm,
+            seed,
+            end.map(|_| begin + Duration::from_micros(ms * 990)),
+            count,
+        ),
         "terminal" => terminal(&inst, &reference, arm, seed, end, count),
         "resume" => {
             let mut detail = "{}".to_string();
