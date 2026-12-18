@@ -6,6 +6,10 @@ mod cycles;
 mod decode;
 mod exchange;
 mod fragments;
+mod initial_ils;
+mod initial_trial;
+mod interleave;
+mod merge_matching;
 mod packing;
 mod partition;
 mod reassign;
@@ -169,6 +173,10 @@ pub(crate) fn main() {
     let count = num(8) as usize;
     let mut input = String::new();
     std::io::stdin().read_to_string(&mut input).unwrap();
+    if mode == "matching" {
+        merge_matching::probe(&input);
+        return;
+    }
     let mut numbers = input.split_whitespace().map(|s| s.parse::<i64>().unwrap());
     let mut pop = || numbers.next().unwrap();
     let n = usize::try_from(pop()).unwrap();
@@ -183,6 +191,23 @@ pub(crate) fn main() {
             .collect();
         inst.evaluate(&routes).unwrap()
     };
+    // Initial construction is deliberately unable to consume an endpoint.
+    if mode == "initial" {
+        let floor = read_cover();
+        assert!(numbers.next().is_none(), "expected only a safety cover");
+        initial_trial::run(
+            &inst,
+            &floor,
+            arm,
+            ms,
+            work as usize,
+            seed,
+            checkpoint as usize,
+            budget as usize,
+            count != 0,
+        );
+        return;
+    }
     let reference = read_cover();
     let floor = read_cover();
     if mode == "frozen" {
