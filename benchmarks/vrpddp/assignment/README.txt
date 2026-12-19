@@ -208,6 +208,14 @@ a < b, and each pair of endpoints should appear at most once.
     echo '3 1 2 0 1 5 0 1 2 4 0' | /tmp/assignment matching m 0 0 0 0 0 0
 
 Single-worker evolution experiments
+-----------------------------------
+
+Status: kept for reproduction only (P9 and P10). No arm changes the released
+solver. Neither candidate met its ten-second gate on 18 December 2026: p9
+-0.2228% and hgs +0.0885% mean saving against c, where at least +0.10% was
+required, and each lost more than 1% on three inputs. hgs beat its mutation
+control by 0.49 percentage points, but that control lost 0.41% to c. The
+incumbent controller C0 (arm c) stays the default.
 
 Build on Linux with python build.py /tmp/route-exp from this directory.
 Use python build.py /tmp/route-tests --test to build the unit tests.
