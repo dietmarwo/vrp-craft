@@ -44,6 +44,6 @@ if improvement is not None:
     incumbent = improvement
 ```
 
-`time_limit` is a finite nonnegative wall-clock budget in seconds. The default `None` leaves the run unbounded. The function returns `None` when the fixed slots cannot serve all passengers or the time budget expires.
+Malformed input, such as a missing key or a value of the wrong type, raises `ValueError`. `time_limit` is a finite nonnegative wall-clock budget in seconds. The default `None` leaves the run unbounded. The function returns `None` when the fixed slots cannot serve all passengers or the time budget expires.
 
 The flow network places each passenger batch at its destination's release event. Forward arcs connect consecutive events at the same destination and charge time spent waiting. Boarding arcs charge the route-specific ride cost, and a shared arc from each trip enforces its seat capacity. Integer min-cost flow assigns complete passenger counts and can revise earlier boarding decisions through residual arcs.

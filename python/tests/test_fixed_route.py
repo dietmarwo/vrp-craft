@@ -140,6 +140,20 @@ class FixedRouteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "time_limit"):
             assign(empty, [], time_limit=float("nan"))
 
+    def test_malformed_input_raises_value_error(self):
+        instance = make_instance([(0, [1])], [([0], [1], 3)])
+        broken = dict(instance)
+        del broken["capacity"]
+        for args in (
+            (broken, [slot(0)]),
+            (dict(instance, arrivals=5), [slot(0)]),
+            (dict(instance, routes=[{"stops": [0], "duration": 3}]), [slot(0)]),
+            (instance, None),
+            (instance, [{"vehicle": 0, "route": 0}]),
+        ):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                assign(*args)
+
     def test_large_exact_counts_and_costs(self):
         count = 10**20
         weight = 10**30

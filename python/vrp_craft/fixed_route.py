@@ -126,63 +126,66 @@ def assign(
     if monotonic() >= deadline:
         return None
 
-    fleet_size = _integer(instance["fleet_size"], "fleet_size")
-    capacity = _integer(instance["capacity"], "capacity", 1)
-    last_departure = _integer(instance["last_departure"], "last_departure")
-    wait_weight = _integer(instance["wait_weight"], "wait_weight")
-    ride_weight = _integer(instance["ride_weight"], "ride_weight")
+    try:
+        fleet_size = _integer(instance["fleet_size"], "fleet_size")
+        capacity = _integer(instance["capacity"], "capacity", 1)
+        last_departure = _integer(instance["last_departure"], "last_departure")
+        wait_weight = _integer(instance["wait_weight"], "wait_weight")
+        ride_weight = _integer(instance["ride_weight"], "ride_weight")
 
-    releases = defaultdict(lambda: defaultdict(int))
-    total = 0
-    stop_count = None
-    for batch in instance["arrivals"]:
-        if monotonic() >= deadline:
-            return None
-        time = _integer(batch["time"], "arrival time")
-        counts = batch["counts"]
-        if stop_count is None:
-            stop_count = len(counts)
-        elif len(counts) != stop_count:
-            raise ValueError("arrival counts must use a common stop index")
-        for stop, value in enumerate(counts):
-            count = _integer(value, "arrival count")
-            if count:
-                releases[stop][time] += count
-                total += count
+        releases = defaultdict(lambda: defaultdict(int))
+        total = 0
+        stop_count = None
+        for batch in instance["arrivals"]:
+            if monotonic() >= deadline:
+                return None
+            time = _integer(batch["time"], "arrival time")
+            counts = batch["counts"]
+            if stop_count is None:
+                stop_count = len(counts)
+            elif len(counts) != stop_count:
+                raise ValueError("arrival counts must use a common stop index")
+            for stop, value in enumerate(counts):
+                count = _integer(value, "arrival count")
+                if count:
+                    releases[stop][time] += count
+                    total += count
 
-    routes = []
-    for route in instance["routes"]:
-        if monotonic() >= deadline:
-            return None
-        stops = route["stops"]
-        rides = route["ride_times"]
-        if len(stops) != len(rides):
-            raise ValueError("route stops and ride_times must have the same length")
-        for stop in stops:
-            _integer(stop, "route stop")
-            if stop_count is not None and stop >= stop_count:
-                raise ValueError("route stop is outside the arrival counts")
-        for ride in rides:
-            _integer(ride, "ride time")
-        routes.append((_integer(route["duration"], "route duration", 1), list(zip(stops, rides))))
+        routes = []
+        for route in instance["routes"]:
+            if monotonic() >= deadline:
+                return None
+            stops = route["stops"]
+            rides = route["ride_times"]
+            if len(stops) != len(rides):
+                raise ValueError("route stops and ride_times must have the same length")
+            for stop in stops:
+                _integer(stop, "route stop")
+                if stop_count is not None and stop >= stop_count:
+                    raise ValueError("route stop is outside the arrival counts")
+            for ride in rides:
+                _integer(ride, "ride time")
+            routes.append((_integer(route["duration"], "route duration", 1), list(zip(stops, rides))))
 
-    slots = []
-    for trip in trips:
-        if monotonic() >= deadline:
-            return None
-        departure = _integer(trip["departure"], "trip departure")
-        vehicle = _integer(trip["vehicle"], "trip vehicle")
-        route_id = _integer(trip["route"], "trip route")
-        if departure > last_departure or vehicle >= fleet_size or route_id >= len(routes):
-            raise ValueError("trip departure, vehicle or route is outside the instance limits")
-        slots.append((departure, vehicle, route_id))
-    slots.sort()
+        slots = []
+        for trip in trips:
+            if monotonic() >= deadline:
+                return None
+            departure = _integer(trip["departure"], "trip departure")
+            vehicle = _integer(trip["vehicle"], "trip vehicle")
+            route_id = _integer(trip["route"], "trip route")
+            if departure > last_departure or vehicle >= fleet_size or route_id >= len(routes):
+                raise ValueError("trip departure, vehicle or route is outside the instance limits")
+            slots.append((departure, vehicle, route_id))
+        slots.sort()
 
-    available = {}
-    for departure, vehicle, route_id in slots:
-        if departure < available.get(vehicle, 0):
-            raise ValueError(f"vehicle {vehicle} has overlapping fixed trips")
-        available[vehicle] = departure + routes[route_id][0]
+        available = {}
+        for departure, vehicle, route_id in slots:
+            if departure < available.get(vehicle, 0):
+                raise ValueError(f"vehicle {vehicle} has overlapping fixed trips")
+            available[vehicle] = departure + routes[route_id][0]
+    except (KeyError, IndexError, TypeError, AttributeError) as error:
+        raise ValueError("invalid fixed-route instance or trips") from error
 
     if total == 0:
         return {"trips": [], "objective_value": 0} if monotonic() < deadline else None
