@@ -258,7 +258,13 @@ performs a warm separate-service ILS continuation. Do not feed archived
 covers to the live arms. No default solver, Python option or release changes.
 
 Stalled single-worker ILS experiment
------------------------------------
+------------------------------------
+
+Status: kept for reproduction only (P11). No arm changes the released solver.
+Crossover offered to a stalled search missed its quality gate on 18 December
+2026: arm x saved 0.66% against c at two seconds and cost 0.19% more at ten,
+where a saving of at least 0.10% was required. On 199-customer inputs it cost
+0.32% more. The incumbent controller C0 (arm c) stays the default.
 
     /tmp/assignment stalled x 2000 10000000000 530 0 0 0 < input.txt
     /tmp/assignment stalled shadow 0 3000 530 0 0 0 < input.txt

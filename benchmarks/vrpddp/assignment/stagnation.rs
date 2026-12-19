@@ -141,3 +141,42 @@ pub(super) fn run(inst: &Instance, floor: &Solution, arm: &str, ms: u64, work: u
         best.cost, best.routes
     );
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The passive arms must leave the C0 trajectory untouched at fixed work.
+    #[test]
+    fn passive_arms_reproduce_c0_at_fixed_work() {
+        let n = 12;
+        let points: Vec<_> = (0..=n as i64).map(|i| ((i * 7) % 5, (i * 3) % 4)).collect();
+        let matrix = points
+            .iter()
+            .map(|a| points.iter().map(|b| (a.0 - b.0).abs() + (a.1 - b.1).abs()).collect())
+            .collect();
+        let inst = Instance::new(
+            6,
+            (1..=n as i64).map(|i| 1 + i % 3).collect(),
+            (1..=n as i64).map(|i| 1 + (i * 2) % 3).collect(),
+            matrix,
+        )
+        .unwrap();
+        let safety = inst.fallback();
+        let c0 = ils::run(&inst, IlsMode::Separate, 530, 4000, None, &safety, 0).unwrap();
+        let events = |o: &ils::IlsOutcome| {
+            o.trace.best_events.iter().map(|&(i, _, cost)| (i, cost)).collect::<Vec<_>>()
+        };
+        for mutation in [false, true] {
+            let mut policy = Policy { seed: 530, mutation, ..Default::default() };
+            let out =
+                ils::controller::run_stalled(&inst, 530, 4000, None, &safety, &mut policy).unwrap();
+            assert!(!policy.checks.is_empty(), "the fixture must trigger offers");
+            assert_eq!(policy.adoptions, 0);
+            assert_eq!(out.best, c0.best);
+            assert_eq!(out.iterations, c0.iterations);
+            assert_eq!(out.accepted, c0.accepted);
+            assert_eq!(events(&out), events(&c0));
+        }
+    }
+}

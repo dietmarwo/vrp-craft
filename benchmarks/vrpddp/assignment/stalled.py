@@ -40,9 +40,21 @@ HOOK = """
 """
 
 
+def _between(text, start, stop):
+    if text.count(start) != 1:
+        raise ValueError(f"Unexpected controller source at {start!r}. Review intervention point.")
+    rest = text.split(start, 1)[1]
+    if stop not in rest:
+        raise ValueError(f"Unexpected controller source at {stop!r}. Review intervention point.")
+    return rest.split(stop, 1)[0]
+
+
 def stalled(source):
-    body = source.split("fn run_controlled(", 1)[1].split("\nfn expired(", 1)[0]
-    body = body.split("-> Result<IlsOutcome, String> {", 1)[1]
+    body = _between(source, "fn run_controlled(", "\nfn expired(")
+    signature = "-> Result<IlsOutcome, String> {"
+    if body.count(signature) != 1:
+        raise ValueError(f"Unexpected controller source at {signature!r}. Review intervention point.")
+    body = body.split(signature, 1)[1]
     anchor = "    }\n\n    outcome.pool = columns.finish"
     if body.count(anchor) != 1:
         raise ValueError("Unexpected ILS loop. Review intervention point.")
