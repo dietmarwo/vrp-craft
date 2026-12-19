@@ -207,6 +207,48 @@ a < b, and each pair of endpoints should appear at most once.
     echo synthetic | /tmp/assignment matching m 0 0 0 0 0 0
     echo '3 1 2 0 1 5 0 1 2 4 0' | /tmp/assignment matching m 0 0 0 0 0 0
 
+Single-worker evolution experiments
+
+Build on Linux with python build.py /tmp/route-exp from this directory.
+Use python build.py /tmp/route-tests --test to build the unit tests.
+The disposable build widens internal visibility only in its temporary copy.
+From a shell call
+
+    /tmp/route-exp evolve ARM MS WORK SEED 0 0 NUM_PARENTS
+
+Provide whitespace-separated n, capacity, n delivery quantities, n pickup
+quantities, the row-major (n+1) by (n+1) distance matrix, then one checked
+safety cover. Each cover is its number of routes followed by the length and
+expanded IDs of each route, without depot endpoints. Use IDs i for delivery
+and n+i for pickup. At most n routes may be imported. Inputs are trusted
+benchmark data. Invalid inputs can abort the process.
+
+For example, the following prints a JSON object with the final checked
+solution, elapsed microseconds, process high-water memory in KiB and stats.
+
+    echo '2 9 2 2 1 1 0 5 4 5 0 2 4 2 0 2 2 1 3 2 2 4' | /tmp/route-exp evolve hgs 0 100 123 0 0 0
+
+The live arms use zero extra parents. c uses uninterrupted separate-service
+ILS. p9 devotes four tenths of the deadline to four starts, then runs three
+warm continuations. Each continuation may improve its start by partitioning
+the collected service IDs into whole parent routes. The integer master is
+bounded by 50,000 search nodes and 25 ms inside the phase. restart uses the
+best parent with the same phase schedule. hgs and mut run a steady-state
+population search with and without selective route exchange, respectively.
+Only feasible solutions can replace the global incumbent.
+
+MS zero selects fixed work. WORK is the iteration count per ILS phase, or
+the number of generations. For timed races supply a sufficiently large WORK
+to leave MS binding. A one percent reserve is deducted from positive MS.
+The clock excludes input decoding and external serialization. Measure wall
+time separately and supervise the process.
+
+Two offline arms accept additional validated covers after the safety cover.
+combine takes 2 to 16 parents and uses WORK as the node limit. Its incumbent
+and proof refer only to the supplied columns. polish takes one parent and
+performs a warm separate-service ILS continuation. Do not feed archived
+covers to the live arms. No default solver, Python option or release changes.
+
 Stalled single-worker ILS experiment
 -----------------------------------
 
