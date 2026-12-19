@@ -2,6 +2,12 @@
 
 Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are those of the Cargo package `ails-rust`, and a release tag is `v` followed by that version.
 
+## [Unreleased]
+
+### Added
+
+- **Fixed-route passenger assignment.** `vrp_craft.fixed_route.assign` finds a minimum-cost boarding plan for supplied, fleet-feasible shuttle trips. It accounts for passenger release times, shared seat capacity and weighted waiting and riding costs. See the [fixed-route assignment guide](docs/fixed-route.md).
+
 ## [0.6.2] - 2026-12-17
 
 A faster VRPDDP iterated local search. No public function, argument or result key changes, every default is unchanged, and answers at a fixed iteration budget are those of 0.6.1. A run with a time limit completes more iterations, so its answer can differ.

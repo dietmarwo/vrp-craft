@@ -2,7 +2,7 @@
 
 For time windows, heterogeneous vehicles, required arcs and robust delivery capacity, see the [rich routing API](rich.md).
 
-For divisible delivery and pickup routing, see the [VRPDDP API and examples](vrpddp.md). This page covers the fixed-fleet CVRP API; one installation provides all three.
+For divisible delivery and pickup routing, see the [VRPDDP API and examples](vrpddp.md). For reassigning passengers to scheduled shuttle trips, see [fixed-route passenger assignment](fixed-route.md). This page covers the fixed-fleet CVRP API.
 
 ## CVRP
 
