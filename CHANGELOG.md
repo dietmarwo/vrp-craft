@@ -4,9 +4,25 @@ Notable changes to vrp-craft. The format follows [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-19
+
+One opt-in Python function for passenger assignment on fixed trips. The Rust solver is unchanged apart from the version, and every existing function gives the answers of 0.6.2.
+
 ### Added
 
 - **Fixed-route passenger assignment.** `vrp_craft.fixed_route.assign` finds a minimum-cost boarding plan for supplied, fleet-feasible shuttle trips. It accounts for passenger release times, shared seat capacity and weighted waiting and riding costs. See the [fixed-route assignment guide](docs/fixed-route.md).
+
+### Results
+
+Review measurements on generated cases. They describe these cases and this host only.
+
+- `assign` agreed with a mixed-integer reference on 1,400 cases and was never worse than a supplied assignment (396 improved, 304 tied).
+- Size: 2,924 passenger groups on 800 trips took 4.3 s and 16,685 groups on 500 trips 18.8 s, in pure Python. Memory stayed at or below 21 MB.
+
+### Known limits
+
+- The optimum holds for the supplied trips only; departures, vehicles and routes are not changed.
+- `None` means that no assignment was found within the limit or that the trips cannot serve everyone. The two are not told apart, so keep your own answer.
 
 ## [0.6.2] - 2026-12-17
 
@@ -214,6 +230,7 @@ First release.
 - Three records pin the solver sources of the timed studies. `evidence/repair8/build.json` matches this release. The two earlier records describe earlier revisions; see "Reproducing the evidence" in the README.
 - Timed results apply to the hosts, budgets and instances named in each log.
 
+[0.7.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.7.0
 [0.6.2]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.6.2
 [0.6.1]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.6.1
 [0.6.0]: https://github.com/dietmarwo/vrp-craft/releases/tag/v0.6.0
