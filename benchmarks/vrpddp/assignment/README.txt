@@ -206,3 +206,32 @@ a < b, and each pair of endpoints should appear at most once.
 
     echo synthetic | /tmp/assignment matching m 0 0 0 0 0 0
     echo '3 1 2 0 1 5 0 1 2 4 0' | /tmp/assignment matching m 0 0 0 0 0 0
+
+Stalled single-worker ILS experiment
+-----------------------------------
+
+    /tmp/assignment stalled x 2000 10000000000 530 0 0 0 < input.txt
+    /tmp/assignment stalled shadow 0 3000 530 0 0 0 < input.txt
+
+Use the same integer instance prefix as above and exactly one safety cover.
+The final three slots are reserved. Zero milliseconds selects fixed work.
+The c arm runs the original separate-activity kernel. Every other arm samples
+the incumbent and feasible current state every 128 iterations until 16 offers.
+Retain the 12 most recent distinct successor patterns. After 384 iterations
+without a new best and at least 768 iterations between offers, pick the most
+different donor within 5% of best, preferring the newest tie. Education uses
+fresh private randomness and up to four attempts. A timed call reserves 1%
+for completion and caps proposal generation and staging at 16 ms per offer.
+
+x uses crossover and mut uses spatial removal. Each may replace the current
+state within 1% of best. The incumbent stays protected. shadow and probe
+respectively exercise crossover and mutation with no adoption. These two
+controls should match c at fixed work. The benchmark copies and instruments
+the controller in a temporary directory. Production builds never import it.
+
+JSON output includes cost, routes, native us through final verification and
+Linux VmHWM in KiB. Each stats.checks row is [iteration, best, donor cost,
+child cost or -1, adopted flag]. stats.events rows give [iteration, cost].
+stats.distinct counts verified proposals different from both parents, with
+repetitions between attempts allowed. The benchmark excludes process setup,
+input decoding and output serialization from native time.

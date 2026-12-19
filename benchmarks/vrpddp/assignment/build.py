@@ -6,6 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from instrument import instrument
+from stalled import stalled
 
 
 def build(out, tests):
@@ -21,9 +22,9 @@ def build(out, tests):
             path = ils / (name + ".rs")
             source = path.read_text()
             if name == "controller":
-                source = instrument(source)
+                source = instrument(source) + stalled(source)
             else:
-                for struct in ("Local", "Model", "State", "Rng"):
+                for struct in ("Local", "Model", "State", "Rng", "Profile", "Fragment", "RouteScore", "Score", "Loads", "Arcs"):
                     source = source.replace(f"pub(super) struct {struct}", f"pub(in crate::vrpddp) struct {struct}")
             if name == "rng":
                 source += """

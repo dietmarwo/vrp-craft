@@ -10,6 +10,8 @@ mod initial_ils;
 mod initial_trial;
 mod interleave;
 mod merge_matching;
+mod offspring;
+pub(in crate::vrpddp) mod stagnation;
 mod packing;
 mod partition;
 mod reassign;
@@ -191,6 +193,12 @@ pub(crate) fn main() {
             .collect();
         inst.evaluate(&routes).unwrap()
     };
+    if mode == "stalled" {
+        let floor = read_cover();
+        assert!(numbers.next().is_none());
+        stagnation::run(&inst, &floor, arm, ms, work, seed);
+        return;
+    }
     // Initial construction is deliberately unable to consume an endpoint.
     if mode == "initial" {
         let floor = read_cover();
