@@ -23,7 +23,7 @@ def build(out, tests):
             if name == "controller":
                 source = instrument(source)
             else:
-                for struct in ("Local", "Model", "State", "Rng"):
+                for struct in ("Local", "Model", "State", "Rng", "Profile", "Fragment", "RouteScore", "Score", "Loads", "Arcs"):
                     source = source.replace(f"pub(super) struct {struct}", f"pub(in crate::vrpddp) struct {struct}")
             if name == "rng":
                 source += """

@@ -1,4 +1,7 @@
 //! Standalone research driver. Never linked into the installed solver.
+mod evolution;
+mod hgs;
+mod recombine;
 mod columns;
 mod construct;
 mod controls;
@@ -191,6 +194,13 @@ pub(crate) fn main() {
             .collect();
         inst.evaluate(&routes).unwrap()
     };
+    if mode == "evolve" {
+        let floor = read_cover();
+        let parents: Vec<_> = (0..count).map(|_| read_cover()).collect();
+        assert!(numbers.next().is_none());
+        evolution::run(&inst, &floor, &parents, arm, ms, work as usize, seed);
+        return;
+    }
     // Initial construction is deliberately unable to consume an endpoint.
     if mode == "initial" {
         let floor = read_cover();
