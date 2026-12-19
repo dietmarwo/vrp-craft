@@ -13,6 +13,8 @@ mod initial_ils;
 mod initial_trial;
 mod interleave;
 mod merge_matching;
+mod offspring;
+pub(in crate::vrpddp) mod stagnation;
 mod packing;
 mod partition;
 mod reassign;
@@ -199,6 +201,12 @@ pub(crate) fn main() {
         let parents: Vec<_> = (0..count).map(|_| read_cover()).collect();
         assert!(numbers.next().is_none());
         evolution::run(&inst, &floor, &parents, arm, ms, work as usize, seed);
+        return;
+    }
+    if mode == "stalled" {
+        let floor = read_cover();
+        assert!(numbers.next().is_none());
+        stagnation::run(&inst, &floor, arm, ms, work, seed);
         return;
     }
     // Initial construction is deliberately unable to consume an endpoint.
