@@ -14,6 +14,8 @@ def build(out, tests):
         root = Path(tmp)
         model = root / "vrpddp"
         shutil.copytree(here.parents[2] / "src/vrpddp", model)
+        instance = model / "model.rs"
+        instance.write_text(instance.read_text().replace("    fn savings(", "    pub(crate) fn savings("))
         ils = model / "ils"
         for name in ("controller", "local", "state", "rng"):
             path = ils / (name + ".rs")
@@ -23,6 +25,14 @@ def build(out, tests):
             else:
                 for struct in ("Local", "Model", "State", "Rng", "Profile", "Fragment", "RouteScore", "Score", "Loads", "Arcs"):
                     source = source.replace(f"pub(super) struct {struct}", f"pub(in crate::vrpddp) struct {struct}")
+            if name == "rng":
+                source += """
+impl Rng {
+    pub(super) fn initial_words(&self) -> [u32; 4] {
+        self.0
+    }
+}
+"""
             path.write_text(source)
         path = ils / "mod.rs"
         path.write_text(path.read_text().replace("\nmod ", "\npub(super) mod "))

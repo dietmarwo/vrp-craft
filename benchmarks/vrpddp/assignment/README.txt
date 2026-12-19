@@ -155,6 +155,58 @@ The exchange driver emits a Linux process high-water mark on stderr if
 available. Neither these benchmark modes nor their diagnostics change
 the production Python package.
 
+Cold construction experiments
+-----------------------------
+
+Status: kept for reproduction only (P8). No arm changes the released solver.
+The interleave-and-match start M missed its quality gate on 18 December 2026:
+-0.063% mean saving against C0 at ten seconds, where at least +0.10% was
+required, so C0 stays the default initialization.
+
+The initial mode accepts a single checked safety cover after the matrix. There
+is no reference solution input. Use expanded IDs without depot endpoints.
+
+    echo '2 9 2 2 1 1 0 5 4 5 0 2 4 2 0 2 2 1 3 2 2 4' | /tmp/assignment initial m 0 500 530 250000 8000000 1
+
+Arguments after initial are arm, milliseconds, iterations, seed, oriented-pair
+cap, DP state cap and graph-trace flag. Zero iterations gives a constructor
+measurement. Zero milliseconds selects fixed work. With a positive clock,
+supply a large iteration limit for an uninterrupted time trial. Zero pair or
+state caps really mean zero work of that type. A merge constructor that
+stops at its deadline or a cap still offers its last committed cover, which
+is the one-route-per-customer fallback if no round completed. A start counts
+as missed only when nothing importable, timely and cheaper than the safety
+cover is offered. Time spent decoding input and
+serializing the result can be measured in the caller. Use one solver per CPU.
+
+Arms c, v, r and t use ordinary initialization, the paired and split savings
+policy, regret and tour respectively. Arm m prices feasible shuffles of path
+pairs, then selects disjoint positive merges. Arm e restricts the price to
+concatenation and arm g uses greedy disjoint selection. Up to 14 vertices in
+a connected component can be matched exactly. Larger components use bounded
+improvements to greedy. Each fully checked round commits as one transaction.
+An explicit proposal that cannot improve the common safety cover leaves the
+ordinary initialization and its RNG stream in place. Use the import flag and
+fallback counters when comparing results.
+
+The JSON object includes the checked final cover, the original proposal,
+construction counters and optional graph witnesses. ILS checkpoints separate
+the internal state from the exported feasible incumbent. Internal routes can
+contain empty vehicle slots and same-site pickup/delivery pairs in the native
+representation. The exported incumbent is always in external service order.
+Check external witnesses without repair. The elapsed timer includes the
+continuation and final validation. Linux VmHWM is a process-level upper bound.
+
+For isolated graph tests use the matching mode with the other seven arguments
+present. Standard input contains n, a 0/1 improvement flag, the edge count,
+then one record per edge with two zero-based endpoints, positive weight,
+route length and route IDs. The token synthetic generates the seeded graph
+fixtures. These are trusted offline test interfaces. Endpoints must satisfy
+a < b, and each pair of endpoints should appear at most once.
+
+    echo synthetic | /tmp/assignment matching m 0 0 0 0 0 0
+    echo '3 1 2 0 1 5 0 1 2 4 0' | /tmp/assignment matching m 0 0 0 0 0 0
+
 Single-worker evolution experiments
 
 Build on Linux with python build.py /tmp/route-exp from this directory.
